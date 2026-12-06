@@ -12,7 +12,7 @@
 # export variables for use by spawned shells
 export JCONT="../bin/jcont"
 export JCOPT="-s"
-export JXOPTS="-verify"
+export JXOPTS=""
 
 # process options
 USAGE="$0 [-FJP] [file...]"
