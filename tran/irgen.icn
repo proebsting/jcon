@@ -2,8 +2,6 @@
 
 global ir_noerror2failure
 
-global ir_LvalSet
-
 global ir_declare_set
 
 record ir_info(start, resume, failure, success, x)
@@ -732,8 +730,6 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
     }
     insert(ir_declare_set, p.ident.id)
 
-    ir_LvalSet := set([])
-
     locals := []
     statics := []
     every i := !p.localsList do {
@@ -752,8 +748,10 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
     every put(code, ir(p.code))
 
     return ir_Function(ir_coord(p.ident.coord), p.ident.id, params,
-		      p.accumulate, locals, statics, code,
-                      ir_start, ir_LvalSet)
+		      p.accumulate, locals, statics, code, ir_start,
+                      set(p.semantics.names_used_as_variables),
+                      set(p.semantics.global_names) ++
+                      set(p.semantics.undeclared_names))
 end
 
 # record a_ProcBody( nexprList )
@@ -1032,10 +1030,6 @@ procedure ir_a_Ident(p, st, inuse, target, bounded, rval)
         # #%#%# prevents nasty interaction with targeting.
         # %#%#% probably a symptom of bad design....
         target := &null
-    }
-
-    if /rval then {
-	insert(ir_LvalSet, p.id)
     }
 
     ir_init(p)

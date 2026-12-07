@@ -52,8 +52,6 @@ global bc_real_table
 global bc_string_table
 global bc_integer_table
 
-global bc_locals_set
-global bc_params_set
 global bc_statics_set
 
 procedure bc_transfer_to(s, p)
@@ -946,17 +944,23 @@ procedure bc_alloc_tmplabels(s, c, class, classname)
     }
 end
 
-procedure bc_function_variables(c, params, locals)
+#  Return the set of variables in the generated code that the function
+#  does not declare.  nonlocals is the set of names that ast_sem found the
+#  procedure to use without declaring.
+procedure bc_function_variables(nonlocals)
     local undeclared, k
 
-    bc_locals_set := set(locals)
-    bc_params_set := set(params)
-    undeclared := bc_var_set -- bc_params_set -- bc_locals_set -- bc_statics_set
+    undeclared := set()
+    every k := !bc_var_set do {
+        if member(nonlocals, k) then {
+            insert(undeclared, k)
+        }
+    }
     return undeclared
 end
 
 procedure bc_function(name, params, accumulate, locals, statics, code,
-                      codestart, lvalset, coord)
+                      codestart, lvalset, coord, nonlocals)
     local undeclared, op, i, classname, k, insns, nextval, c
     local f, n, a, t, superclass
 
@@ -1004,7 +1008,7 @@ procedure bc_function(name, params, accumulate, locals, statics, code,
     c.super_class := j_cp_Class(c, j_cp_Utf8(c, superclass))
     c.this_class := j_cp_Class(c, j_cp_Utf8(c, bc_current_classname))
 
-    undeclared := bc_function_variables(c, params, locals)
+    undeclared := bc_function_variables(nonlocals)
     bc_undeclared_table[name] := [coord.file, undeclared]
     if /bc_save_restore_flag then {
         every insert(bc_undeclared_set, !undeclared)
@@ -1029,7 +1033,7 @@ procedure bc_function(name, params, accumulate, locals, statics, code,
 
         j_create_field(bc_current_classptr, 0, "PC", "I")
     
-        undeclared := bc_function_variables(c, params, locals)
+        undeclared := bc_function_variables(nonlocals)
         every insert(bc_undeclared_set, !undeclared)
         bc_class_constructor(c, statics)
         bc_create_Resume(c, codestart, params, locals, undeclared, accumulate)
@@ -1745,7 +1749,8 @@ procedure bc_File(irgen, flagList)
         "ir_Invocable" : bc_invocables(p.all, p.nameList)
         "ir_Function"  : bc_function(p.name, p.paramList, p.accumulate,
                                     p.localList, p.staticList, p.codeList,
-                                    p.codeStart, p.lvalset, p.coord)
+                                    p.codeStart, p.lvalset, p.coord,
+                                    p.nonlocalSet)
         "ir_Link"      : bc_links(p.nameList)
         default       : runerr(500, p)
         }
