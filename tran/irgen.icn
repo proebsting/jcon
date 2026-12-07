@@ -1228,7 +1228,7 @@ procedure ir_a_Key(p, st, inuse, target, bounded, rval)
             ir_Move(ir_coord(p.coord), target, closure),
             ir_Goto(ir_coord(p.coord), p.ir.success)
 	    ])
-	if key_generator(p.id) then {
+	if bc_key_generator(p.id) then {
             suspend ir_chunk(p.ir.resume, [
                 ir_ResumeValue(ir_coord(p.coord), target, closure, p.ir.failure),
                 ir_Goto(ir_coord(p.coord), p.ir.success)

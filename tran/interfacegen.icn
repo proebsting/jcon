@@ -13,12 +13,15 @@ procedure keywords()
     local keys, t, i
 
     keys := [
-	# field, type, [name]		(name defaults to field if not present)
-	[ "allocated", "Ljcon/kZeroes;" ],
+	# field, type, [name], [gen]
+	#   name defaults to field if not present
+	#   gen is non-null if the keyword can produce more than one value;
+	#   the translator emits resumption code only for those keywords
+	[ "allocated", "Ljcon/kZeroes;", , "gen" ],
 	[ "ascii", "Ljcon/kValue;" ],
 	[ "clock", "Ljcon/vProc;" ],
 	[ "col", "Ljcon/kPaired;" ],
-	[ "collections", "Ljcon/kZeroes;" ],
+	[ "collections", "Ljcon/kZeroes;", , "gen" ],
 	[ "control", "Ljcon/kValue;" ],
 	[ "cset", "Ljcon/kValue;" ],
 	[ "current", "Ljcon/kValue;" ],
@@ -33,7 +36,7 @@ procedure keywords()
 	[ "errorvalue", "Ljcon/kValue;" ],
 	[ "errout", "Ljcon/kValue;" ],
 	[ "fail", "Ljcon/kValue;" ],
-	[ "features", "Ljcon/vProc;" ],
+	[ "features", "Ljcon/vProc;", , "gen" ],
 	[ "host", "Ljcon/vProc;" ],
 	[ "input", "Ljcon/kValue;" ],
 	[ "interval", "Ljcon/kValue;" ],
@@ -56,14 +59,14 @@ procedure keywords()
 	[ "progname", "Ljcon/kValue;" ],
 	[ "random", "Ljcon/k$random;" ],
 	[ "rdrag", "Ljcon/kValue;" ],
-	[ "regions", "Ljcon/kZeroes;" ],
+	[ "regions", "Ljcon/kZeroes;", , "gen" ],
 	[ "resize", "Ljcon/kValue;" ],
 	[ "row", "Ljcon/kPaired;" ],
 	[ "rpress", "Ljcon/kValue;" ],
 	[ "rrelease", "Ljcon/kValue;" ],
 	[ "shift", "Ljcon/kValue;" ],
 	[ "source", "Ljcon/vProc;" ],
-	[ "storage", "Ljcon/kZeroes;" ],
+	[ "storage", "Ljcon/kZeroes;", , "gen" ],
 	[ "subject", "Ljcon/k$subject;" ],
 	[ "time", "Ljcon/k$time;" ],
 	[ "trace", "Ljcon/kCounter;" ],
@@ -82,6 +85,17 @@ procedure keywords()
     }
     write("\t}")
     write("\treturn t[name]")
+    write("end")
+    write("procedure bc_key_generator(name)")
+    write("\tstatic t")
+    write("\tinitial {")
+    write("\t\tt := set()")
+    every i := \!keys do {
+	if \i[4] then
+	    write("\t\tinsert(t, ", image(\i[3]|i[1]), ")")
+    }
+    write("\t}")
+    write("\treturn member(t, name)")
     write("end")
 end
 
