@@ -1716,8 +1716,7 @@
        },
        "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":7},
        "semantics":{
-        "type":"ReturnSemantics",
-        "enclosing_context":"procedure",
+        "type":"ExprSemantics",
         "used_as":"value"
        }
       },
@@ -2174,8 +2173,7 @@
       },
       "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":4},
       "semantics":{
-       "type":"ReturnSemantics",
-       "enclosing_context":"procedure",
+       "type":"ExprSemantics",
        "used_as":"value"
       }
      },
@@ -2184,8 +2182,7 @@
       "node_id":222,
       "coord":{"type":"Coordinate","file":"astjson.icn","line":42,"column":4},
       "semantics":{
-       "type":"ReturnSemantics",
-       "enclosing_context":"procedure",
+       "type":"ExprSemantics",
        "used_as":"value"
       }
      }
@@ -2266,8 +2263,7 @@
       "expr":null,
       "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":4},
       "semantics":{
-       "type":"ReturnSemantics",
-       "enclosing_context":"procedure",
+       "type":"ExprSemantics",
        "used_as":"value"
       }
      }

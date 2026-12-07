@@ -36,12 +36,6 @@
 #		innermost enclosing loop, except that the operand of a break
 #		belongs to the loop outside the one the break exits, so in
 #		"break break" the second break targets the next loop out.
-#		It is null if there is no such loop, which is an error.
-#
-#  a_Return, a_Fail, a_Suspend:  sem_Return(enclosing_context, used_as)
-#	enclosing_context
-#		"procedure", or "create" if inside a co-expression, which
-#		is an error
 #
 #  every other expression:  sem_Expr(used_as)
 #
@@ -54,12 +48,15 @@
 #	names_used_as_variables
 #		sorted names it refers to with used_as "variable"
 #
-#  This phase reports no errors; the code generators still do that.
+#  The phase reports these errors, and stops at the first:
+#	invalid context for break	(or next) there is no loop to exit
+#	invalid context for return or fail
+#	invalid context for suspend	it is inside a create expression
+#  The code generators report the other semantic errors.
 
 record sem_Ident(scope, global_kind, used_as)
 record sem_Exit(target_loop, used_as)
 record sem_Expr(used_as)
-record sem_Return(enclosing_context, used_as)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables)
 
@@ -85,12 +82,14 @@ procedure ast_sem(parse, flagList)
         }
     }
 
+    # decorate everything first, so that any error is reported before
+    # later phases have produced anything
     every p := !decls do {
         if type(p) == "a_ProcDecl" then {
             sem_proc(p)
         }
-        suspend p
     }
+    suspend !decls
 end
 
 procedure sem_proc(p)
@@ -260,32 +259,33 @@ procedure sem_expr(p, rv)
         pull(sem_loops)
         }
     "a_Suspend": {
-        p.semantics := sem_context(use)
+        sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
         put(sem_loops, [p, rv])
         sem_expr(p.expr, "rval")
         sem_expr(p.body, &null)
         pull(sem_loops)
         }
     "a_Return": {
-        p.semantics := sem_context(use)
+        sem_creates = 0 |
+            semantic_error("invalid context for return or fail", p.coord)
         sem_expr(p.expr, &null)
         }
     "a_Fail": {
-        p.semantics := sem_context(use)
+        sem_creates = 0 |
+            semantic_error("invalid context for return or fail", p.coord)
         }
     "a_Next": {
-        p.semantics := sem_exit(use)
+        p.semantics := sem_Exit(sem_loops[-1][1], use) |
+            semantic_error("invalid context for next", p.coord)
         }
     "a_Break": {
-        p.semantics := sem_exit(use)
+        c := sem_loops[-1] |
+            semantic_error("invalid context for break", p.coord)
+        p.semantics := sem_Exit(c[1], use)
         # the operand of break is evaluated in place of the loop it exits
         saved := sem_loops
-        if c := sem_loops[-1] then {
-            sem_loops := sem_loops[1:-1]
-            sem_expr(p.expr, c[2])
-        } else {
-            sem_expr(p.expr, "rval")
-        }
+        sem_loops := sem_loops[1:-1]
+        sem_expr(p.expr, c[2])
         sem_loops := saved
         }
     default: {
@@ -293,14 +293,6 @@ procedure sem_expr(p, rv)
         }
     }
     return
-end
-
-procedure sem_context(use)
-    return sem_Return(if sem_creates > 0 then "create" else "procedure", use)
-end
-
-procedure sem_exit(use)
-    return sem_Exit(sem_loops[-1][1], use) | sem_Exit(&null, use)
 end
 
 #  Return the rv for operand number arg of operator op, which has arity

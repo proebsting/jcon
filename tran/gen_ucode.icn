@@ -114,7 +114,6 @@ end
 
 record u_loopinfo(nextlab, breaklab, markcount, everyflag)
 global u_loops, u_nextlab
-global u_createflag
 global u_constants, u_constList
 global u_variables
 global u_u1, u_u2
@@ -564,6 +563,11 @@ end
 procedure u_gen_a_ProcDecl(s, p)
     local x, i, k, code
 
+    # ast_sem checks what this generator relies on, such as that every
+    # break is inside a loop
+    \p.semantics | stop("ERROR: u_gen_File: the syntax tree has no semantic ",
+                        "information; run ast_sem before u_gen_File")
+
     put(s, p)
 
     u_constants := table()
@@ -687,7 +691,6 @@ end
 procedure u_gen_a_Return(s, p)
     local lab
 
-    /u_createflag | semantic_error("invalid context for return or fail",p.coord)
     lab := @u_nextlab
     put(s, u_mark(lab))
     if \p.expr then {
@@ -706,14 +709,12 @@ end
 
 # record a_Fail( )
 procedure u_gen_a_Fail(s, p)
-    /u_createflag | semantic_error("invalid context for return or fail",p.coord)
     u_coord(s, p)
     put(s, u_pfail())
 end
 
 # record a_Suspend( expr body )
 procedure u_gen_a_Suspend(s, p)
-    /u_createflag | semantic_error("invalid context for suspend", p.coord)
     p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1, "every")
     push(u_loops, p)
     put(s, u_mark0())
@@ -792,9 +793,7 @@ procedure u_gen_a_Create(s, p)
     put(s, u_pop())
     put(s, u_mark(faillab))
     u_loops[1].ir.markcount +:= 1
-    u_createflag := p.expr
     u_gen(s, p.expr)
-    u_createflag := &null
     u_loops[1].ir.markcount -:= 1
     u_coord(s, p)
     put(s, u_coret())
@@ -813,7 +812,6 @@ end
 
 # record a_Next( )
 procedure u_gen_a_Next(s, p)
-    *u_loops > 0 | semantic_error("invalid context for next", p.coord)
     if /u_loops[1].ir.everyflag then {
         every 1 to u_loops[1].ir.markcount-1 do {
             put(s, u_unmark())
@@ -826,7 +824,6 @@ end
 procedure u_gen_a_Break(s, p)
     local tmp
 
-    *u_loops > 0 | semantic_error("invalid context for break", p.coord)
     every 1 to u_loops[1].ir.markcount do {
         put(s, u_unmark())
     }

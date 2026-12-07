@@ -1,7 +1,6 @@
 #  irgen.icn -- translate abstract syntax trees to intermediate representation.
 
 global ir_noerror2failure
-global ir_createflag
 
 global ir_LvalSet
 
@@ -851,8 +850,6 @@ end
 procedure ir_a_Return(p, st, inuse, target, bounded, rval)
     local t, tiu, mk
 
-    /ir_createflag |semantic_error("invalid context for return or fail",p.coord)
-
     /p.expr := a_Key("null", p.coord)
 
     ir_init(p)
@@ -891,8 +888,6 @@ end
 procedure ir_a_Fail(p, st, inuse, target, bounded, rval)
     local mk
 
-    /ir_createflag |semantic_error("invalid context for return or fail",p.coord)
-
     ir_init(p)
 
     if ir_scan_stack[1] then {
@@ -920,8 +915,6 @@ end
 # record a_Suspend( expr body )
 procedure ir_a_Suspend(p, st, inuse, target, bounded, rval)
     local t, tmp, susp, tiu
-
-    /ir_createflag | semantic_error("invalid context for suspend", p.coord)
 
     /p.body := a_Key("fail", p.coord) & /p.expr := a_Key("null", p.coord)
 
@@ -1022,9 +1015,7 @@ procedure ir_a_Create(p, st, inuse, target, bounded, rval)
     }
     t := (\target | ir_tmp(st, inuse))
 
-    ir_createflag := 1
     suspend ir(p.expr, st, ir_new_inuse(), t, &null)
-    ir_createflag := &null
 
     suspend ir_chunk(p.ir.start, [
         ir_Create(ir_coord(p.coord), target, p.expr.ir.start),
@@ -1060,8 +1051,7 @@ end
 procedure ir_a_Next(p, st, inuse, target, bounded, rval)
     local curloop, sl, mk
 
-    curloop := \p.semantics.target_loop |
-        semantic_error("invalid context for next", p.coord)
+    curloop := p.semantics.target_loop
 
     ir_init(p)
 
@@ -1085,8 +1075,7 @@ end
 procedure ir_a_Break(p, st, inuse, target, bounded, rval)
     local curloop, oldscans, tmp, clx, mk
 
-    curloop := \p.semantics.target_loop |
-        semantic_error("invalid context for break", p.coord)
+    curloop := p.semantics.target_loop
 
     /p.expr := a_Key("null", p.coord)
 

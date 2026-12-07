@@ -1,0 +1,30 @@
+--- next
+File semerrtmp.icn; Line 3 # invalid context for next
+exit status 1
+--- break
+File semerrtmp.icn; Line 3 # invalid context for break
+exit status 1
+--- while e do { e := 1; break break }
+File semerrtmp.icn; Line 3 # invalid context for break
+exit status 1
+--- e := create return
+File semerrtmp.icn; Line 3 # invalid context for return or fail
+exit status 1
+--- e := create fail
+File semerrtmp.icn; Line 3 # invalid context for return or fail
+exit status 1
+--- e := create suspend 1
+File semerrtmp.icn; Line 3 # invalid context for suspend
+exit status 1
+--- e := create { e := create 1; return }
+File semerrtmp.icn; Line 3 # invalid context for return or fail
+exit status 1
+--- e := write{1, return}
+File semerrtmp.icn; Line 3 # invalid context for return or fail
+exit status 1
+--- while e do { e := create break; next }
+exit status 0
+--- e := create 1; return e
+exit status 0
+--- repeat while e do break break
+exit status 0
