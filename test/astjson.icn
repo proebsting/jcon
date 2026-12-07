@@ -1,0 +1,47 @@
+#  astjson.icn -- source for the test of JSON output of the syntax tree
+#
+#  This program is only parsed, never run.  It uses every kind of AST node.
+
+link options, "strings"
+invocable all
+invocable "main", "+":2, write
+global table1, count
+record point(x, y)
+
+procedure main(args)
+   local i, s, p
+   static seen
+   initial seen := set()
+
+   i := 16r1F + 255 - 36rZZ
+   s := "tab\there \x41\^A \"quoted\" \\ \351" || 'cba\'a' || "split_
+      across lines"
+   p := point(2.5, .5e1)
+   p.x +:= 3e-2
+   every i := 1 to 10 by 2 do
+      write(i, s[2:4], s[1+:2], s[-1-:1], args[1])
+   every write((1 | 2 | |read()) \ 3)
+   while i > 0 do {
+      i -:= 1
+      if i = 5 then next
+      if i = 2 then break
+      }
+   until i >= 3 do i +:= 1
+   repeat break i
+   case s of {
+      "a" | "b" :  write("ab")
+      default :    write(&null)
+      }
+   s ? (tab(upto('x')) & move(1))
+   s ?:= tab(0)
+   if not (\seen & /p) then
+      return gen(i){s, p}
+   p := create |s
+   p := [@p, s @ p, [], (1, 2, 3), 2(1, 2, 3), f(), f(,), -i, i === s]
+   suspend gen(i) do count := 1
+   fail
+end
+
+procedure gen(a, b[])
+   return
+end

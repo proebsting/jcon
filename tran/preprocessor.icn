@@ -30,6 +30,7 @@ global preproc_sym_table,preproc_if_stack,preproc_file_stack,preproc_if_state,
         preproc_word_chars,preproc_nest_level,preproc_include_name,
         preproc_include_set,preproc_print_filename,preproc_command,
         preproc_err_count
+global preproc_main_filename	# file named on the command line (kept after EOF)
 
 procedure predefs()
     local t
@@ -100,7 +101,7 @@ procedure preproc_new(fname,predefined_syms)
     preproc_include_set := set([fname])
     preproc_if_state := &null
     preproc_word_chars := &letters ++ &digits ++ '_'
-    preproc_filename := preproc_include_name := fname
+    preproc_filename := preproc_include_name := preproc_main_filename := fname
     preproc_line := preproc_print_line := 0
     preproc_print_filename := &null
     preproc_nest_level := 0

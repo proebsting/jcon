@@ -643,13 +643,14 @@ procedure parse_do_invocable()
 end
 
 procedure parse_invocop()
-    local ret, t, coord
+    local ret, t, coord, src
     coord := parse_tok_rec.coord
     case parse_tok_rec of {
     lex_IDENT   :   # IDENT 
         return a_Ident(parse_eat_token(), coord)
     lex_STRINGLIT   :   { # STRINGLIT [  COLON  INTLIT ] 
-        t := a_Stringlit(parse_eat_token(), coord)
+        src := parse_tok_rec.src
+        t := a_Stringlit(parse_eat_token(), coord, , src)
         if parse_tok_rec === lex_COLON then {
             parse_eat_token()
             parse_match_token(lex_INTLIT)
@@ -677,17 +678,18 @@ procedure parse_do_link()
 end
 
 procedure parse_literal()
-    local coord
+    local coord, src
     coord := parse_tok_rec.coord
+    src := parse_tok_rec.src
     case parse_tok_rec of {
     lex_INTLIT  :   # INTLIT 
-        return a_Intlit(integer(parse_eat_token()), coord)
+        return a_Intlit(integer(parse_eat_token()), coord, , src)
     lex_REALLIT :   # REALLIT 
-        return a_Reallit(real(parse_eat_token()), coord)
+        return a_Reallit(real(parse_eat_token()), coord, , src)
     lex_STRINGLIT   :   # STRINGLIT 
-        return a_Stringlit(parse_eat_token(), coord)
+        return a_Stringlit(parse_eat_token(), coord, , src)
     lex_CSETLIT :   # CSETLIT 
-        return a_Csetlit(cset(parse_eat_token()), coord)
+        return a_Csetlit(cset(parse_eat_token()), coord, , src)
     default :
         parse_error("Expecting parse_literal")
     }

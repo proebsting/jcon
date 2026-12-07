@@ -1,0 +1,192 @@
+#  ast_json.icn -- pipeline phase that writes the abstract syntax tree as JSON
+#
+#  usage:  ... : parse : ast_json [-out:FILE] [-pretty] [: ast2ir ...]
+#
+#	-out:FILE	write to FILE instead of standard output
+#	-pretty		indent the output, one field per line
+#
+#  The phase passes every declaration through unchanged, so it can end a
+#  pipeline or sit in the middle of one.  It writes one JSON document:
+#
+#	{"format":"jcon-ast","version":1,"file":"prog.icn","decls":[...]}
+#
+#  "file" is the file given to preproc; "decls" holds the top-level
+#  declarations in source order.  Every AST record becomes an object whose
+#  "type" is the record name from ast.icn without its "a_" prefix, followed
+#  by the record's fields in declaration order under their own names.  The
+#  "ir" field, which is scratch space for the IR generator, is left out.
+#  Field values are encoded as follows:
+#
+#	AST record	object, as above
+#	list		array
+#	&null		null
+#	string		string
+#	cset		string of its members in sorted order
+#	integer		number, however large; see "src" for the original text
+#	real		number
+#	coord		{"file":...,"line":...,"column":...}
+#
+#  Icon strings are sequences of 8-bit characters.  Each character is
+#  written as the Unicode code point of the same number, so a string
+#  literal that holds UTF-8 text in the source appears here as its
+#  individual bytes.  Characters outside printable ASCII are written
+#  as \u00XX escapes; the output itself is plain ASCII.
+#
+#  The tree describes the program as the parser saw it, after preprocessing:
+#  $include'd declarations are present (their coords name the included file)
+#  and where a $define'd name was used, the text and columns are those of
+#  its expansion.
+#
+#  String and cset literals have had their escapes processed and integer
+#  literals their radix applied.  Each literal's "src" field holds its text
+#  exactly as written in the source, including any quotes.
+
+global ast_json_file		# output file
+global ast_json_names		# table: record type -> list of field names
+
+procedure ast_json(parse, flagList)
+    local k, p, fname, nl, n
+
+    ast_json_file := &output
+    every k := !\flagList do k ? {
+        if ="-out:" then {
+            fname := tab(0)
+        } else if ="-pretty" & pos(0) then {
+            nl := "\n "
+        } else {
+            stop("ERROR: ast_json: unrecognized option ", k)
+        }
+    }
+    if \fname then {
+        ast_json_file := open(fname, "w") |
+            stop("ERROR: ast_json: cannot write ", fname)
+    }
+    ast_json_names := table()
+
+    n := 0
+    while p := @parse do {
+        if (n +:= 1) = 1 then {
+            ast_json_header(p)
+        } else {
+            writes(ast_json_file, ",")
+        }
+        writes(ast_json_file, \nl | "\n", ast_json_value(p, nl))
+        suspend p
+    }
+    if n = 0 then {
+        ast_json_header()
+    }
+    write(ast_json_file, "\n]}")
+    close(&output ~=== ast_json_file)
+end
+
+#  Write everything that precedes the first declaration, which is p.
+procedure ast_json_header(p)
+    local fname
+
+    fname := \preproc_main_filename | (\(\p).coord).file
+    writes(ast_json_file, "{\"format\":\"jcon-ast\",\"version\":1,\"file\":",
+           ast_json_value(fname), ",\"decls\":[")
+end
+
+#  Return x as JSON text.  If nl is nonnull the text is indented, and nl is
+#  the newline and indentation that begins each line of x's contents.
+procedure ast_json_value(x, nl)
+    local s, sep, inner, names, i
+
+    case type(x) of {
+        "null":     return "null"
+        "string":   return ast_json_string(x)
+        "cset":     return ast_json_string(string(x))
+        "integer":  return string(x)
+        "real":     return ast_json_real(x)
+        "list": {
+            if *x = 0 then {
+                return "[]"
+            }
+            inner := \nl || " "
+            s := "["
+            sep := ""
+            every i := 1 to *x do {
+                s ||:= sep || (\inner | "") || ast_json_value(x[i], inner)
+                sep := ","
+            }
+            return s || (\nl | "") || "]"
+        }
+        "lex_coordinate": {
+            return "{\"file\":" || ast_json_string(x.file) ||
+                   ",\"line\":" || x.line || ",\"column\":" || x.column || "}"
+        }
+    }
+
+    names := ast_json_fields(x) |
+        stop("ERROR: ast_json: unexpected value in AST: ", image(x))
+    inner := \nl || " "
+    s := "{" || (\inner | "") || "\"type\":" || ast_json_string(type(x)[3:0])
+    every i := 1 to *x do {
+        if names[i] == "ir" then {
+            next
+        }
+        s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||
+               ast_json_value(x[i], inner)
+    }
+    return s || (\nl | "") || "}"
+end
+
+#  Return the field names of AST record x; fail if x is not an AST record.
+procedure ast_json_fields(x)
+    local names, t
+
+    t := type(x)
+    if names := \ast_json_names[t] then {
+        return names
+    }
+    if not (match("record a_", image(x))) then {
+        fail
+    }
+    names := []
+    every put(names, name(!x) ? (tab(upto('.')) & move(1) & tab(0)))
+    ast_json_names[t] := names
+    return names
+end
+
+#  Return real number r as a JSON number, or null if it has no JSON form.
+procedure ast_json_real(r)
+    local s
+
+    s := string(r)
+    if s ? ((="-" | "") & any(&digits) & tab(many(&digits ++ '.eE+-')) &
+            pos(0)) then {
+        return s
+    }
+    return "null"
+end
+
+#  Return string s as a JSON string.
+procedure ast_json_string(s)
+    local r, c
+    static plain, hex, esc
+
+    initial {
+        plain := cset(&ascii[33:128]) -- '"\\'
+        hex := "0123456789abcdef"
+        esc := table()
+        esc["\""] := "\\\""
+        esc["\\"] := "\\\\"
+        esc["\b"] := "\\b"
+        esc["\f"] := "\\f"
+        esc["\n"] := "\\n"
+        esc["\r"] := "\\r"
+        esc["\t"] := "\\t"
+    }
+
+    r := "\""
+    s ? while not pos(0) do {
+        if r ||:= tab(many(plain)) then {
+            next
+        }
+        c := move(1)
+        r ||:= \esc[c] | ("\\u00" || hex[ord(c) / 16 + 1] || hex[ord(c) % 16 + 1])
+    }
+    return r || "\""
+end

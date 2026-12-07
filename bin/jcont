@@ -2,12 +2,13 @@
 #
 #  jcont -- compile Icon program
 #
-#  usage:  jcont [-bcdhjrstuvEJPS] [-f flags] [-o exe] file... [-x [args]]
+#  usage:  jcont [-abcdhjrstuvEJPS] [-f flags] [-o exe] file... [-x [args]]
 #
 #     file:	filename.icn 	Icon source code to translate and link
 #         	filename.zip	translated Icon code to link in
 #         	filename.class	Java class file to include in output file
 #
+#     -a	write abstract syntax tree as JSON to filename.json; implies -c
 #     -b	generate backwards-compatible .u1/u2 files; implies -c
 #     -c	compile only: don't produce an executable
 #     -f d	enable debugging features (tracing, error conversion)
@@ -124,8 +125,9 @@ NOEXECUTE=exit
 
 # process options, changing default values set above
 
-while getopts "bcdjrstuvEJPSo:f:" c 2>/dev/null; do
+while getopts "abcdjrstuvEJPSo:f:" c 2>/dev/null; do
     case $c in
+	a)	TARGET="ast"; NOLINK="exit";;
 	b)	TARGET="ucode"; NOLINK="exit";;
 	c)	NOLINK="exit";;
 	d)	TDIR=./jtmp; NODELETE=":";;
@@ -236,6 +238,10 @@ for FNAME in $IFILES; do
 	    ;;
 	ucode)
 	    $JTRAN preproc $FNAME.icn : yylex : parse : u_gen_File -out:$FNAME
+	    ;;
+	ast)
+	    $JTRAN preproc $FNAME.icn : yylex : parse : \
+		ast_json -pretty -out:$FNAME.json
 	    ;;
 	bytecode)
 	    if $JTRAN preproc $FNAME.icn : yylex : parse : ast2ir $TFLAGS : \

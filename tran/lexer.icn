@@ -1,8 +1,9 @@
 #  lexer.icn -- routines that do lexical analysis.
 
 global lex_newline, lex_lineno, lex_coord_pos, lex_filename
+global lex_quoted_src	# source text of the literal last read by lex_quoted
 record lex_coordinate(file, line, column)
-record lex_TOK(sym, str, coord)
+record lex_TOK(sym, str, coord, src)	# src: source text (literals only)
 
 procedure yylex(getline)
     local last_pos, t, ptok
@@ -107,7 +108,7 @@ procedure lex_yylex0(getline)
                     lex_error("invalid integer literal")
                 }
                 ptok := sym
-                ptok.str := str
+                ptok.str := ptok.src := str
                 suspend ptok
                 next
             }
@@ -124,7 +125,7 @@ procedure lex_yylex0(getline)
                 sym := lex_REALLIT
             }
             ptok := sym
-            ptok.str := str
+            ptok.str := ptok.src := str
             suspend ptok
             next
         }
@@ -137,7 +138,7 @@ procedure lex_yylex0(getline)
                 str ||:= tab(many(&digits)) | lex_error("invalid real literal")
             }
             ptok := sym
-            ptok.str := str
+            ptok.str := ptok.src := str
             suspend ptok
             next
         }
@@ -152,6 +153,7 @@ procedure lex_yylex0(getline)
         if str := lex_quoted("\"", getline) then {
             ptok := lex_STRINGLIT
             ptok.str := str
+            ptok.src := lex_quoted_src
             suspend ptok
             next
         }
@@ -160,6 +162,7 @@ procedure lex_yylex0(getline)
         if str := lex_quoted("'", getline) then {
             ptok := lex_CSETLIT
             ptok.str := str
+            ptok.src := lex_quoted_src
             suspend ptok
             next
         }
@@ -186,7 +189,7 @@ procedure lex_nextline(getline)
 end
 
 procedure lex_quoted(delim, getline) 
-    local str, dset, hex, h, ch, octal, o
+    local str, dset, hex, h, ch, octal, o, src, start
     static lookup
     initial {
         lookup := table()
@@ -205,10 +208,13 @@ procedure lex_quoted(delim, getline)
     }
     if =delim then {
         str := ""
+        src := ""		# source text from lines already consumed
+        start := &pos - 1	# where the literal's text starts on this line
         dset := '\\' ++ delim
         repeat {
             if str ||:= tab(upto(dset)) then {
                 if =delim then {
+                    lex_quoted_src := src || &subject[start:&pos]
                     return str
                 }
                 ="\\" | runerr(500, lex_lineno)
@@ -242,6 +248,8 @@ procedure lex_quoted(delim, getline)
             } else {
                 every (str ||:= tab(upto('_'))) do {
                     if pos(-1) then {
+                        src ||:= &subject[start:0] || "\n"
+                        start := 1
                         &subject := lex_nextline(getline) | fail
                         tab(many(' \t\f'))
                         break next
