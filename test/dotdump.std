@@ -1,0 +1,14 @@
+1
+25
+   4 ir_Call [label=failure]
+   1 ir_CoRet [label=resumeLabel]
+   1 ir_Create [label=coexpression]
+   1 ir_EnterInit [label=start]
+   1 ir_Field [label=failure]
+  18 ir_Goto
+   3 ir_IndirectGoto [style=dashed]
+   2 ir_Key [label=failure]
+   2 ir_OpFunction [label=failure]
+   5 ir_ResumeValue [label=failure]
+   1 ir_Succeed [label=resumeLabel]
+   6 ir_TmpLabel [style=dashed]

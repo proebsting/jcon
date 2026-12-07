@@ -30,21 +30,35 @@ procedure dot_output(t)
             insn := code[i]
             case type(insn) of {
             "ir_MoveLabel" : {
+                # the label a later ir_IndirectGoto may go to
                 if type(\insn.lhs) == "ir_TmpLabel" then {
                     write(image(dot_dump(insn.lhs)),
-                          "->",
-                          image(dot_dump(insn.rhs)))
+                          " ->",
+                          image(dot_dump(insn.label)), " [style=dashed]")
                 }
+                }
+            "ir_IndirectGoto" : {
+                write(lab, ":f", i,
+                      " ->",
+                      image(dot_dump(insn.targetTmpLabel)), " [style=dashed]")
                 }
             "ir_Goto" : {
                 write(lab, ":f", i, " ->", image(dot_dump(insn.targetLabel)))
                 }
             "ir_Field" |
             "ir_OpFunction" |
+            "ir_Call" |
+            "ir_Key" |
             "ir_ResumeValue" : {
                 write(lab, ":f", i,
                       " ->",
                       image(dot_dump(\insn.failLabel)), " [label=failure]")
+                }
+            "ir_Create" : {
+                write(lab, ":f", i,
+                      " ->",
+                      image(dot_dump(insn.coexpLabel)),
+                      " [label=coexpression]")
                 }
             "ir_Succeed" : {
                 write(lab, ":f", i,
