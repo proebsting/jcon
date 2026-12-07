@@ -3,6 +3,10 @@
 #  usage:  ... : parse : ast_json [-out:FILE] [-pretty] [: ast2ir ...]
 #
 #	-out:FILE	write to FILE instead of standard output
+#
+#  FILE is written only once the whole tree has arrived, so that a source
+#  file with an error leaves no file rather than part of a document.  Any
+#  earlier FILE is removed at the start for the same reason.
 #	-pretty		indent the output, one field per line
 #
 #  The phase passes every declaration through unchanged, so it can end a
@@ -69,7 +73,7 @@ global ast_json_file		# output file
 global ast_json_names		# table: record type -> list of field names
 
 procedure ast_json(parse, flagList)
-    local k, p, fname, nl, n
+    local k, p, fname, nl, n, text
 
     ast_json_file := &output
     every k := !\flagList do k ? {
@@ -82,35 +86,50 @@ procedure ast_json(parse, flagList)
         }
     }
     if \fname then {
-        ast_json_file := open(fname, "w") |
-            stop("ERROR: ast_json: cannot write ", fname)
+        remove(fname)
+        text := []
     }
     ast_json_names := table()
 
     n := 0
     while p := @parse do {
         if (n +:= 1) = 1 then {
-            ast_json_header(p)
+            ast_json_put(text, ast_json_header(p))
         } else {
-            writes(ast_json_file, ",")
+            ast_json_put(text, ",")
         }
-        writes(ast_json_file, \nl | "\n", ast_json_value(p, nl))
+        ast_json_put(text, (\nl | "\n") || ast_json_value(p, nl))
         suspend p
     }
     if n = 0 then {
-        ast_json_header()
+        ast_json_put(text, ast_json_header())
     }
-    write(ast_json_file, "\n]}")
-    close(&output ~=== ast_json_file)
+    ast_json_put(text, "\n]}\n")
+    if \fname then {
+        ast_json_file := open(fname, "w") |
+            stop("ERROR: ast_json: cannot write ", fname)
+        every writes(ast_json_file, !text)
+        close(ast_json_file)
+    }
 end
 
-#  Write everything that precedes the first declaration, which is p.
+#  Write s to standard output, or hold it in the list text if there is one.
+procedure ast_json_put(text, s)
+    if \text then {
+        put(text, s)
+    } else {
+        writes(ast_json_file, s)
+    }
+    return
+end
+
+#  Return everything that precedes the first declaration, which is p.
 procedure ast_json_header(p)
     local fname
 
     fname := \preproc_main_filename | (\(\p).coord).file
-    writes(ast_json_file, "{\"format\":\"jcon-ast\",\"version\":1,\"source_file\":",
-           ast_json_value(fname), ",\"declarations\":[")
+    return "{\"format\":\"jcon-ast\",\"version\":1,\"source_file\":" ||
+           ast_json_value(fname) || ",\"declarations\":["
 end
 
 #  Return x as JSON text.  If nl is nonnull the text is indented, and nl is
