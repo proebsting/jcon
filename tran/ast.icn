@@ -57,3 +57,13 @@ record a_ListConstructor(exprList, coord, ir, semantics, node_id)
 record a_Key(id, coord, ir, semantics, node_id)
 record a_Arglist(exprList, coord, ir, semantics, node_id)
 record a_Call(fn, args, coord, ir, semantics, node_id)
+
+#  Return the text that denotes the value of the real literal p, whose value
+#  is a real.  The source text is used where it denotes the same value,
+#  because converting a real to a string can lose digits.
+procedure ast_real_text(p)
+    if real(\p.source_text) = p.real then {
+        return p.source_text
+    }
+    return string(p.real)
+end

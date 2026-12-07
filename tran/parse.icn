@@ -701,7 +701,11 @@ procedure parse_literal()
     lex_INTLIT  :   # INTLIT 
         return a_Intlit(integer(parse_eat_token()), coord, , src)
     lex_REALLIT :   # REALLIT 
-        return a_Reallit(real(parse_eat_token()), coord, , src)
+        # real() can fail close to the largest real; without the check
+        # the literal would silently become an omitted expression
+        return a_Reallit(real(parse_tok_rec.str) & real(parse_eat_token()),
+                         coord, , src) |
+            parse_error("real literal out of range")
     lex_STRINGLIT   :   # STRINGLIT 
         return a_Stringlit(parse_eat_token(), coord, , src)
     lex_CSETLIT :   # CSETLIT 

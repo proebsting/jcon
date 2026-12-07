@@ -671,7 +671,7 @@ procedure ir_a_Reallit(p, st, inuse, target, bounded, rval)
         semantic_error(p.real || ": illegal real literal", ir_coord(p.coord))
     }
     suspend ir_chunk(p.ir.start, [
-        ir_RealLit(ir_coord(p.coord), target, p.real),
+        ir_RealLit(ir_coord(p.coord), target, ast_real_text(p)),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])

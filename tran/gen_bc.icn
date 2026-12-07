@@ -366,8 +366,8 @@ procedure bc_gen_ir_RealLit(s, p)
 
     \p.lhs | return s
     (type(p.lhs) == "ir_Tmp") | runerr(500, p)
-    r := real(p.val)
-    /bc_real_table[r] := "lr$" || map(r, ".-+", "dmp")
+    r := string(p.val)		# the text, which keeps every digit
+    /bc_real_table[r] := "lr$" || *bc_real_table
     field := j_create_fieldref(bc_current_classptr, bc_real_table[r],
                                "Ljcon/vReal;", bc_java_classname)
     put(s, j_getstatic(field))

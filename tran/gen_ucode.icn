@@ -121,6 +121,7 @@ end
 record u_loopinfo(nextlab, breaklab, marks, everyflag)
 global u_marks, u_nextlab
 global u_constants, u_constList
+global u_realtext		# text of each real constant, as written
 global u_variables
 global u_u1, u_u2
 global u_lastline, u_lastfile, u_lastcolm
@@ -533,6 +534,7 @@ procedure u_gen_a_Reallit(s, p)
 
     v := p.real
     type(v) == "real" | runerr(500, v)
+    /u_realtext[v] := ast_real_text(p)
     /u_constants[v] := *u_constants & put(u_constList, v)
     put(s, u_real(u_constants[v]))
 end
@@ -577,6 +579,7 @@ procedure u_gen_a_ProcDecl(s, p)
     put(s, p)
 
     u_constants := table()
+    u_realtext := table()
     u_constList := []
     u_nextlab := create ("L" || seq())
     u_marks := 0
@@ -648,7 +651,7 @@ procedure u_constant_declarations()
             write(u_u1, "002000", ",", *x, ",", x)
         }
         "real": {
-            write(u_u1, "004000", ",", x)
+            write(u_u1, "004000", ",", u_realtext[x])
         }
         default: runerr(500, u_constList[i])
         }

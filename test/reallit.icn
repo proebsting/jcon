@@ -1,0 +1,12 @@
+#  real literals keep every digit written in the source
+
+procedure main()
+   write(3.141592653589793)
+   write(3.141592654)			# same as the above to ten digits
+   write(if 3.141592653589793 = 4.0 * atan(1.0) then "exact" else "differs")
+   write(if 3.141592653589793 = 3.141592654 then "same" else "distinct")
+   write(if 0.1 + 0.2 = 0.30000000000000004 then "exact" else "differs")
+   write(1e300, " ", .5, " ", 5., " ", 1E-5, " ", 0.1e+3, " ", 1.0, " ", 1.00)
+   write(2.5e-3, " ", 123456789012345.678, " ", 1.7e308)
+   write(integer(9007199254740993.0), " ", integer(1234567890123456.0))
+end
