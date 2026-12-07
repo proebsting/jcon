@@ -4,7 +4,16 @@
 #  usage:  ... : parse : ast_sem [: ast_json ...] [: ast2ir ...]
 #
 #  The phase reads every declaration of the source file, then passes them
-#  on unchanged except that the "semantics" field of these nodes is filled in:
+#  on unchanged except that the "semantics" field of every expression node
+#  is filled in.  The code generators rely on it.
+#
+#  All of the records have this field:
+#	used_as
+#		"variable" if the expression may be used as a variable (for
+#		example, assigned to, or returned from a procedure); "value"
+#		if only its value is needed.  The rule is conservative: any
+#		procedure argument that is not a plain identifier counts as
+#		a possible variable.
 #
 #  a_Ident, where it refers to a variable:
 #  sem_Ident(scope, global_kind, used_as)
@@ -17,14 +26,10 @@
 #		it is a local.
 #	global_kind
 #		for scope "global" only: "procedure", "record", or "variable"
-#	used_as
-#		"variable" if the identifier may be used as a variable (for
-#		example, assigned to); "value" if only its value is needed.
-#		This is the distinction the IR generator makes.
 #	Identifiers that are just names (in declarations, after the "." of
 #	a field reference, and in invocable lists) are not decorated.
 #
-#  a_Break, a_Next:  sem_Exit(target_loop)
+#  a_Break, a_Next:  sem_Exit(target_loop, used_as)
 #	target_loop
 #		the node of the loop that is exited or continued: an a_Every,
 #		a_Repeat, a_Suspend, a_Until, or a_While.  This is the
@@ -33,10 +38,12 @@
 #		"break break" the second break targets the next loop out.
 #		It is null if there is no such loop, which is an error.
 #
-#  a_Return, a_Fail, a_Suspend:  sem_Return(enclosing_context)
+#  a_Return, a_Fail, a_Suspend:  sem_Return(enclosing_context, used_as)
 #	enclosing_context
 #		"procedure", or "create" if inside a co-expression, which
 #		is an error
+#
+#  every other expression:  sem_Expr(used_as)
 #
 #  a_ProcDecl:
 #  sem_Proc(global_names, undeclared_names, names_used_as_variables)
@@ -50,8 +57,9 @@
 #  This phase reports no errors; the code generators still do that.
 
 record sem_Ident(scope, global_kind, used_as)
-record sem_Exit(target_loop)
-record sem_Return(enclosing_context)
+record sem_Exit(target_loop, used_as)
+record sem_Expr(used_as)
+record sem_Return(enclosing_context, used_as)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables)
 
@@ -111,10 +119,23 @@ end
 #  p's value is needed and null if p may be used as a variable; it is passed
 #  down exactly as ir() in irgen.icn passes its rval argument.
 procedure sem_expr(p, rv)
-    local i, c, saved, scope, kind
+    local i, c, saved, scope, kind, use
+
+    use := if /rv then "variable" else "value"
+    case type(p) of {
+    "null": {
+        return
+        }
+    "a_ProcCode" | "a_Initial" | "a_ProcBody": {
+        # these are not expressions
+        }
+    default: {
+        p.semantics := sem_Expr(use)
+        }
+    }
 
     case type(p) of {
-    "null" | "a_NoOp" | "a_Key" |
+    "a_NoOp" | "a_Key" |
     "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
         }
     "a_Ident": {
@@ -129,7 +150,7 @@ procedure sem_expr(p, rv)
         if /rv then {
             insert(sem_lvalues, p.id)
         }
-        p.semantics := sem_Ident(scope, kind, if /rv then "variable" else "value")
+        p.semantics := sem_Ident(scope, kind, use)
         }
     "a_ProcCode": {
         sem_expr(p.init, "rval")
@@ -186,15 +207,15 @@ procedure sem_expr(p, rv)
             sem_expr(p.left, "rval")
             sem_expr(p.right, rv)
         } else {
-            sem_expr(p.left, ir_rval(p.op, 2, 1, rv))
-            sem_expr(p.right, ir_rval(p.op, 2, 2, rv))
+            sem_expr(p.left, sem_rval(p.op, 2, 1, rv))
+            sem_expr(p.right, sem_rval(p.op, 2, 2, rv))
         }
         }
     "a_Unop": {
         if p.op == "@" then {
             sem_expr(p.operand, "rval")
         } else {
-            sem_expr(p.operand, ir_rval(p.op, 1, 1, rv))
+            sem_expr(p.operand, sem_rval(p.op, 1, 1, rv))
         }
         }
     "a_ToBy": {
@@ -239,24 +260,24 @@ procedure sem_expr(p, rv)
         pull(sem_loops)
         }
     "a_Suspend": {
-        p.semantics := sem_context()
+        p.semantics := sem_context(use)
         put(sem_loops, [p, rv])
         sem_expr(p.expr, "rval")
         sem_expr(p.body, &null)
         pull(sem_loops)
         }
     "a_Return": {
-        p.semantics := sem_context()
+        p.semantics := sem_context(use)
         sem_expr(p.expr, &null)
         }
     "a_Fail": {
-        p.semantics := sem_context()
+        p.semantics := sem_context(use)
         }
     "a_Next": {
-        p.semantics := sem_exit()
+        p.semantics := sem_exit(use)
         }
     "a_Break": {
-        p.semantics := sem_exit()
+        p.semantics := sem_exit(use)
         # the operand of break is evaluated in place of the loop it exits
         saved := sem_loops
         if c := sem_loops[-1] then {
@@ -274,10 +295,24 @@ procedure sem_expr(p, rv)
     return
 end
 
-procedure sem_context()
-    return sem_Return(if sem_creates > 0 then "create" else "procedure")
+procedure sem_context(use)
+    return sem_Return(if sem_creates > 0 then "create" else "procedure", use)
 end
 
-procedure sem_exit()
-    return sem_Exit(sem_loops[-1][1]) | sem_Exit()
+procedure sem_exit(use)
+    return sem_Exit(sem_loops[-1][1], use) | sem_Exit(&null, use)
+end
+
+#  Return the rv for operand number arg of operator op, which has arity
+#  operands, when the operation's own rv is parent.
+procedure sem_rval(op, arity, arg, parent)
+    if find(":=", op) & arg = 1 then return &null
+    else if op == "<-" & arg = 1 then return &null
+    else if op == (":=:" | "<->") then return &null
+    else if op == "[]" & arg = 1 then return parent
+    else if op == "!" & arity = 1 then return parent
+    else if op == "?" & arity = 1 then return parent
+    else if op == "/" & arity = 1 then return parent
+    else if op == "\\" & arity = 1 then return parent
+    else return "rval"
 end

@@ -9,11 +9,11 @@ global ir_declare_set
 
 record ir_info(start, resume, failure, success, x)
 record ir_loopinfo(scanlevel, nextlabel, continue, in_st, out_st, value,
-                   bounded, inuse, rval)
+                   bounded, inuse)
 record ir_scaninfo(oldsubject, oldpos)
 record ir_stacks(tmp, lab)
 
-global ir_loop_stack, ir_scan_stack
+global ir_scan_stack
 
 global ir_tmptable, ir_loctable
 global ir_start
@@ -34,7 +34,7 @@ procedure ir_a_Field(p, st, inuse, target, bounded, rval)
     local t
     ir_init(p)
     t := ir_value(p, st, inuse, target)
-    suspend ir(p.expr, st, inuse, t, &null, rval)
+    suspend ir(p.expr, st, inuse, t, &null)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
@@ -63,9 +63,9 @@ procedure ir_a_Scan(p, st, inuse, target, bounded, rval)
     p.ir.x.oldpos := ir_tmp(st, inuse)
     p.ir.x.oldsubject := ir_tmp(st, inuse)
 
-    suspend ir(p.expr, st, inuse, lv, &null, if p.op == "?" then "rval" else &null)
+    suspend ir(p.expr, st, inuse, lv, &null)
     put(ir_scan_stack, p)
-    suspend ir(p.body, st, inuse, rv, if p.op == "?" then bounded else &null, rval)
+    suspend ir(p.body, st, inuse, rv, if p.op == "?" then bounded else &null)
     pull(ir_scan_stack)
 
     \p.coord | runerr(500, p)
@@ -118,8 +118,8 @@ procedure ir_a_Limitation(p, st, inuse, target, bounded, rval)
     t := ir_tmp(st, inuse)
     one := ir_tmp(st, inuse)
 
-    suspend ir(p.limit, st, inuse, t, &null, "rval")
-    suspend ir(p.expr, st, inuse, target, bounded, rval)
+    suspend ir(p.limit, st, inuse, t, &null)
+    suspend ir(p.expr, st, inuse, target, bounded)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.limit.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [
@@ -145,7 +145,7 @@ procedure ir_a_Not(p, st, inuse, target, bounded, rval)
     ir_init(p)
 
     tiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), tiu, &null, "always bounded", "rval")
+    suspend ir(p.expr, copy(st), tiu, &null, "always bounded")
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
@@ -174,7 +174,7 @@ procedure ir_a_Alt(p, st, inuse, target, bounded, rval)
     every i := 1 to *p.eList do {
         tmpst := copy(st)
         put(tiu, ir_copy_inuse(inuse))
-        suspend ir(p.eList[i], tmpst, tiu[i], target, bounded, rval)
+        suspend ir(p.eList[i], tmpst, tiu[i], target, bounded)
         ir_max_st(st, tmpst)
     }
     ir_inter_inuse(inuse, tiu)
@@ -204,7 +204,7 @@ procedure ir_a_RepAlt(p, st, inuse, target, bounded, rval)
 
     ir_init(p)
     /bounded & (t := ir_tmploc(st, inuse))
-    suspend ir(p.expr, st, inuse, target, bounded, rval)
+    suspend ir(p.expr, st, inuse, target, bounded)
 
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     if /bounded then {
@@ -241,21 +241,21 @@ procedure ir_a_Case(p, st, inuse, target, bounded, rval)
     v := (\target | ir_tmp(st, inuse))
 
     eiu := ir_new_inuse()
-    suspend ir(p.expr, st, eiu, e, "always bounded", "rval")
+    suspend ir(p.expr, st, eiu, e, "always bounded")
 
     tmp2 := copy(st)
     ciu := []
     tiu := []
     every i := 1 to *p.clauseList do {
         put(ciu, ir_new_inuse())
-        suspend ir(p.clauseList[i].expr, copy(st), ciu[i], v, &null, "rval")
+        suspend ir(p.clauseList[i].expr, copy(st), ciu[i], v, &null)
         tmp1 := copy(st)
         put(tiu, ir_copy_inuse(inuse))
-        suspend ir(p.clauseList[i].body, tmp1, tiu[i], target, bounded, rval)
+        suspend ir(p.clauseList[i].body, tmp1, tiu[i], target, bounded)
         ir_max_st(tmp2, tmp1)
     }
     put(tiu, ir_copy_inuse(inuse))
-    suspend ir(p.dflt, st, tiu[-1], target, bounded, rval)
+    suspend ir(p.dflt, st, tiu[-1], target, bounded)
     ir_max_st(st, tmp2)
     ir_union_inuse(inuse, tiu)
 
@@ -312,12 +312,10 @@ procedure ir_a_Every(p, st, inuse, target, bounded, rval)
     /p.body := a_Key("fail", p.coord)
 
     ir_init_loop(p, st, inuse, target, bounded, rval)
-    put(ir_loop_stack, p)
     tmp := copy(st)
-    suspend ir(p.expr, tmp, ir_new_inuse(), &null, &null, "rval")
+    suspend ir(p.expr, tmp, ir_new_inuse(), &null, &null)
     tiu := ir_new_inuse()
-    suspend ir(p.body, tmp, tiu, &null, "always bounded", "rval")
-    pull(ir_loop_stack)
+    suspend ir(p.body, tmp, tiu, &null, "always bounded")
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -339,9 +337,9 @@ procedure ir_a_Sectionop(p, st, inuse, target, bounded, rval)
     lv := ir_value(p.left, st, inuse, &null)
     rv := ir_value(p.right, st, inuse, target)
 
-    suspend ir(p.val, st, inuse, vv, &null, rval)
-    suspend ir(p.left, st, inuse, lv, &null, "rval")
-    suspend ir(p.right, st, inuse, rv, &null, "rval")
+    suspend ir(p.val, st, inuse, vv, &null)
+    suspend ir(p.left, st, inuse, lv, &null)
+    suspend ir(p.right, st, inuse, rv, &null)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.val.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.right.ir.resume) ])
@@ -374,11 +372,9 @@ procedure ir_a_Call(p, st, inuse, target, bounded, rval)
     args := []
     every i := !p.args.exprList do put(args, ir_value(i, st, inuse, &null))
 
-    suspend ir(p.fn, st, inuse, fn, &null, "rval")
+    suspend ir(p.fn, st, inuse, fn, &null)
     every i := 1 to *p.args.exprList do {
-        suspend ir(p.args.exprList[i], st, inuse, args[i], &null,
-		   if type(p.args.exprList[i]) == "a_Ident"
-		   then "rval" else &null)
+        suspend ir(p.args.exprList[i], st, inuse, args[i], &null)
     }
 
     L := [p.fn] ||| p.args.exprList
@@ -404,8 +400,8 @@ end
 
 procedure ir_conjunction(p, st, inuse, target, bounded, rval)
     ir_init(p)
-    suspend ir(p.left, st, inuse, &null, &null, "rval")
-    suspend ir(p.right, st, inuse, target, bounded, rval)
+    suspend ir(p.left, st, inuse, &null, &null)
+    suspend ir(p.right, st, inuse, target, bounded)
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.left.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.right.ir.resume) ])
     suspend ir_chunk(p.left.ir.success, [ ir_Goto(ir_coord(p.coord), p.right.ir.start) ])
@@ -456,18 +452,6 @@ procedure ir_binary(p, target, bounded, rval, lv, rv, closure, funcs)
     }
 end
 
-procedure ir_rval(op, arity, arg, parent)
-    if find(":=", op) & arg = 1 then return &null
-    else if op == "<-" & arg = 1 then return &null
-    else if op == (":=:" | "<->") then return &null
-    else if op == "[]" & arg = 1 then return parent
-    else if op == "!" & arity = 1 then return parent
-    else if op == "?" & arity = 1 then return parent
-    else if op == "/" & arity = 1 then return parent
-    else if op == "\\" & arity = 1 then return parent
-    else return "rval"
-end
-
 # record a_Binop( op left right )
 procedure ir_a_Binop(p, st, inuse, target, bounded, rval)
     local closure, tmp, op, lv, rv
@@ -495,8 +479,8 @@ procedure ir_a_Binop(p, st, inuse, target, bounded, rval)
     rv := ir_value(p.right, st, inuse, target)
     tmp := (\target | ir_tmp(st, inuse))
 
-    suspend ir(p.left,  st, inuse, lv, &null, ir_rval(p.op, 2, 1, rval))
-    suspend ir(p.right, st, inuse, rv, &null, ir_rval(p.op, 2, 2, rval))
+    suspend ir(p.left,  st, inuse, lv, &null)
+    suspend ir(p.right, st, inuse, rv, &null)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.left.ir.start) ])
     suspend ir_chunk(p.left.ir.success, [ ir_Goto(ir_coord(p.coord), p.right.ir.start) ])
@@ -514,7 +498,8 @@ procedure ir_unary_coexp(p, st, inuse, target, bounded, rval)
     local t
 
     t := a_Binop("@", a_Key("null", p.coord), p.operand, ir_coord(p.coord))
-    suspend ir(t, st, inuse, target, bounded, rval)
+    t.semantics := p.semantics
+    suspend ir(t, st, inuse, target, bounded)
     p.ir := t.ir
 end
 
@@ -557,7 +542,7 @@ procedure ir_a_Unop(p, st, inuse, target, bounded, rval)
     }
     v := ir_value(p.operand, st, inuse, target)
 
-    suspend ir(p.operand, st, inuse, v, &null, ir_rval(p.op, 1, 1, rval))
+    suspend ir(p.operand, st, inuse, v, &null)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.operand.ir.start) ])
     suspend ir_unary(p, target, bounded, rval, v, closure, funcs)
@@ -583,12 +568,12 @@ procedure ir_a_If(p, st, inuse, target, bounded, rval)
     /bounded & (t := ir_tmploc(st, inuse))
 
     tiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), tiu, &null, "always bounded", "rval")
+    suspend ir(p.expr, copy(st), tiu, &null, "always bounded")
     tmp := copy(st)
     xiu := ir_copy_inuse(inuse)
     yiu := ir_copy_inuse(inuse)
-    suspend ir(p.thenexpr, tmp, xiu, target, bounded, rval)
-    suspend ir(p.elseexpr, st, yiu, target, bounded, rval)
+    suspend ir(p.thenexpr, tmp, xiu, target, bounded)
+    suspend ir(p.elseexpr, st, yiu, target, bounded)
     ir_max_st(st, tmp)
     ir_union_inuse(inuse, [xiu,yiu])
 
@@ -623,12 +608,11 @@ procedure ir_a_Initial(p, st, inuse, target, bounded, rval)
 
     /p.expr := a_NoOp()
 
-    ir_loop_stack := []
     ir_scan_stack := []
 
     ir_init(p)
     tiu := ir_new_inuse()
-    suspend ir(p.expr, st, tiu, target, "always bounded", "rval")
+    suspend ir(p.expr, st, tiu, target, "always bounded")
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Unreachable(ir_coord(p.coord)) ])
@@ -733,6 +717,9 @@ end
 procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
     local locals, statics, params, i, v, code
 
+    \p.semantics | stop("ERROR: ast2ir: the syntax tree has no semantic ",
+                        "information; run ast_sem before ast2ir")
+
     v := set([])
     every i := !p.paramList | !(!p.localsList).idList do {
         if member(v, i.id) then {
@@ -776,7 +763,6 @@ procedure ir_a_ProcBody(p, st, inuse, target, bounded, rval)
 
     every /(!p.nexprList) := a_Key("null", p.coord)
 
-    ir_loop_stack := []
     ir_scan_stack := []
 
     ir_init(p)
@@ -786,7 +772,7 @@ procedure ir_a_ProcBody(p, st, inuse, target, bounded, rval)
     every i := 1 to *p.nexprList do {
         put(tiu, ir_new_inuse())
         suspend ir(p.nexprList[i], ir_stacks(0,0), tiu[i], &null,
-                 "always bounded", "rval")
+                 "always bounded")
     }
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), L[1].ir.start) ])
@@ -807,8 +793,8 @@ end
 procedure ir_a_ProcCode(p, st, inuse, target, bounded, rval)
     ir_init(p)
 
-    suspend ir(p.init, ir_stacks(0,0), inuse, &null, "always bounded", "rval")
-    suspend ir(p.body, ir_stacks(0,0), inuse, &null, "always bounded", "rval")
+    suspend ir(p.init, ir_stacks(0,0), inuse, &null, "always bounded")
+    suspend ir(p.body, ir_stacks(0,0), inuse, &null, "always bounded")
 
     ir_start := p.ir.start
     suspend ir_chunk(p.ir.start, [
@@ -848,10 +834,8 @@ procedure ir_a_Repeat(p, st, inuse, target, bounded, rval)
     local tiu
 
     ir_init_loop(p, st, inuse, target, bounded, rval)
-    put(ir_loop_stack, p)
     tiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), tiu, &null, "always bounded", "rval")
-    pull(ir_loop_stack)
+    suspend ir(p.expr, copy(st), tiu, &null, "always bounded")
 
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -876,7 +860,7 @@ procedure ir_a_Return(p, st, inuse, target, bounded, rval)
     mk := ir_tmp(st, inuse)
 
     tiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), tiu, t, "always bounded", &null)
+    suspend ir(p.expr, copy(st), tiu, t, "always bounded")
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Fail(ir_coord(p.coord)) ])
@@ -945,12 +929,10 @@ procedure ir_a_Suspend(p, st, inuse, target, bounded, rval)
     t := ir_label(p, "suspend")
     susp := ir_tmp(st, inuse)
 
-    put(ir_loop_stack, p)
     tmp := copy(st)
-    suspend ir(p.expr, tmp, ir_new_inuse(), susp, &null, "rval")
+    suspend ir(p.expr, tmp, ir_new_inuse(), susp, &null)
     tiu := ir_new_inuse()
-    suspend ir(p.body, tmp, tiu, &null, "always bounded", &null)
-    pull(ir_loop_stack)
+    suspend ir(p.body, tmp, tiu, &null, "always bounded")
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -984,12 +966,10 @@ procedure ir_a_Until(p, st, inuse, target, bounded, rval)
     /p.body := a_Key("fail", p.coord)
 
     ir_init_loop(p, st, inuse, target, bounded, rval)
-    put(ir_loop_stack, p)
     eiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), eiu, &null, "always bounded", "rval")
+    suspend ir(p.expr, copy(st), eiu, &null, "always bounded")
     biu := ir_new_inuse()
-    suspend ir(p.body, copy(st), biu, &null, "always bounded", "rval")
-    pull(ir_loop_stack)
+    suspend ir(p.body, copy(st), biu, &null, "always bounded")
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -1011,12 +991,10 @@ procedure ir_a_While(p, st, inuse, target, bounded, rval)
     /p.body := a_Key("fail", p.coord)
 
     ir_init_loop(p, st, inuse, target, bounded, rval)
-    put(ir_loop_stack, p)
     eiu := ir_new_inuse()
-    suspend ir(p.expr, copy(st), eiu, &null, "always bounded", "rval")
+    suspend ir(p.expr, copy(st), eiu, &null, "always bounded")
     biu := ir_new_inuse()
-    suspend ir(p.body, copy(st), biu, &null, "always bounded", "rval")
-    pull(ir_loop_stack)
+    suspend ir(p.body, copy(st), biu, &null, "always bounded")
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -1045,7 +1023,7 @@ procedure ir_a_Create(p, st, inuse, target, bounded, rval)
     t := (\target | ir_tmp(st, inuse))
 
     ir_createflag := 1
-    suspend ir(p.expr, st, ir_new_inuse(), t, &null, &null)
+    suspend ir(p.expr, st, ir_new_inuse(), t, &null)
     ir_createflag := &null
 
     suspend ir_chunk(p.ir.start, [
@@ -1082,11 +1060,11 @@ end
 procedure ir_a_Next(p, st, inuse, target, bounded, rval)
     local curloop, sl, mk
 
-    ir_loop_stack[1] | semantic_error("invalid context for next", p.coord)
+    curloop := \p.semantics.target_loop |
+        semantic_error("invalid context for next", p.coord)
 
     ir_init(p)
 
-    curloop := ir_loop_stack[-1]
     sl := curloop.ir.x.scanlevel
     if ir_scan_stack[sl+1] then {
         mk := ir_tmp(st, inuse)
@@ -1105,24 +1083,21 @@ end
 
 # record a_Break( expr )
 procedure ir_a_Break(p, st, inuse, target, bounded, rval)
-    local curloop, oldloops, oldscans, tmp, clx, mk
+    local curloop, oldscans, tmp, clx, mk
 
-    ir_loop_stack[1] | semantic_error("invalid context for break", p.coord)
+    curloop := \p.semantics.target_loop |
+        semantic_error("invalid context for break", p.coord)
 
     /p.expr := a_Key("null", p.coord)
 
     ir_init(p)
 
-    curloop := ir_loop_stack[-1] 
-    oldloops := ir_loop_stack
     oldscans := ir_scan_stack
-    ir_loop_stack := ir_loop_stack[1:-1] 
     ir_scan_stack := ir_scan_stack[1:curloop.ir.x.scanlevel] 
     tmp := copy(curloop.ir.x.in_st)
     clx := curloop.ir.x
-    suspend ir(p.expr, tmp, clx.inuse, clx.value, clx.bounded, clx.rval)
+    suspend ir(p.expr, tmp, clx.inuse, clx.value, clx.bounded)
     ir_max_st(clx.out_st, tmp)
-    ir_loop_stack := oldloops
     ir_scan_stack := oldscans
 
     if ir_scan_stack[clx.scanlevel+1] then {
@@ -1176,9 +1151,9 @@ procedure ir_a_ToBy(p, st, inuse, target, bounded, rval)
     tv := ir_value(p.toexpr, st, inuse, &null)
     bv := ir_value(p.byexpr, st, inuse, target)
 
-    suspend ir(p.fromexpr, st, inuse, fv, &null, "rval")
-    suspend ir(p.toexpr, st, inuse, tv, &null, "rval")
-    suspend ir(p.byexpr, st, inuse, bv, &null, "rval")
+    suspend ir(p.fromexpr, st, inuse, fv, &null)
+    suspend ir(p.toexpr, st, inuse, tv, &null)
+    suspend ir(p.byexpr, st, inuse, bv, &null)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.fromexpr.ir.start) ])
     suspend ir_chunk(p.ir.resume, [
@@ -1211,9 +1186,9 @@ procedure ir_a_Mutual(p, st, inuse, target, bounded, rval)
     ir_init(p)
 
     every i := 1 to *p.exprList-1 do {
-        suspend ir(p.exprList[i], st, inuse, &null, &null, "rval")
+        suspend ir(p.exprList[i], st, inuse, &null, &null)
     }
-    suspend ir(p.exprList[-1], st, inuse, target, bounded, rval)
+    suspend ir(p.exprList[-1], st, inuse, target, bounded)
     L := p.exprList
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), L[1].ir.start) ])
@@ -1238,9 +1213,9 @@ procedure ir_a_Compound(p, st, inuse, target, bounded, rval)
     tiu := []
     every i := 1 to *p.exprList-1 do {
         put(tiu, ir_new_inuse())
-        suspend ir(p.exprList[i], copy(st), tiu[i], &null, "always bounded", "rval")
+        suspend ir(p.exprList[i], copy(st), tiu[i], &null, "always bounded")
     }
-    suspend ir(p.exprList[-1], st, inuse, target, bounded, rval)
+    suspend ir(p.exprList[-1], st, inuse, target, bounded)
 
     L := p.exprList
     *L > 0 | stop("fatal error in ir_a_Compound")
@@ -1326,7 +1301,7 @@ procedure ir_a_ListConstructor(p, st, inuse, target, bounded, rval)
     }
 
     every i := 1 to *p.exprList do {
-        suspend ir(p.exprList[i], st, inuse, args[i], &null, "rval")
+        suspend ir(p.exprList[i], st, inuse, args[i], &null)
     }
 
     L := ir_make_sentinel(p.exprList)
@@ -1353,7 +1328,15 @@ procedure ir_a_ListConstructor(p, st, inuse, target, bounded, rval)
 
 end
 
-procedure ir(p, st, inuse, target, bounded, rval)
+#  Translate node p.  Whether p may be used as a variable (rval is null) or
+#  only its value is needed (rval is "rval") was decided by ast_sem.
+procedure ir(p, st, inuse, target, bounded)
+    local rval
+
+    rval := "rval"
+    if type(\p.semantics) ~== "sem_Proc" & p.semantics.used_as == "variable" then {
+        rval := &null
+    }
     case type(p) of {
     "a_NoOp" : suspend ir_a_NoOp(p, st, inuse, target, bounded, rval)
     "a_Field" : suspend ir_a_Field(p, st, inuse, target, bounded, rval)
@@ -1443,7 +1426,6 @@ procedure ir_init_loop(p, st, inuse, target, bounded, rval)
     p.ir.x.value := target
     p.ir.x.bounded := bounded
     p.ir.x.inuse := inuse
-    p.ir.x.rval := rval
     return p
 end
 
