@@ -246,7 +246,7 @@ procedure lex_quoted(delim, getline)
                     lex_error("unclosed quote")
                 }
             } else {
-                every (str ||:= tab(upto('_'))) do {
+                while str ||:= tab(upto('_')) do {
                     if pos(-1) then {
                         src ||:= &subject[start:0] || "\n"
                         start := 1

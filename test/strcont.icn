@@ -1,0 +1,28 @@
+#  string and cset literals continued over several lines
+
+$define W write
+
+procedure main()
+   # an escaped quote just before the continuation
+   W(image("\^"_
+      b"))
+   W(image('\^'_
+      x'))
+   # underscores in the text of a continued line
+   W("a_b_
+      c")
+   W("_a__b_
+      _c_d", "p_q_r")
+   # a continuation line shorter than the text before the literal
+                          W("long_
+b")
+   W("x\^\_
+      y" == "x\x1Cy")
+   every W(image(!ctrls()))
+end
+
+procedure ctrls()
+   return ["\^ \^!\^"\^#_
+      \^[\^\\^]\^^\^_\^`_
+      \^{\^|\^}\^~", "it's", 'say "hi"']
+end

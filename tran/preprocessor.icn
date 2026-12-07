@@ -302,22 +302,29 @@ procedure preproc_scan_text(done_set)
                         repeat {
                             while tab(upto(interesting_in_quotes)) do {
                                 case move(1) of {
-                                    "\\": move(1)
+                                    "\\": {
+                                        ="^"    # \^c is one character
+                                        move(1)
+                                    }
                                     default: {
                                         break break
                                     }
                                 }
                             }
+                            if not match("_",,-1) then {
+                                # unclosed, not continued: the line is
+                                # written once, below
+                                tab(0)
+                                break
+                            }
                             suspend preproc_sync_lines()
                             suspend if q = 1 then .&subject else
                                     result || &subject[q:0]
-                            if not match("_",,-1) then {
-                                break
-                            }
                             &subject := preproc_read() | fail
                             preproc_print_line := preproc_line
                             preproc_line +:= 1
                             result := ""
+                            q := 1
                         }
                     }
                     default: {
@@ -428,7 +435,10 @@ procedure preproc_scan_define_value()
                 repeat {
                     while tab(upto(interesting_in_quotes)) do {
                         case move(1) of {
-                            "\\": move(1)
+                            "\\": {
+                                ="^"    # \^c is one character
+                                move(1)
+                            }
                             default: {
                                 break break
                             }
