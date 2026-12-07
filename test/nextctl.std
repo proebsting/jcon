@@ -1,0 +1,47 @@
+a 1
+a 2
+done a
+b 1 2 3 done b
+c 2
+done c
+d 1 4
+d 1 5
+d 2 4
+d 2 5
+d 3 4
+d 3 5
+done d
+e 1 pos 4
+e 2 pos 4
+done e
+f 1
+f 3
+f 4
+done f
+g 1
+g 3
+g 4
+done g 5
+h 1
+h 2
+h 3
+h 4
+done h 6
+i 1
+i 2
+done i
+j broke
+k 1
+k 2
+done k 3
+l 1
+l 2
+gen: after suspend
+l 3
+gen: after suspend do
+done l
+m 1
+gen2: resumed after 1
+m 3
+gen2: resumed after 3
+done m

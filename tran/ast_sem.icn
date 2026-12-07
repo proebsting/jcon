@@ -61,13 +61,25 @@
 #		as for a_Scan
 #
 #  a_Break, a_Next:
-#  sem_Exit(target_loop, enclosing_scan, used_as, boundedness)
+#  sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness)
 #	target_loop
 #		the node of the loop that is exited or continued.  This is
 #		the innermost enclosing loop, except that the operand of a
 #		break belongs to whatever encloses the loop the break exits,
 #		so in "break break" the second break targets the next loop
 #		out.
+#	within
+#		the part of the target loop that the node lies in: "control"
+#		for the expression that drives the loop (the one after every,
+#		while, until or suspend) and "body" for the expression after
+#		do, or after repeat.
+#		This matters for next.  In the body, next goes on to the
+#		loop's next iteration.  In the control expression of a while
+#		or until it starts that expression again.  In the control
+#		expression of an every or suspend there is no next iteration
+#		to go on to, because the expression has not yet produced the
+#		value for this one: there next is the same as &fail, so that
+#		whatever is suspended in the control expression is resumed.
 #	enclosing_scan
 #		as for a_Scan.  The scans to leave are those from here out to,
 #		but not including, the target loop's enclosing_scan.
@@ -113,7 +125,7 @@ record sem_Expr(used_as, boundedness)
 record sem_Ident(scope, global_kind, declaration, used_as, boundedness)
 record sem_Scan(enclosing_scan, used_as, boundedness)
 record sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness)
-record sem_Exit(target_loop, enclosing_scan, used_as, boundedness)
+record sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness)
 record sem_Return(enclosing_scan, used_as, boundedness)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables)
@@ -123,7 +135,8 @@ global sem_global_decls	# table: name declared at top level -> declaring node
 global sem_scope	# table: name declared in procedure -> its scope
 global sem_local_decls	# table: name declared in procedure -> declaring node
 global sem_loops	# stack of [loop node, rv, bd, number of scans outside
-			# it] for the enclosing loops
+			# it, part being decorated ("control" or "body")]
+			# for the enclosing loops
 global sem_scans	# stack of the enclosing a_Scan nodes
 global sem_creates	# number of enclosing create expressions
 global sem_used		# table: scope -> set of names used with that scope
@@ -412,17 +425,20 @@ procedure sem_expr(p, rv, bd)
     "a_Every": {
         sem_enter_loop(p, rv, bd)
         sem_expr(p.expr, "rval")
+        sem_loops[-1][5] := "body"
         sem_expr(p.body, "rval", bounded)
         pull(sem_loops)
         }
     "a_While" | "a_Until": {
         sem_enter_loop(p, rv, bd)
         sem_expr(p.expr, "rval", bounded)
+        sem_loops[-1][5] := "body"
         sem_expr(p.body, "rval", bounded)
         pull(sem_loops)
         }
     "a_Repeat": {
         sem_enter_loop(p, rv, bd)
+        sem_loops[-1][5] := "body"
         sem_expr(p.expr, "rval", bounded)
         pull(sem_loops)
         }
@@ -430,6 +446,7 @@ procedure sem_expr(p, rv, bd)
         sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
         sem_enter_loop(p, rv, bd)
         sem_expr(p.expr, "rval")
+        sem_loops[-1][5] := "body"
         sem_expr(p.body, &null, bounded)
         pull(sem_loops)
         }
@@ -445,13 +462,14 @@ procedure sem_expr(p, rv, bd)
         p.semantics := sem_Return(scan, use, bnd)
         }
     "a_Next": {
-        p.semantics := sem_Exit(sem_loops[-1][1], scan, use, bnd) |
+        p.semantics := sem_Exit(sem_loops[-1][1], sem_loops[-1][5],
+                                scan, use, bnd) |
             semantic_error("invalid context for next", p.coord)
         }
     "a_Break": {
         c := sem_loops[-1] |
             semantic_error("invalid context for break", p.coord)
-        p.semantics := sem_Exit(c[1], scan, use, bnd)
+        p.semantics := sem_Exit(c[1], c[5], scan, use, bnd)
         # the operand of break is evaluated in place of the loop it exits
         saved_loops := sem_loops
         saved_scans := sem_scans
@@ -473,7 +491,7 @@ procedure sem_enter_loop(p, rv, bd)
     p.semantics := sem_Loop(sem_loops[-1][1] | &null, sem_scans[-1] | &null,
                             if /rv then "variable" else "value",
                             if /bd then "unbounded" else "bounded")
-    put(sem_loops, [p, rv, bd, *sem_scans])
+    put(sem_loops, [p, rv, bd, *sem_scans, "control"])
     return
 end
 

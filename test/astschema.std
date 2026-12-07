@@ -7,7 +7,7 @@ document.revision is 1, not 0
 an unknown member:
 document.declarations[2] (Invocable node 4).invocList[1] (InvocOp node 6).arity (Intlit node 8) has unexpected member "extra"
 an unknown type of node:
-document.declarations[5] (ProcDecl node 17).code (ProcCode node 26).body (ProcBody node 33).nexprList[6] (Whilst node 101) is an object of type "Whilst", which is not allowed here
+document.declarations[5] (ProcDecl node 17).code (ProcCode node 26).body (ProcBody node 33).nexprList[6] (Whilst node 103) is an object of type "Whilst", which is not allowed here
 an unknown value:
 document.declarations[5] (ProcDecl node 17).code (ProcCode node 26).init (Initial node 27).expr (Binop node 28).right (Call node 30).fn (Ident node 31).semantics.used_as is "both", not one of "variable", "value"
 a string for a number:

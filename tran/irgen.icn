@@ -1021,7 +1021,14 @@ procedure ir_a_Next(p, st, inuse, target, bounded, rval)
 
     ir_init(p)
 
-    if scan := ir_outer_scan(p.semantics.enclosing_scan,
+    # In the control expression of an every or suspend, next is failure:
+    # the expression has not produced a value, so it cannot be resumed as
+    # a whole.  Whatever is suspended inside it is resumed by failing here,
+    # and any scanning environment is restored on the way.
+    if p.semantics.within == "control" &
+          type(curloop) == ("a_Every" | "a_Suspend") then {
+        suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
+    } else if scan := ir_outer_scan(p.semantics.enclosing_scan,
                              curloop.semantics.enclosing_scan) then {
         mk := ir_tmp(st, inuse)
         suspend ir_chunk(p.ir.start, [

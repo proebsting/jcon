@@ -2703,6 +2703,13 @@
      "$ref": "#/$defs/NodeReference",
      "description": "the loop that is exited or continued. It is the innermost enclosing loop, except that the operand of a break belongs to whatever encloses the loop that break exits: in \"break break\" the second break targets the next loop out."
     },
+    "within": {
+     "enum": [
+      "control",
+      "body"
+     ],
+     "description": "the part of the target loop this node lies in: \"control\" for the expression that drives the loop (after every, while, until or suspend), \"body\" for the expression after do or after repeat. It matters for Next. In the body, Next goes on to the loop's next iteration. In the control expression of a While or Until it starts that expression again. In the control expression of an Every or Suspend it is the same as &fail: the expression has not yet produced a value, so it cannot be resumed as a whole, and failing resumes whatever is suspended inside it."
+    },
     "enclosing_scan": {
      "anyOf": [
       {
@@ -2732,6 +2739,7 @@
    "required": [
     "type",
     "target_loop",
+    "within",
     "enclosing_scan",
     "used_as",
     "boundedness"

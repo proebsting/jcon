@@ -20,7 +20,7 @@ procedure main(args)
    p.x +:= 3e-2
    every i := 1 to 10 by 2 do
       write(i, s[2:4], s[1+:2], s[-1-:1], args[1])
-   every write((1 | 2 | |read()) \ 3)
+   every write((1 | 2 | |read()) \ 3 | next)
    while i > 0 do {
       i -:= 1
       if i = 5 then next

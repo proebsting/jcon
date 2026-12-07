@@ -1,0 +1,77 @@
+#  nextctl.icn -- next and break in the control expression of a loop
+#
+#  In the control expression of every or suspend, next is the same as
+#  &fail.  In the control expression of while or until it starts the
+#  expression again.
+
+procedure gen()
+   suspend (1 to 2) | next
+   write("gen: after suspend")
+   suspend 3 do next
+   write("gen: after suspend do")
+end
+
+procedure gen2(n)
+   local i
+   every i := 1 to n do
+      suspend (if i = 2 then next else i) do write("gen2: resumed after ", i)
+end
+
+procedure main()
+   local i, n
+
+   # nothing is suspended when next is reached: the loop ends
+   every write("a ", (1 to 2) | next)
+   write("done a")
+
+   # the generator to the left of next is resumed
+   every (writes("b ") & i := (1 to 3) & writes(i, " ") & next) do write("body")
+   write("done b")
+
+   # next in a bounded part of the control expression fails that part
+   every write("c ", if next then 1 else 2)
+   write("done c")
+
+   # an inner loop, run more than once
+   every i := 1 to 3 do
+      every write("d ", i, " ", (4 to 5) | next)
+   write("done d")
+
+   # in a scanning expression, also run more than once
+   every i := 1 to 2 do {
+      "abc@def" ? every (tab(upto('@')) | next) do write("e ", i, " pos ", &pos)
+      "xyz" ? every (tab(upto('@')) | next) do write("e ", i, " never")
+      }
+   write("done e")
+
+   # next in the body still goes on to the next value
+   every i := 1 to 4 do {
+      if i = 2 then next
+      write("f ", i)
+      }
+   write("done f")
+
+   # while starts its control expression again
+   n := 0
+   while (n +:= 1) < 5 & ((n = 2 & next) | 1) do write("g ", n)
+   write("done g ", n)
+
+   # until does the same
+   n := 0
+   until (n +:= 1) > 4 & ((n = 5 & next) | 1) do write("h ", n)
+   write("done h ", n)
+
+   # break leaves the loop from its control expression
+   every write("i ", (1 to 2) | break)
+   write("done i")
+   write("j ", every (1 to 2) | break "broke")
+   n := 0
+   while (n +:= 1) < 5 & ((n = 3 & break) | 1) do write("k ", n)
+   write("done k ", n)
+
+   # suspend is a loop too
+   every write("l ", gen())
+   write("done l")
+   every write("m ", gen2(3))
+   write("done m")
+end
