@@ -1,0 +1,2774 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "jcon-ast-1.0.schema.json",
+ "title": "Jcon abstract syntax tree, format \"jcon-ast\" version 1 revision 0",
+ "description": "One document describes one Icon source file as the Jcon translator parsed it, after preprocessing: declarations from $include'd files are present, and where a $define'd name was used the tree shows its expansion. It is written by the ast_json phase of jtran (jcont -a, or jcont -A for a decorated tree) and read back by the json_ast phase. NODES. Every object has a \"type\". A syntax tree node's type is the name of its record in tran/ast.icn without the a_ prefix, and its other members are that record's fields under their own names, plus node_id. SEMANTICS. In a decorated tree (one that has been through the ast_sem phase) expression nodes and procedure declarations also have a \"semantics\" member; its types end in Semantics and are the sem_ records of tran/ast_sem.icn. In an undecorated tree no node has the member. Semantic information refers to other nodes with NodeReference objects. STRINGS. An Icon string is a sequence of 8-bit characters. Each character is written as the Unicode code point of the same number, so a literal that holds UTF-8 text in the source appears here as its individual bytes. VERSIONS. \"version\" is raised when a change could make an existing reader misread a document: a member or type is removed or renamed, its meaning or encoding changes, or a new type of node can appear. \"revision\" is raised when members are added that an existing reader can safely ignore, and returns to 0 with each new version. A reader should refuse a document whose version is not one it knows, and should accept a document of a known version with a later revision, ignoring members it does not know. This schema describes exactly one version and revision and allows no other members.",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "jcon-ast"
+  },
+  "version": {
+   "const": 1,
+   "description": "raised when a change could make an existing reader misread a document"
+  },
+  "revision": {
+   "const": 0,
+   "description": "raised, and reset to 0 with each new version, when members are added that an existing reader can ignore"
+  },
+  "source_file": {
+   "type": "string",
+   "description": "the file that was translated"
+  },
+  "declarations": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/declaration"
+   },
+   "description": "the top-level declarations in source order, including those of included files"
+  }
+ },
+ "required": [
+  "format",
+  "version",
+  "revision",
+  "source_file",
+  "declarations"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "Coordinate": {
+   "description": "A position in the source text; lines and columns count from 1. For most nodes it is where the construct starts. For a Binop it is the operator (the \"[\" of a subscript), for a Sectionop the \"[\", for a Call the \"(\" or \"{\", and for a Field the \".\". ProcCode and ProcBody have the position of the closing \"end\".",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Coordinate"
+    },
+    "file": {
+     "type": "string",
+     "description": "the source file, which is an included file for text that came from $include"
+    },
+    "line": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "column": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "type",
+    "file",
+    "line",
+    "column"
+   ],
+   "additionalProperties": false
+  },
+  "NodeReference": {
+   "description": "A reference to another node of the same document, by its node_id. Used only inside semantic information.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "NodeReference"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "type",
+    "node_id"
+   ],
+   "additionalProperties": false
+  },
+  "expression": {
+   "description": "Any node that is an expression.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "NoOp",
+      "Field",
+      "Scan",
+      "Limitation",
+      "Not",
+      "Alt",
+      "RepAlt",
+      "Case",
+      "Every",
+      "Sectionop",
+      "Binop",
+      "Unop",
+      "If",
+      "Intlit",
+      "Reallit",
+      "Stringlit",
+      "Csetlit",
+      "Repeat",
+      "Return",
+      "Fail",
+      "Suspend",
+      "Until",
+      "While",
+      "Create",
+      "Ident",
+      "Next",
+      "Break",
+      "ToBy",
+      "Mutual",
+      "Compound",
+      "ListConstructor",
+      "Key",
+      "Call"
+     ]
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "NoOp"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/NoOp"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Field"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Field"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Scan"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Scan"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Limitation"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Limitation"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Not"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Not"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Alt"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Alt"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "RepAlt"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/RepAlt"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Case"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Case"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Every"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Every"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Sectionop"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Sectionop"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Binop"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Binop"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Unop"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Unop"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "If"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/If"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Intlit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Intlit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Reallit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Reallit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Stringlit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Stringlit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Csetlit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Csetlit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Repeat"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Repeat"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Return"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Return"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Fail"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Fail"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Suspend"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Suspend"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Until"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Until"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "While"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/While"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Create"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Create"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Ident"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Ident"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Next"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Next"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Break"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Break"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ToBy"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ToBy"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Mutual"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Mutual"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Compound"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Compound"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ListConstructor"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ListConstructor"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Key"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Key"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Call"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Call"
+     }
+    }
+   ]
+  },
+  "declaration": {
+   "description": "A top-level declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "Global",
+      "Invocable",
+      "Link",
+      "ProcDecl",
+      "Record"
+     ]
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Global"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Global"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Invocable"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Invocable"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Link"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Link"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ProcDecl"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ProcDecl"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Record"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Record"
+     }
+    }
+   ]
+  },
+  "NoOp": {
+   "description": "An empty expression. The parser never produces this node.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "NoOp"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Field": {
+   "description": "Field reference: expr . field",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Field"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the record-valued expression"
+    },
+    "field": {
+     "$ref": "#/$defs/Ident",
+     "description": "the field name; never decorated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "field",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Scan": {
+   "description": "String scanning: expr ? body, or the augmented assignment expr ?:= body",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Scan"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "op": {
+     "type": "string",
+     "description": "\"?\" or \"?:=\""
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the subject; it is not inside this scan"
+    },
+    "body": {
+     "$ref": "#/$defs/expression",
+     "description": "the expression evaluated with the new subject"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ScanSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "op",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Limitation": {
+   "description": "Limitation: expr \\ limit",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Limitation"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the limited expression"
+    },
+    "limit": {
+     "$ref": "#/$defs/expression",
+     "description": "the maximum number of results"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "limit",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Not": {
+   "description": "not expr",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Not"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the operand"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "CoexpList": {
+   "description": "The arguments of a programmer-defined control operation p{e1, e2, ...}; each is passed as a co-expression. Appears only as the args of a Call.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CoexpList"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "exprList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/expression"
+     },
+     "description": "the argument expressions"
+    },
+    "coord": {
+     "type": "null",
+     "description": "always null; the Call has the position"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "exprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Alt": {
+   "description": "Alternation: e1 | e2 | ...",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Alt"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "eList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/expression"
+     },
+     "description": "the alternatives, two or more, in order"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "eList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "RepAlt": {
+   "description": "Repeated alternation: |expr",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RepAlt"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the operand"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Case": {
+   "description": "case expr of { ... }",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Case"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the control expression"
+    },
+    "clauseList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Cclause"
+     },
+     "description": "the clauses other than default, in order"
+    },
+    "dflt": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the expression of the default clause, or null if there is none"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "clauseList",
+    "dflt",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Cclause": {
+   "description": "One clause of a case expression: expr : body",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Cclause"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the selector"
+    },
+    "body": {
+     "$ref": "#/$defs/expression",
+     "description": "the expression evaluated when the selector matches"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Every": {
+   "description": "every expr [do body]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Every"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the generator"
+    },
+    "body": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the do clause, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/LoopSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Sectionop": {
+   "description": "Section: val[left:right], val[left+:right] or val[left-:right]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Sectionop"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "op": {
+     "type": "string",
+     "description": "\"[:]\", \"[+:]\" or \"[-:]\""
+    },
+    "val": {
+     "$ref": "#/$defs/expression",
+     "description": "the expression sectioned"
+    },
+    "left": {
+     "$ref": "#/$defs/expression",
+     "description": "the first position"
+    },
+    "right": {
+     "$ref": "#/$defs/expression",
+     "description": "the second position, or the length for \"[+:]\" and \"[-:]\""
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "op",
+    "val",
+    "left",
+    "right",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Binop": {
+   "description": "Binary operation: left op right. Subscripting x[i] is the operator \"[]\"; x[i, j] is x[i][j]. Conjunction is \"&\"; augmented assignments are single operators such as \"+:=\".",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Binop"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "op": {
+     "type": "string",
+     "description": "the operator as written in the source, except \"[]\" for subscripting"
+    },
+    "left": {
+     "$ref": "#/$defs/expression",
+     "description": "the left operand"
+    },
+    "right": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the right operand; null only for an empty subscript, x[]"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "op",
+    "left",
+    "right",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Unop": {
+   "description": "Unary (prefix) operation: op operand",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Unop"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "op": {
+     "type": "string",
+     "description": "the operator, one character: one of * - \\ ! / = ? @ ~ + . ^ ; a run of prefix operators is nested Unop nodes"
+    },
+    "operand": {
+     "$ref": "#/$defs/expression",
+     "description": "the operand"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "op",
+    "operand",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Global": {
+   "description": "global declaration",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Global"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "idList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Ident"
+     },
+     "description": "the names declared; never decorated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "idList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "If": {
+   "description": "if expr then thenexpr [else elseexpr]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "If"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the control expression"
+    },
+    "thenexpr": {
+     "$ref": "#/$defs/expression",
+     "description": "the then clause"
+    },
+    "elseexpr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the else clause, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "thenexpr",
+    "elseexpr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Initial": {
+   "description": "The initial clause of a procedure. Every procedure has this node.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Initial"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the expression, or null if the procedure has no initial clause"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Invocable": {
+   "description": "invocable declaration",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Invocable"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "invocList": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "enum": [
+         "Ident",
+         "Stringlit"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "type": {
+           "const": "Ident"
+          }
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/Ident"
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "type": {
+           "const": "Stringlit"
+          }
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/Stringlit"
+        }
+       }
+      ]
+     },
+     "description": "each item is an Ident (the name \"all\" means invocable all) or a Stringlit naming a procedure or operator; an arity written after a string, as in \"+\":2, is not recorded"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "invocList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Link": {
+   "description": "link declaration",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Link"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "linkfileList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the file names, without quotes"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "linkfileList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Intlit": {
+   "description": "Integer literal",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Intlit"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "int": {
+     "type": "integer",
+     "description": "the value, of any magnitude, with any radix already applied"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "source_text": {
+     "type": "string",
+     "description": "the literal exactly as written in the source, including any quotes, radix or exponent. It can be absent from a node that an earlier tool synthesized."
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "int",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Reallit": {
+   "description": "Real literal",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Reallit"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "real": {
+     "type": "number",
+     "description": "the value. It may have been rounded to about ten digits; source_text is exact"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "source_text": {
+     "type": "string",
+     "description": "the literal exactly as written in the source, including any quotes, radix or exponent. It can be absent from a node that an earlier tool synthesized."
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "real",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Stringlit": {
+   "description": "String literal",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Stringlit"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "str": {
+     "type": "string",
+     "description": "the value with escapes processed; see the note on strings"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "source_text": {
+     "type": "string",
+     "description": "the literal exactly as written in the source, including any quotes, radix or exponent. It can be absent from a node that an earlier tool synthesized."
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "str",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Csetlit": {
+   "description": "Cset literal",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Csetlit"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "str": {
+     "type": "string",
+     "description": "the characters as written with escapes processed, in source order and possibly repeated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "source_text": {
+     "type": "string",
+     "description": "the literal exactly as written in the source, including any quotes, radix or exponent. It can be absent from a node that an earlier tool synthesized."
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "str",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Locals": {
+   "description": "local declaration in a procedure",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Locals"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "idList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Ident"
+     },
+     "description": "the names declared; never decorated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "idList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Statics": {
+   "description": "static declaration in a procedure",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Statics"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "idList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Ident"
+     },
+     "description": "the names declared; never decorated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "idList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ProcDecl": {
+   "description": "procedure declaration",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ProcDecl"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "ident": {
+     "$ref": "#/$defs/Ident",
+     "description": "the procedure name; never decorated"
+    },
+    "paramList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Ident"
+     },
+     "description": "the parameters; never decorated"
+    },
+    "accumulate": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "1 if the last parameter is followed by [], so that it receives a list of the remaining arguments; otherwise null"
+    },
+    "localsList": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "enum": [
+         "Locals",
+         "Statics"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "type": {
+           "const": "Locals"
+          }
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/Locals"
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "type": {
+           "const": "Statics"
+          }
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/Statics"
+        }
+       }
+      ]
+     },
+     "description": "the local and static declarations, in order"
+    },
+    "code": {
+     "$ref": "#/$defs/ProcCode",
+     "description": "the initial clause and body"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate",
+     "description": "position of the word \"procedure\""
+    },
+    "endcoord": {
+     "$ref": "#/$defs/Coordinate",
+     "description": "position of the closing \"end\""
+    },
+    "semantics": {
+     "$ref": "#/$defs/ProcSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "ident",
+    "paramList",
+    "accumulate",
+    "localsList",
+    "code",
+    "coord",
+    "endcoord"
+   ],
+   "additionalProperties": false
+  },
+  "ProcBody": {
+   "description": "The expressions of a procedure body",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ProcBody"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "nexprList": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/expression"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": "the expressions, in order; null for an empty expression"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "nexprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ProcCode": {
+   "description": "The executable part of a procedure",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ProcCode"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "init": {
+     "$ref": "#/$defs/Initial",
+     "description": "the initial clause"
+    },
+    "body": {
+     "$ref": "#/$defs/ProcBody",
+     "description": "the body"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "init",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Record": {
+   "description": "record declaration",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Record"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "ident": {
+     "$ref": "#/$defs/Ident",
+     "description": "the record name; never decorated"
+    },
+    "idlist": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Ident"
+     },
+     "description": "the field names; never decorated"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "ident",
+    "idlist",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Repeat": {
+   "description": "repeat expr",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Repeat"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the body"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/LoopSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Return": {
+   "description": "return [expr]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Return"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the result, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ReturnSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Fail": {
+   "description": "fail",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Fail"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ReturnSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Suspend": {
+   "description": "suspend [expr] [do body]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Suspend"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the results to suspend with, or null"
+    },
+    "body": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the do clause, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/LoopSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Until": {
+   "description": "until expr [do body]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Until"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the control expression"
+    },
+    "body": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the do clause, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/LoopSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "While": {
+   "description": "while expr [do body]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "While"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the control expression"
+    },
+    "body": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the do clause, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/LoopSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "body",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Create": {
+   "description": "create expr",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Create"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "$ref": "#/$defs/expression",
+     "description": "the expression of the co-expression"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Ident": {
+   "description": "Identifier. As an expression it refers to a variable; elsewhere it is just a name.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Ident"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "id": {
+     "type": "string",
+     "description": "the name"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/IdentSemantics",
+     "description": "present only in a decorated tree, and only where the identifier is an expression"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "id",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Next": {
+   "description": "next",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Next"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExitSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Break": {
+   "description": "break [expr]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Break"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "expr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the result of the loop, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExitSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "expr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ToBy": {
+   "description": "fromexpr to toexpr [by byexpr]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ToBy"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "fromexpr": {
+     "$ref": "#/$defs/expression",
+     "description": "the first value"
+    },
+    "toexpr": {
+     "$ref": "#/$defs/expression",
+     "description": "the limit"
+    },
+    "byexpr": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/expression"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the increment, or null"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "fromexpr",
+    "toexpr",
+    "byexpr",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Mutual": {
+   "description": "Parenthesized expression or mutual evaluation: (e1, e2, ...). A single parenthesized expression is a Mutual of one.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Mutual"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "exprList": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/expression"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": "the expressions; null for an omitted one"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "exprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Compound": {
+   "description": "Compound expression: { e1; e2; ... }",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Compound"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "exprList": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/expression"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": "the expressions; null for an empty one"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "exprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ListConstructor": {
+   "description": "List constructor: [e1, e2, ...]",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ListConstructor"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "exprList": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/expression"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": "the elements; null for an omitted one"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "exprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Key": {
+   "description": "Keyword: &id",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Key"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "id": {
+     "type": "string",
+     "description": "the keyword name without the \"&\""
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "id",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Arglist": {
+   "description": "The arguments of a call p(e1, e2, ...). Appears only as the args of a Call.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Arglist"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "exprList": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/expression"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": "the arguments; null for an omitted one"
+    },
+    "coord": {
+     "type": "null",
+     "description": "always null; the Call has the position"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "exprList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Call": {
+   "description": "Invocation: fn(args) or fn{args}",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Call"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "fn": {
+     "$ref": "#/$defs/expression",
+     "description": "the expression called"
+    },
+    "args": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "enum": [
+        "Arglist",
+        "CoexpList"
+       ]
+      }
+     },
+     "required": [
+      "type"
+     ],
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "type": {
+          "const": "Arglist"
+         }
+        }
+       },
+       "then": {
+        "$ref": "#/$defs/Arglist"
+       }
+      },
+      {
+       "if": {
+        "properties": {
+         "type": {
+          "const": "CoexpList"
+         }
+        }
+       },
+       "then": {
+        "$ref": "#/$defs/CoexpList"
+       }
+      }
+     ],
+     "description": "Arglist for fn(...), CoexpList for fn{...}"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    },
+    "semantics": {
+     "$ref": "#/$defs/ExprSemantics",
+     "description": "present only in a decorated tree"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "fn",
+    "args",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ExprSemantics": {
+   "description": "Semantic information of an expression that needs nothing more specific.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ExprSemantics"
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "IdentSemantics": {
+   "description": "Semantic information of an identifier used as an expression.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "IdentSemantics"
+    },
+    "scope": {
+     "enum": [
+      "parameter",
+      "local",
+      "static",
+      "global",
+      "undeclared"
+     ],
+     "description": "\"parameter\", \"local\" or \"static\" if the enclosing procedure declares the name; otherwise \"global\" if this file declares it at top level; otherwise \"undeclared\". An undeclared name is resolved when the program is linked: it is a global if another file declares it or it names a built-in function, and otherwise a local."
+    },
+    "global_kind": {
+     "enum": [
+      "procedure",
+      "record",
+      "variable",
+      null
+     ],
+     "description": "for scope \"global\", what declares the name; otherwise null"
+    },
+    "declaration": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the declaring node: the ProcDecl or Record for a procedure or record, otherwise the Ident in the parameter list or in the local, static or global declaration. Null for scope \"undeclared\"."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "scope",
+    "global_kind",
+    "declaration",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "ScanSemantics": {
+   "description": "Semantic information of a Scan.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ScanSemantics"
+    },
+    "enclosing_scan": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the Scan whose body this node is part of, innermost, or null. Following these links visits every scanning environment active here, out to the procedure. The chain is not cut by a create expression."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "enclosing_scan",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "LoopSemantics": {
+   "description": "Semantic information of Every, Repeat, Suspend, Until and While.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "LoopSemantics"
+    },
+    "enclosing_loop": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the innermost loop this loop is part of, or null"
+    },
+    "enclosing_scan": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the Scan whose body this node is part of, innermost, or null. Following these links visits every scanning environment active here, out to the procedure. The chain is not cut by a create expression."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "enclosing_loop",
+    "enclosing_scan",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "ExitSemantics": {
+   "description": "Semantic information of Break and Next.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ExitSemantics"
+    },
+    "target_loop": {
+     "$ref": "#/$defs/NodeReference",
+     "description": "the loop that is exited or continued. It is the innermost enclosing loop, except that the operand of a break belongs to whatever encloses the loop that break exits: in \"break break\" the second break targets the next loop out."
+    },
+    "enclosing_scan": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the Scan whose body this node is part of, innermost, or null. Following these links visits every scanning environment active here, out to the procedure. The chain is not cut by a create expression. The scans to leave are those from here out to, but not including, the target loop's enclosing_scan."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "target_loop",
+    "enclosing_scan",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "ReturnSemantics": {
+   "description": "Semantic information of Return and Fail.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ReturnSemantics"
+    },
+    "enclosing_scan": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NodeReference"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "the Scan whose body this node is part of, innermost, or null. Following these links visits every scanning environment active here, out to the procedure. The chain is not cut by a create expression."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    }
+   },
+   "required": [
+    "type",
+    "enclosing_scan",
+    "used_as",
+    "boundedness"
+   ],
+   "additionalProperties": false
+  },
+  "ProcSemantics": {
+   "description": "Semantic information of a procedure declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ProcSemantics"
+    },
+    "global_names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names the procedure refers to with scope \"global\""
+    },
+    "undeclared_names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names it refers to with scope \"undeclared\""
+    },
+    "names_used_as_variables": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names it refers to with used_as \"variable\""
+    }
+   },
+   "required": [
+    "type",
+    "global_names",
+    "undeclared_names",
+    "names_used_as_variables"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

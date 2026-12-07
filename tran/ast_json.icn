@@ -4,19 +4,26 @@
 #
 #	-out:FILE	write to FILE instead of standard output
 #
+#	-pretty		indent the output, one field per line
+#
 #  FILE is written only once the whole tree has arrived, so that a source
 #  file with an error leaves no file rather than part of a document.  Any
 #  earlier FILE is removed at the start for the same reason.
-#	-pretty		indent the output, one field per line
 #
 #  The phase passes every declaration through unchanged, so it can end a
 #  pipeline or sit in the middle of one.  It writes one JSON document:
 #
-#	{"format":"jcon-ast","version":1,"source_file":"prog.icn",
-#	 "declarations":[...]}
+#	{"format":"jcon-ast","version":1,"revision":0,
+#	 "source_file":"prog.icn","declarations":[...]}
 #
 #  "source_file" is the file given to preproc; "declarations" holds the
-#  top-level declarations in source order.
+#  top-level declarations in source order.  "version" and "revision" say
+#  which form of the format this is; ast.icn defines them and gives the
+#  rule for changing them.
+#
+#  jcon-ast.schema.json, a JSON Schema, describes the format member by
+#  member and is the reference for other tools.  The rest of this comment
+#  explains how the format follows from the translator's records.
 #
 #  Member names are the field names of the translator's own records, so
 #  ast.icn and ast_sem.icn are the reference for them.  Every object has a
@@ -128,7 +135,8 @@ procedure ast_json_header(p)
     local fname
 
     fname := \preproc_main_filename | (\(\p).coord).file
-    return "{\"format\":\"jcon-ast\",\"version\":1,\"source_file\":" ||
+    return "{\"format\":\"jcon-ast\",\"version\":" || ast_format_version() ||
+           ",\"revision\":" || ast_format_revision() || ",\"source_file\":" ||
            ast_json_value(fname) || ",\"declarations\":["
 end
 

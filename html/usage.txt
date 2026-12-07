@@ -40,7 +40,8 @@ It translates, links, and executes a single source file.
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-a</CODE></TD><TD>
 	write the abstract syntax tree of each source file as JSON to
 	<VAR>file</VAR><CODE>.json</CODE>; implies <CODE>-c</CODE>
-	<BR>(The format is described in <CODE>tran/ast_json.icn</CODE>.)</TD></TR>
+	<BR>(The format is described by the JSON Schema
+	<CODE>tran/jcon-ast.schema.json</CODE>.)</TD></TR>
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-A</CODE></TD><TD>
 	like <CODE>-a</CODE>, but first decorate the tree with semantic
 	information such as the scope of each identifier

@@ -1,4 +1,4 @@
-{"format":"jcon-ast","version":1,"source_file":"astjson.icn","declarations":[
+{"format":"jcon-ast","version":1,"revision":0,"source_file":"astjson.icn","declarations":[
  {
   "type":"Link",
   "node_id":1,

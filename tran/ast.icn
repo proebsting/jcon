@@ -58,6 +58,29 @@ record a_Key(id, coord, ir, semantics, node_id)
 record a_Arglist(exprList, coord, ir, semantics, node_id)
 record a_Call(fn, args, coord, ir, semantics, node_id)
 
+#  The version and revision of the JSON form of the tree, which ast_json
+#  writes and json_ast reads.  jcon-ast.schema.json describes the format
+#  and must be changed along with these, by this rule:
+#
+#  version	is raised when a change could make an existing reader
+#		misread a document: a member or type is removed or renamed,
+#		its meaning or encoding changes, or a new type of node can
+#		appear.  That includes any change to the fields of the
+#		records above other than adding one.
+#  revision	is raised when members are added that an existing reader
+#		can safely ignore, and returns to 0 with each new version.
+#
+#  A reader refuses a document whose version it does not know.  It accepts
+#  a later revision of a version it knows, ignoring unknown members.
+
+procedure ast_format_version()
+    return 1
+end
+
+procedure ast_format_revision()
+    return 0
+end
+
 #  Return the text that denotes the value of the real literal p, whose value
 #  is a real.  The source text is used where it denotes the same value,
 #  because converting a real to a string can lose digits.

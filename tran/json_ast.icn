@@ -13,6 +13,10 @@
 #      given unused ones
 #    - an unknown "type", a member that the type does not have, a duplicate
 #      "node_id", or a "NodeReference" to a missing node is an error
+#    - the "version" must be this translator's (see ast.icn).  A missing
+#      "revision" counts as 0; if the revision is later than this
+#      translator's, members that a type does not have are ignored
+#      instead of being errors
 #    - nothing else is checked.  In particular the code generators expect
 #      nodes to have coords, and any "semantics" are taken on trust; rerun
 #      ast_sem after changing a tree.
@@ -25,6 +29,8 @@
 record json_NodeReference(node_id)
 
 global json_fname		# name of the file being read, for messages
+global json_newer		# nonnull if the document's revision is later
+				# than this reader's
 global json_names		# table: record type -> table: field name -> index
 global json_nodes		# table: node_id -> node
 global json_unnumbered		# list of nodes that came without a node_id
@@ -49,8 +55,14 @@ procedure json_ast(dummy, args)
     type(doc) == "table" | json_error("the document is not an object")
     doc["format"] === "jcon-ast" |
         json_error("the document's format is not \"jcon-ast\"")
-    doc["version"] === 1 |
+    doc["version"] === ast_format_version() |
         json_error("unsupported version " || image(doc["version"]))
+    n := 0
+    if \doc["revision"] then {
+        n := (type(doc["revision"]) == "integer" & doc["revision"]) |
+            json_error("the document's revision is not an integer")
+    }
+    json_newer := if n > ast_format_revision() then 1 else &null
     type(doc["declarations"]) == "list" | json_error("there is no \"declarations\" array")
     text := &null
 
@@ -107,8 +119,12 @@ procedure json_build(v)
         if k == "type" then {
             next
         }
-        i := \names[k] | json_error("a " || image(t) || " has no member " ||
-                                    image(k))
+        if not (i := \names[k]) then {
+            if \json_newer then {
+                next
+            }
+            json_error("a " || image(t) || " has no member " || image(k))
+        }
         r[i] := x := json_build(v[k])
         if type(x) == "json_NodeReference" then {
             put(json_fixups, [r, i])

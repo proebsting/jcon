@@ -1,0 +1,320 @@
+#  schemachk.icn -- check JSON documents against a JSON Schema
+#
+#  usage:  schemachk schema.json document.json ...
+#
+#  Writes one line for each document: its name and "ok", or the first thing
+#  found wrong with it.  Only the parts of JSON Schema that
+#  tran/jcon-ast.schema.json uses are understood:
+#
+#	$ref (to "#/$defs/NAME"), type, const, enum, properties, required,
+#	additionalProperties (false only), items, anyOf, allOf, if with
+#	then, minimum
+#
+#  Any other keyword in the schema is an error, apart from $schema, $id,
+#  $defs, title, and description, so that a schema cannot come to rely on
+#  something that is not checked here.
+
+record jnull()			# JSON null
+record jbool(value)		# JSON true or false
+
+global defs			# the schema's $defs
+global null
+
+procedure main(args)
+    local schema, name, doc, msg
+
+    null := jnull()
+    schema := load(args[1]) | stop("usage: schemachk schema.json document.json ...")
+    defs := \schema["$defs"] | table()
+    every name := args[2 to *args] do {
+        doc := load(name)
+        msg := invalid(schema, doc, "document") | "ok"
+        write(name, ": ", msg)
+    }
+end
+
+#  Return the JSON value in file name.
+procedure load(name)
+    local f, text, v
+
+    f := open(name) | stop("cannot open ", name)
+    text := ""
+    while text ||:= reads(f, 65536)
+    close(f)
+    text ? {
+        v := parse()
+        space()
+        pos(0) | stop(name, ": text follows the JSON value")
+    }
+    return v
+end
+
+#  If value v does not conform to schema s, return a message that says why;
+#  fail if it does conform.  path says where v is, for the message.
+procedure invalid(s, v, path)
+    local k, t, x, i, msg, best, props, ok
+
+    every k := key(s) do {
+        if not (k == ("$ref" | "type" | "const" | "enum" | "properties" |
+                      "required" | "additionalProperties" | "items" |
+                      "anyOf" | "allOf" | "if" | "then" | "minimum" |
+                      "$schema" | "$id" | "$defs" |
+                      "title" | "description")) then {
+            stop("schema keyword ", image(k), " is not supported")
+        }
+    }
+
+    if x := \s["$ref"] then {
+        x ? (="#/$defs/" & t := tab(0)) | stop("unsupported $ref ", image(x))
+        x := \defs[t] | stop("no $defs entry for ", t)
+        return invalid(x, v, path)
+    }
+
+    if x := \s["type"] then {
+        t := kind(v)
+        if not (t == (if type(x) == "list" then !x else x) |
+                (t == "integer" & "number" == (if type(x) == "list" then !x else x)))
+        then {
+            return path || " is " || article(t) || ", not " ||
+                   (if type(x) == "list" then "one of " || list_image(x) else x)
+        }
+    }
+
+    if member(s, "const") then {
+        same(s["const"], v) |
+            return path || " is " || show(v) || ", not " || show(s["const"])
+    }
+
+    if x := \s["enum"] then {
+        same(!x, v) | return path || " is " || show(v) || ", not one of " ||
+                             list_image(x)
+    }
+
+    if x := \s["minimum"] then {
+        if kind(v) == ("integer" | "number") & v < x then {
+            return path || " is " || v || ", less than " || x
+        }
+    }
+
+    if type(v) == "table" then {
+        props := \s["properties"] | table()
+        #  the "type" member first: it gives the most useful message, and
+        #  it is what tells the alternatives of an anyOf apart
+        if x := \props["type"] & member(v, "type") then {
+            if msg := invalid(x, v["type"], path || ".type") then {
+                return msg
+            }
+        }
+        every k := !\s["required"] do {
+            member(v, k) | return path || where(v) || " has no " || image(k)
+        }
+        if s["additionalProperties"] === jbool_false() then {
+            every k := key(v) do {
+                member(props, k) |
+                    return path || where(v) || " has unexpected member " ||
+                           image(k)
+            }
+        }
+        every k := key(props) do {
+            if member(v, k) & k ~== "type" then {
+                if msg := invalid(props[k], v[k],
+                                  path || where(v) || "." || k) then {
+                    return msg
+                }
+            }
+        }
+    }
+
+    if type(v) == "list" & x := \s["items"] then {
+        every i := 1 to *v do {
+            if msg := invalid(x, v[i], path || "[" || i - 1 || "]") then {
+                return msg
+            }
+        }
+    }
+
+    every t := !\s["allOf"] do {
+        if msg := invalid(t, v, path) then {
+            return msg
+        }
+    }
+
+    if x := \s["if"] then {
+        if not invalid(x, v, path) then {
+            if msg := invalid(\s["then"], v, path) then {
+                return msg
+            }
+        }
+    }
+
+    if x := \s["anyOf"] then {
+        ok := best := &null
+        every t := !x do {
+            if msg := invalid(t, v, path) then {
+                #  prefer the message of an alternative that got past the
+                #  value's own type
+                if not match(path || (".type is " | " is "), msg) then {
+                    /best := msg
+                }
+            } else {
+                ok := 1
+                break
+            }
+        }
+        if /ok then {
+            return \best | (path || where(v) || " is " || article(kind(v)) ||
+                            show_type(v) || ", which is not allowed here")
+        }
+    }
+    fail
+end
+
+#  The schema's false.
+procedure jbool_false()
+    static f
+    initial f := jbool("false")
+    return f
+end
+
+#  Succeed if JSON values a and b are the same scalar.
+procedure same(a, b)
+    if kind(a) == kind(b) then {
+        return case kind(a) of {
+            "null":			a
+            "boolean":			a.value == b.value
+            "string":			a == b
+            "integer" | "number":	a = b
+        }
+    }
+end
+
+#  Return the JSON type of v.
+procedure kind(v)
+    return case type(v) of {
+        "table":	"object"
+        "list":		"array"
+        "string":	"string"
+        "integer":	"integer"
+        "real":		"number"
+        "jnull":	"null"
+        "jbool":	"boolean"
+    }
+end
+
+procedure article(t)
+    return (if any('aeio', t) then "an " else "a ") || t
+end
+
+procedure show(v)
+    return case kind(v) of {
+        "null":		"null"
+        "boolean":	v.value
+        "string":	image(v)
+        "integer" | "number":	string(v)
+        default:	article(kind(v))
+    }
+end
+
+procedure show_type(v)
+    local t
+
+    if type(v) == "table" & t := string(\v["type"]) then {
+        return " of type " || image(t)
+    }
+    return ""
+end
+
+#  Return " (Type node N)" for a syntax tree node, to help find it.
+procedure where(v)
+    local t, n
+
+    if type(v) == "table" & t := string(\v["type"]) &
+       n := integer(\v["node_id"]) then {
+        return " (" || t || " node " || n || ")"
+    }
+    return ""
+end
+
+procedure list_image(x)
+    local s
+    s := ""
+    every s ||:= show(!x) || ", "
+    return s[1:-2] | ""
+end
+
+#
+#  JSON parsing.  These procedures scan &subject.
+#
+
+procedure parse()
+    local v, k
+    static digits
+
+    initial digits := &digits ++ '+-.eE'
+    space()
+    if ="{" then {
+        v := table()
+        space()
+        if ="}" then return v
+        repeat {
+            space()
+            k := str() | stop("JSON: expected a member name")
+            space()
+            =":" | stop("JSON: expected ':'")
+            v[k] := parse()
+            space()
+            if ="}" then return v
+            ="," | stop("JSON: expected ',' or '}'")
+        }
+    } else if ="[" then {
+        v := []
+        space()
+        if ="]" then return v
+        repeat {
+            put(v, parse())
+            space()
+            if ="]" then return v
+            ="," | stop("JSON: expected ',' or ']'")
+        }
+    } else if v := str() then {
+        return v
+    } else if ="null" then {
+        return null
+    } else if ="true" then {
+        return jbool("true")
+    } else if ="false" then {
+        return jbool_false()
+    } else if v := tab(many(digits)) then {
+        return (if upto('.eE', v) then real(v) else integer(v)) |
+            stop("JSON: bad number ", v)
+    }
+    stop("JSON: unexpected text at ", image(&subject[&pos +: 20]))
+end
+
+procedure str()
+    local s, c
+
+    ="\"" | fail
+    s := ""
+    repeat {
+        s ||:= tab(upto('"\\')) | stop("JSON: unclosed string")
+        if ="\"" then return s
+        move(1)
+        c := move(1) | stop("JSON: unclosed string")
+        s ||:= case c of {
+            "n": "\n"
+            "t": "\t"
+            "r": "\r"
+            "b": "\b"
+            "f": "\f"
+            "u": char(integer("16r" || move(4))) |
+                 stop("JSON: unsupported \\u escape")
+            default: c
+        }
+    }
+end
+
+procedure space()
+    tab(many(' \t\r\n'))
+    return
+end
