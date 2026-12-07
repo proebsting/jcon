@@ -1,8 +1,9 @@
 #!/bin/sh
 #
 #  special test that the "dot" dump of the IR has an arc for every kind of
-#  transfer.  The output counts the graphs and the chunks, and then the
-#  arcs by the kind of instruction they leave and their attributes.
+#  transfer, and one from each resumption to the invocation it resumes.
+#  The output counts the graphs and the chunks, and then the arcs by the
+#  kind of instruction they leave and their attributes.
 
 rm -f dotdump.out
 set -e
@@ -29,6 +30,11 @@ awk '
     k = (src in kind) ? kind[src] : (src ~ /^"ir_TmpLabel/ ? "ir_TmpLabel" : "UNKNOWN")
     attr = $0
     sub(/^.*"/, "", attr)
+    if (attr ~ /^:f[0-9]+ /) {		# the arc ends at an instruction
+	tgt = substr($0, index($0, " ->") + 3)
+	tgt = substr(tgt, 1, index(tgt, " [") - 1)
+	attr = " to " ((tgt in kind) ? kind[tgt] : "UNKNOWN") substr(attr, index(attr, " "))
+    }
     print k attr
 }' dotdump.dot | sort | uniq -c
 ) >dotdump.out

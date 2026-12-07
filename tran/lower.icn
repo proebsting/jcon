@@ -1,0 +1,63 @@
+#  lower.icn -- put the IR in the form the Jcon code generator compiles.
+#
+#  The IR names each invocation that may be resumed by a site (see ir.icn)
+#  and says nothing of how a suspended invocation is represented.  In the
+#  Jcon run-time system the result of an invocation is a closure, an
+#  object that is used as the result's value and can also be asked for the
+#  next result.  ir_lower rewrites a procedure accordingly, using the
+#  temporary that each site reserves:
+#
+#	lhs := Call fn(args) [site]	becomes   tmp := Call fn(args)
+#						  lhs := Move tmp
+#	lhs := ResumeSite site		becomes   lhs := ResumeValue tmp
+#
+#  ir_OpFunction and ir_Key are treated as ir_Call is.  If the optimizer
+#  was applied to the procedure, its copy propagation is applied again, to
+#  remove the moves that the rewriting adds and that are not needed.
+
+procedure ir_lower(p)
+    local c, T
+
+    T := table()
+    every c := !p.codeList do {
+        T[c.label] := ir_lower_chunk(c.insnList, p.optimized)
+    }
+    if \p.optimized then {
+        T := optim_copy_propagation(T, p.codeStart)
+    }
+    every c := !p.codeList do {
+        c.insnList := T[c.label]
+    }
+    return p
+end
+
+procedure ir_lower_chunk(L, optimized)
+    local new, i, lhs
+
+    new := []
+    every i := !L do {
+        case type(i) of {
+        "ir_Call" | "ir_OpFunction" | "ir_Key": {
+            if \i.site then {
+                lhs := i.lhs
+                i.lhs := i.site.tmp
+                i.site := &null
+                put(new, i)
+                # the optimizer has removed moves of unused values
+                if \lhs | /optimized then {
+                    put(new, ir_Move(i.coord, lhs, i.lhs))
+                }
+            } else {
+                put(new, i)
+            }
+        }
+        "ir_ResumeSite": {
+            put(new, ir_ResumeValue(i.coord, i.lhs, i.site.tmp, i.failLabel))
+        }
+        default: {
+            put(new, i)
+        }
+        }
+    }
+    return new
+end

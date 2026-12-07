@@ -7,16 +7,45 @@ record ir_Global(coord, nameList)
 #  lvalset is the set of names the function may use as variables, and
 #  nonlocalSet the set of names it uses but does not declare; both come
 #  from ast_sem's decoration of the procedure.
+#  optimized is nonnull once the optimizer has been applied.
 record ir_Function(coord, name, paramList, accumulate, localList, staticList,
-		  codeList, codeStart, lvalset, nonlocalSet)
+		  codeList, codeStart, lvalset, nonlocalSet, optimized)
 record ir_chunk(label, insnList)
  
 record ir_Tmp(name)
 record ir_TmpLabel(name)
 record ir_Label(value)
 
+#  A named invocation site.
+#
+#  Calls, operators and keywords are implemented by the run-time system,
+#  and some of them are generators: after producing a result they can be
+#  asked for another.  An instruction that invokes something which may be
+#  resumed (ir_Call, ir_OpFunction or ir_Key) carries a site, and the
+#  instruction that asks for the next result (ir_ResumeSite) names the
+#  same site.  The site stands for the suspended invocation; how that is
+#  represented is the business of the code generator and run-time system.
+#
+#  The rules, which the IR generator obeys and the optimizer preserves:
+#    - a site appears in exactly one invoking instruction;
+#    - it appears in at most one ir_ResumeSite, and nowhere else: it is
+#      not a value and cannot be moved, passed or assigned;
+#    - an ir_ResumeSite is reached only after its site's invocation has
+#      produced a result, and not after either has failed;
+#    - an invocation whose site is null, or whose site is in no
+#      ir_ResumeSite, is never resumed.
+#    - an ir_ResumeSite has the same failLabel as its invocation, where
+#      the invocation has one.
+#  Each execution of the invoking instruction begins the site afresh.
+#
+#  id is unique within the procedure.  tmp is a temporary that no other
+#  instruction uses while the site may be resumed; it is reserved for the
+#  code generator, which may keep there whatever stands for the suspended
+#  invocation (see lower.icn).  A code generator may ignore it.
+record ir_Site(id, tmp)
+
 record ir_Var(coord, lhs, name)
-record ir_Key(coord, lhs, name, failLabel)
+record ir_Key(coord, lhs, name, failLabel, site)
 record ir_IntLit(coord, lhs, val)
 record ir_RealLit(coord, lhs, val)	# val is the literal's text
 record ir_StrLit(coord, lhs, len, val)
@@ -30,8 +59,16 @@ record ir_Deref(coord, lhs, value)
 record ir_Assign(coord, target, value)
 record ir_MakeList(coord, lhs, valueList)
 record ir_Field(coord, lhs, expr, field, failLabel)
-record ir_OpFunction(coord, lhs, fn, argList, failLabel)
-record ir_Call(coord, lhs, fn, argList, failLabel)
+#  ir_Call, ir_OpFunction and ir_Key put the result in lhs, or go to
+#  failLabel if there is none.  site is null if they cannot be resumed.
+record ir_OpFunction(coord, lhs, fn, argList, failLabel, site)
+record ir_Call(coord, lhs, fn, argList, failLabel, site)
+#  ir_ResumeSite puts the next result of the invocation at site in lhs, or
+#  goes to failLabel if there is none.
+record ir_ResumeSite(coord, lhs, site, failLabel)
+#  ir_ResumeValue is not produced by the IR generator.  It is the form of
+#  ir_ResumeSite that the Jcon code generator compiles: value is a
+#  temporary holding a closure, which is also the invocation's result.
 record ir_ResumeValue(coord, lhs, value, failLabel)
 
 record ir_EnterInit(coord, startLabel)

@@ -1754,10 +1754,13 @@ procedure bc_File(irgen, flagList)
         "ir_Global"    : bc_globals(p.nameList)
         "ir_Record"    : bc_records(p.name, p.fieldList)
         "ir_Invocable" : bc_invocables(p.all, p.nameList)
-        "ir_Function"  : bc_function(p.name, p.paramList, p.accumulate,
+        "ir_Function"  : {
+                         ir_lower(p)
+                         bc_function(p.name, p.paramList, p.accumulate,
                                     p.localList, p.staticList, p.codeList,
                                     p.codeStart, p.lvalset, p.coord,
                                     p.nonlocalSet)
+                         }
         "ir_Link"      : bc_links(p.nameList)
         default       : runerr(500, p)
         }

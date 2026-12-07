@@ -38,6 +38,7 @@ CODEGENSRC = \
 	gen_dot.icn \
 	gen_ucode.icn \
 	optimize.icn \
+	lower.icn \
 	interface.icn \
 	bytecode.icn 
 

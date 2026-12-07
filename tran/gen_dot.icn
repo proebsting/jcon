@@ -10,21 +10,49 @@ procedure dot_dump(i)
     return map(ir_dump(i), "<>", "()")
 end
 
+#  Return the text of i for use in the label of a record-shaped node,
+#  inside double quotes: the characters that divide such a label into
+#  fields are escaped, as are quotes and backslashes.
+procedure dot_text(i)
+    local s
+
+    s := ""
+    ir_dump(i) ? {
+        while s ||:= tab(upto('"\\{}|<>')) do {
+            s ||:= "\\" || move(1)
+        }
+        s ||:= tab(0)
+    }
+    return s
+end
+
 procedure dot_output(t)
-    local label, code, lab, s, i, insn
+    local label, code, lab, s, i, insn, invoked
+
+    # where each site is invoked: site id -> node and port
+    invoked := table()
+    every label := key(t) & code := t[label] do {
+        every i := 1 to *code do {
+            insn := code[i]
+            if type(insn) == ("ir_Call" | "ir_OpFunction" | "ir_Key") then {
+                invoked[(\insn.site).id] :=
+                    image(dot_dump(label)) || ":f" || i
+            }
+        }
+    }
 
     every label := key(t) & code := t[label] do {
         lab := image(dot_dump(label))
         writes(lab)
         writes(" [shape=record,label=")
         s := "{ <f0> "
-        s ||:= dot_dump(label) || ":"
+        s ||:= dot_text(label) || ":"
         every i := 1 to *code do {
             s ||:= " |"
-            s ||:= "<f" || i || "> " || dot_dump(code[i])
+            s ||:= "<f" || i || "> " || dot_text(code[i])
         }
         s ||:= " }"
-        writes(image(s))
+        writes("\"", s, "\"")
         write("];")
         every i := 1 to *code do {
             insn := code[i]
@@ -49,10 +77,16 @@ procedure dot_output(t)
             "ir_OpFunction" |
             "ir_Call" |
             "ir_Key" |
+            "ir_ResumeSite" |
             "ir_ResumeValue" : {
                 write(lab, ":f", i,
                       " ->",
                       image(dot_dump(\insn.failLabel)), " [label=failure]")
+                # from a resumption to the invocation it resumes
+                if type(insn) == "ir_ResumeSite" then {
+                    write(lab, ":f", i, " ->", \invoked[insn.site.id],
+                          " [label=resumes,style=dotted]")
+                }
                 }
             "ir_Create" : {
                 write(lab, ":f", i,

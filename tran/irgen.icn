@@ -9,7 +9,7 @@ record ir_loopinfo(nextlabel, continue, in_st, out_st, value,
 record ir_scaninfo(oldsubject, oldpos)
 record ir_stacks(tmp, lab)
 
-global ir_tmptable, ir_loctable
+global ir_tmptable, ir_loctable, ir_sitecount
 global ir_start
 
 # record a_NoOp( )
@@ -359,7 +359,7 @@ procedure ir_a_Call(p, st, inuse, target, bounded, rval)
     }
 
     ir_init(p)
-    closure := ir_tmp(st, inuse)
+    closure := ir_site(ir_tmp(st, inuse))
     fn := ir_tmp(st, inuse)
     args := []
     every i := !p.args.exprList do put(args, ir_value(i, st, inuse, &null))
@@ -374,7 +374,7 @@ procedure ir_a_Call(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.fn.ir.start) ])
     suspend ir_chunk(p.ir.resume, [
-        ir_ResumeValue(ir_coord(p.coord), target, closure, L[-1].ir.resume),
+        ir_ResumeSite(ir_coord(p.coord), target, closure, L[-1].ir.resume),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
     every i := 1 to *L do {
@@ -384,8 +384,7 @@ procedure ir_a_Call(p, st, inuse, target, bounded, rval)
     suspend ir_chunk(L[ 1].ir.failure, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
     suspend ir_chunk(L[-1].ir.success, [
 	# ir_Deref(ir_coord(p.coord), fn, fn), #%#%# is this necessary?
-        ir_Call(ir_coord(p.coord), closure, fn, args, L[-1].ir.resume),
-        ir_Move(ir_coord(p.coord), target, closure),
+        ir_Call(ir_coord(p.coord), target, fn, args, L[-1].ir.resume, closure),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
 end
@@ -432,13 +431,12 @@ procedure ir_binary(p, target, bounded, rval, lv, rv, closure, funcs)
             ])
     } else {
         suspend ir_chunk(p.ir.resume, [
-            ir_ResumeValue(ir_coord(p.coord), target, closure, p.right.ir.resume),
+            ir_ResumeSite(ir_coord(p.coord), target, closure, p.right.ir.resume),
             ir_Goto(ir_coord(p.coord), p.ir.success)
             ])
         suspend ir_chunk(p.right.ir.success, [
-            ir_opfn(ir_coord(p.coord), closure, ir_operator(p.op, 2, rval), args,
-                    p.right.ir.resume),
-            ir_Move(ir_coord(p.coord), target, closure),
+            ir_opfn(ir_coord(p.coord), target, ir_operator(p.op, 2, rval), args,
+                    p.right.ir.resume, closure),
             ir_Goto(ir_coord(p.coord), p.ir.success)
             ])
     }
@@ -465,7 +463,7 @@ procedure ir_a_Binop(p, st, inuse, target, bounded, rval)
     ir_init(p)
     if not member(funcs, p.op) &
        not member(funcs, p.op[1:find(":=", p.op)]) then {
-        closure := ir_tmp(st, inuse)
+        closure := ir_site(ir_tmp(st, inuse))
     }
     lv := ir_value(p.left, st, inuse, &null)
     rv := ir_value(p.right, st, inuse, target)
@@ -505,12 +503,11 @@ procedure ir_unary(p, target, bounded, rval, v, closure, funcs)
             ])
     } else {
         suspend ir_chunk(p.ir.resume, [
-            ir_ResumeValue(ir_coord(p.coord), target, closure, p.operand.ir.resume),
+            ir_ResumeSite(ir_coord(p.coord), target, closure, p.operand.ir.resume),
             ir_Goto(ir_coord(p.coord), p.ir.success)
             ])
         suspend ir_chunk(p.operand.ir.success, [
-            ir_opfn(ir_coord(p.coord), closure, ir_operator(p.op, 1, rval), [ v ], p.operand.ir.resume),
-            ir_Move(ir_coord(p.coord), target, closure),
+            ir_opfn(ir_coord(p.coord), target, ir_operator(p.op, 1, rval), [ v ], p.operand.ir.resume, closure),
             ir_Goto(ir_coord(p.coord), p.ir.success)
             ])
     }
@@ -531,7 +528,7 @@ procedure ir_a_Unop(p, st, inuse, target, bounded, rval)
 
     ir_init(p)
     if not member(funcs, p.op) then {
-        closure := ir_tmp(st, inuse)
+        closure := ir_site(ir_tmp(st, inuse))
     }
     v := ir_value(p.operand, st, inuse, target)
 
@@ -727,6 +724,7 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
 
     ir_tmptable := table()
     ir_loctable := table()
+    ir_sitecount := 0
 
     code := []
     # the procedure's code is not an expression, so it has no semantics;
@@ -1112,7 +1110,7 @@ procedure ir_a_ToBy(p, st, inuse, target, bounded, rval)
     /p.byexpr := ir_synth(a_Intlit(1, p.coord))
 
     ir_init(p)
-    closure := ir_tmp(st, inuse)
+    closure := ir_site(ir_tmp(st, inuse))
     fv := ir_value(p.fromexpr, st, inuse, &null)
     tv := ir_value(p.toexpr, st, inuse, &null)
     bv := ir_value(p.byexpr, st, inuse, target)
@@ -1123,7 +1121,7 @@ procedure ir_a_ToBy(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.fromexpr.ir.start) ])
     suspend ir_chunk(p.ir.resume, [
-        ir_ResumeValue(ir_coord(p.coord), target, closure, p.byexpr.ir.resume),
+        ir_ResumeSite(ir_coord(p.coord), target, closure, p.byexpr.ir.resume),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
     suspend ir_chunk(p.fromexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.toexpr.ir.start) ])
@@ -1131,8 +1129,7 @@ procedure ir_a_ToBy(p, st, inuse, target, bounded, rval)
     suspend ir_chunk(p.toexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.byexpr.ir.start) ])
     suspend ir_chunk(p.toexpr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.fromexpr.ir.resume) ])
     suspend ir_chunk(p.byexpr.ir.success, [
-        ir_opfn(ir_coord(p.coord), closure, ir_operator("...", 3, "rval"), [ fv, tv, bv ], p.byexpr.ir.resume),
-        ir_Move(ir_coord(p.coord), target, closure),
+        ir_opfn(ir_coord(p.coord), target, ir_operator("...", 3, "rval"), [ fv, tv, bv ], p.byexpr.ir.resume, closure),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
     suspend ir_chunk(p.byexpr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.toexpr.ir.resume) ])
@@ -1232,15 +1229,14 @@ procedure ir_a_Key(p, st, inuse, target, bounded, rval)
         /bounded & suspend ir_chunk(p.ir.resume, [ ir_Unreachable(ir_coord(p.coord)) ])
     }
     default : {
-        closure := ir_tmp(st, inuse)
+        closure := ir_site(ir_tmp(st, inuse))
         suspend ir_chunk(p.ir.start, [
-            ir_Key(ir_coord(p.coord), closure, ir_key(p.id), p.ir.failure),
-            ir_Move(ir_coord(p.coord), target, closure),
+            ir_Key(ir_coord(p.coord), target, ir_key(p.id), p.ir.failure, closure),
             ir_Goto(ir_coord(p.coord), p.ir.success)
 	    ])
 	if bc_key_generator(p.id) then {
             suspend ir_chunk(p.ir.resume, [
-                ir_ResumeValue(ir_coord(p.coord), target, closure, p.ir.failure),
+                ir_ResumeSite(ir_coord(p.coord), target, closure, p.ir.failure),
                 ir_Goto(ir_coord(p.coord), p.ir.success)
                 ])
 	} else {
@@ -1367,7 +1363,7 @@ procedure ir(p, st, inuse, target)
     }
 end
 
-procedure ir_opfn(coord, lhs, op, args, failLabel)
+procedure ir_opfn(coord, lhs, op, args, failLabel, site)
     static neverfail
     initial {
         neverfail := list(3)
@@ -1384,7 +1380,7 @@ procedure ir_opfn(coord, lhs, op, args, failLabel)
     if \ir_noerror2failure & member(neverfail[op.arity],op.name) then {
         failLabel := &null
     }
-    return ir_OpFunction(coord, lhs, op, args, failLabel)
+    return ir_OpFunction(coord, lhs, op, args, failLabel, site)
 end
 
 procedure ir_init(p)
@@ -1437,6 +1433,12 @@ procedure ir_key(str)
     }
     /keytable[str] := str
     return str
+end
+
+#  Return a new invocation site (see ir.icn) that has the temporary tmp
+#  for the code generator's use.
+procedure ir_site(tmp)
+    return ir_Site("site" || (ir_sitecount +:= 1), tmp)
 end
 
 procedure ir_tmp(st, inuse)

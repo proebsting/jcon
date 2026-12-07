@@ -119,6 +119,10 @@ procedure optim_def_use(p, uses, defs)
 	    uses[\p.resumeLabel] +:= 1
 	    }
     "ir_Fail" :  { }
+    "ir_ResumeSite" :    { 
+	    uses[\p.failLabel] +:= 1
+            defs[\p.lhs] +:= 1
+	    }
     "ir_ResumeValue" :    { 
 	    uses[p.value] +:= 1
 	    uses[\p.failLabel] +:= 1
@@ -187,6 +191,9 @@ procedure optim_rewrite(p, rename)
     "ir_Succeed" :   { p.expr := optim_rename(p.expr, rename);
             p.resumeLabel := optim_rename(\p.resumeLabel, rename); }
     "ir_Fail" :  { }
+    "ir_ResumeSite" :    {
+            p.failLabel := optim_rename(\p.failLabel, rename);
+            p.lhs := optim_rename(\p.lhs, rename); }
     "ir_ResumeValue" :    { p.value := optim_rename(p.value, rename);
             p.failLabel := optim_rename(\p.failLabel, rename);
             p.lhs := optim_rename(\p.lhs, rename); }
@@ -343,6 +350,7 @@ procedure optim_goto_transitive(t, new, lab)
 		p.failLabel := optim_goto_chain(\p.failLabel, t)
 		optim_goto_transitive(t, new, \p.failLabel)
 		}
+	    "ir_ResumeSite" |
 	    "ir_ResumeValue" : {  # ir_ResumeValue : ( lhs value failLabel )
 		p.failLabel := optim_goto_chain(\p.failLabel, t)
 		optim_goto_transitive(t, new, \p.failLabel)
@@ -413,6 +421,7 @@ procedure optim_refcountX(refcount, p)
     "ir_OpFunction" : {  # ir_OpFunction : ( lhs fn argList failLabel )
 	refcount[p.failLabel] +:= 1
         }
+    "ir_ResumeSite" |
     "ir_ResumeValue" : {  # ir_ResumeValue : ( lhs value failLabel )
 	refcount[\p.failLabel] +:= 1
         }
@@ -463,6 +472,7 @@ procedure optim(irgen, flagList)
 		    put(L, ir_chunk(i, T[i]))
 	        }
 	        p.codeList := L
+	        p.optimized := 1
             }
 	    suspend p
         }
