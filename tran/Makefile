@@ -24,6 +24,7 @@ LEXSRC = \
 PARSESRC = \
 	ast.icn \
 	ast_json.icn \
+	ast_sem.icn \
 	parse.icn
 
 IRGENSRC = \

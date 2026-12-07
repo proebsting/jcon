@@ -1,0 +1,273 @@
+#  ast_sem.icn -- pipeline phase that decorates the syntax tree with
+#                 semantic information
+#
+#  usage:  ... : parse : ast_sem [: ast_json ...] [: ast2ir ...]
+#
+#  The phase reads every declaration of the source file, then passes them
+#  on unchanged except that the "sem" field of these nodes is filled in:
+#
+#  a_Ident, where it refers to a variable:  sem_Ident(scope, kind, access)
+#	scope	"parameter", "local", or "static" if the enclosing procedure
+#		declares the name; otherwise "global" if this file declares
+#		it at top level; otherwise "undeclared".  An undeclared name
+#		is resolved at link time: it is a global if another file
+#		declares it or it names a built-in function, and otherwise
+#		it is a local.
+#	kind	for scope "global" only: "procedure", "record", or "variable"
+#	access	"variable" if the identifier may be used as a variable (for
+#		example, assigned to); "value" if only its value is needed.
+#		This is the distinction the IR generator makes.
+#	Identifiers that are just names (in declarations, after the "." of
+#	a field reference, and in invocable lists) are not decorated.
+#
+#  a_Break, a_Next:  sem_Exit(loop, coord)
+#	loop	kind of the loop that is exited or continued: "Every",
+#		"Repeat", "Suspend", "Until", or "While"
+#	coord	that loop's coord
+#	Both are null if there is no enclosing loop, which is an error.
+#
+#  a_Return, a_Fail, a_Suspend:  sem_Return(context)
+#	context	"procedure", or "create" if inside a co-expression, which
+#		is an error
+#
+#  a_ProcDecl:  sem_Proc(globals, undeclared, lvalues)
+#	globals		sorted names the procedure refers to with scope "global"
+#	undeclared	sorted names it refers to with scope "undeclared"
+#	lvalues		sorted names it refers to with access "variable"
+#
+#  This phase reports no errors; the code generators still do that.
+
+record sem_Ident(scope, kind, access)
+record sem_Exit(loop, coord)
+record sem_Return(context)
+record sem_Proc(globals, undeclared, lvalues)
+
+global sem_globals	# table: name declared at top level -> its kind
+global sem_scope	# table: name declared in procedure -> its scope
+global sem_loops	# stack of [loop node, rv] for the enclosing loops
+global sem_creates	# number of enclosing create expressions
+global sem_used		# table: scope -> set of names used with that scope
+global sem_lvalues	# set of names used with access "variable"
+
+procedure ast_sem(parse, flagList)
+    local decls, p
+
+    decls := []
+    while put(decls, @parse)
+
+    sem_globals := table()
+    every p := !decls do {
+        case type(p) of {
+            "a_Global":   every /sem_globals[(!p.idList).id] := "variable"
+            "a_Record":   sem_globals[p.ident.id] := "record"
+            "a_ProcDecl": sem_globals[p.ident.id] := "procedure"
+        }
+    }
+
+    every p := !decls do {
+        if type(p) == "a_ProcDecl" then {
+            sem_proc(p)
+        }
+        suspend p
+    }
+end
+
+procedure sem_proc(p)
+    local d
+
+    sem_scope := table()
+    every sem_scope[(!p.paramList).id] := "parameter"
+    every d := !p.localsList do {
+        every sem_scope[(!d.idList).id] :=
+            if type(d) == "a_Statics" then "static" else "local"
+    }
+    sem_used := table()
+    sem_used["global"] := set()
+    sem_used["undeclared"] := set()
+    sem_lvalues := set()
+    sem_loops := []
+    sem_creates := 0
+
+    sem_expr(p.code, "rval")
+
+    p.sem := sem_Proc(sort(sem_used["global"]), sort(sem_used["undeclared"]),
+                      sort(sem_lvalues))
+end
+
+#  Decorate expression p and everything below it.  rv is "rval" if only
+#  p's value is needed and null if p may be used as a variable; it is passed
+#  down exactly as ir() in irgen.icn passes its rval argument.
+procedure sem_expr(p, rv)
+    local i, c, saved, scope, kind
+
+    case type(p) of {
+    "null" | "a_NoOp" | "a_Key" |
+    "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
+        }
+    "a_Ident": {
+        if scope := \sem_scope[p.id] then {
+            kind := &null
+        } else if kind := \sem_globals[p.id] then {
+            scope := "global"
+        } else {
+            scope := "undeclared"
+        }
+        insert(\sem_used[scope], p.id)
+        if /rv then {
+            insert(sem_lvalues, p.id)
+        }
+        p.sem := sem_Ident(scope, kind, if /rv then "variable" else "value")
+        }
+    "a_ProcCode": {
+        sem_expr(p.init, "rval")
+        sem_expr(p.body, "rval")
+        }
+    "a_Initial": {
+        sem_loops := []
+        sem_expr(p.expr, "rval")
+        }
+    "a_ProcBody": {
+        sem_loops := []
+        every sem_expr(!p.nexprList, "rval")
+        }
+    "a_Field": {
+        sem_expr(p.expr, rv)
+        }
+    "a_Scan": {
+        sem_expr(p.expr, if p.op == "?" then "rval" else &null)
+        sem_expr(p.body, rv)
+        }
+    "a_Limitation": {
+        sem_expr(p.limit, "rval")
+        sem_expr(p.expr, rv)
+        }
+    "a_Not": {
+        sem_expr(p.expr, "rval")
+        }
+    "a_Alt": {
+        every sem_expr(!p.eList, rv)
+        }
+    "a_RepAlt": {
+        sem_expr(p.expr, rv)
+        }
+    "a_Case": {
+        sem_expr(p.expr, "rval")
+        every c := !p.clauseList do {
+            sem_expr(c.expr, "rval")
+            sem_expr(c.body, rv)
+        }
+        sem_expr(p.dflt, rv)
+        }
+    "a_If": {
+        sem_expr(p.expr, "rval")
+        sem_expr(p.thenexpr, rv)
+        sem_expr(p.elseexpr, rv)
+        }
+    "a_Sectionop": {
+        sem_expr(p.val, rv)
+        sem_expr(p.left, "rval")
+        sem_expr(p.right, "rval")
+        }
+    "a_Binop": {
+        if p.op == "&" then {
+            sem_expr(p.left, "rval")
+            sem_expr(p.right, rv)
+        } else {
+            sem_expr(p.left, ir_rval(p.op, 2, 1, rv))
+            sem_expr(p.right, ir_rval(p.op, 2, 2, rv))
+        }
+        }
+    "a_Unop": {
+        if p.op == "@" then {
+            sem_expr(p.operand, "rval")
+        } else {
+            sem_expr(p.operand, ir_rval(p.op, 1, 1, rv))
+        }
+        }
+    "a_ToBy": {
+        every sem_expr(p.fromexpr | p.toexpr | p.byexpr, "rval")
+        }
+    "a_Mutual" | "a_Compound": {
+        every i := 1 to *p.exprList - 1 do {
+            sem_expr(p.exprList[i], "rval")
+        }
+        sem_expr(p.exprList[-1], rv)
+        }
+    "a_ListConstructor": {
+        every sem_expr(!p.exprList, "rval")
+        }
+    "a_Call": {
+        sem_expr(p.fn, "rval")
+        if type(p.args) == "a_CoexpList" then {
+            # f{e1, e2} is f([create e1, create e2])
+            sem_creates +:= 1
+            every sem_expr(!p.args.exprList, &null)
+            sem_creates -:= 1
+        } else {
+            every c := !p.args.exprList do {
+                sem_expr(c, if type(c) == "a_Ident" then "rval" else &null)
+            }
+        }
+        }
+    "a_Create": {
+        sem_creates +:= 1
+        sem_expr(p.expr, &null)
+        sem_creates -:= 1
+        }
+    "a_Every" | "a_While" | "a_Until": {
+        put(sem_loops, [p, rv])
+        sem_expr(p.expr, "rval")
+        sem_expr(p.body, "rval")
+        pull(sem_loops)
+        }
+    "a_Repeat": {
+        put(sem_loops, [p, rv])
+        sem_expr(p.expr, "rval")
+        pull(sem_loops)
+        }
+    "a_Suspend": {
+        p.sem := sem_context()
+        put(sem_loops, [p, rv])
+        sem_expr(p.expr, "rval")
+        sem_expr(p.body, &null)
+        pull(sem_loops)
+        }
+    "a_Return": {
+        p.sem := sem_context()
+        sem_expr(p.expr, &null)
+        }
+    "a_Fail": {
+        p.sem := sem_context()
+        }
+    "a_Next": {
+        p.sem := sem_exit()
+        }
+    "a_Break": {
+        p.sem := sem_exit()
+        # the operand of break is evaluated in place of the loop it exits
+        saved := sem_loops
+        if c := sem_loops[-1] then {
+            sem_loops := sem_loops[1:-1]
+            sem_expr(p.expr, c[2])
+        } else {
+            sem_expr(p.expr, "rval")
+        }
+        sem_loops := saved
+        }
+    default: {
+        stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
+        }
+    }
+    return
+end
+
+procedure sem_context()
+    return sem_Return(if sem_creates > 0 then "create" else "procedure")
+end
+
+procedure sem_exit()
+    local loop
+
+    loop := sem_loops[-1][1] | return sem_Exit()
+    return sem_Exit(type(loop)[3:0], loop.coord)
+end

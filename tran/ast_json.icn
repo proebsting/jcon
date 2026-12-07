@@ -14,7 +14,10 @@
 #  declarations in source order.  Every AST record becomes an object whose
 #  "type" is the record name from ast.icn without its "a_" prefix, followed
 #  by the record's fields in declaration order under their own names.  The
-#  "ir" field, which is scratch space for the IR generator, is left out.
+#  "ir" field, which is scratch space for the code generators, is left out.
+#  The "sem" field appears only where the ast_sem phase, if it ran before
+#  this one, set it; it is an object holding the fields of the sem_ record
+#  described in ast_sem.icn.
 #  Field values are encoded as follows:
 #
 #	AST record	object, as above
@@ -122,18 +125,25 @@ procedure ast_json_value(x, nl)
     names := ast_json_fields(x) |
         stop("ERROR: ast_json: unexpected value in AST: ", image(x))
     inner := \nl || " "
-    s := "{" || (\inner | "") || "\"type\":" || ast_json_string(type(x)[3:0])
+    s := "{"
+    sep := ""
+    if match("a_", type(x)) then {
+        s ||:= (\inner | "") || "\"type\":" || ast_json_string(type(x)[3:0])
+        sep := ","
+    }
     every i := 1 to *x do {
-        if names[i] == "ir" then {
+        if names[i] == "ir" | (names[i] == "sem" & /x[i]) then {
             next
         }
-        s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||
+        s ||:= sep || (\inner | "") || ast_json_string(names[i]) || ":" ||
                ast_json_value(x[i], inner)
+        sep := ","
     }
     return s || (\nl | "") || "}"
 end
 
-#  Return the field names of AST record x; fail if x is not an AST record.
+#  Return the field names of record x; fail if x is not an AST node or
+#  the semantic information of one.
 procedure ast_json_fields(x)
     local names, t
 
@@ -141,7 +151,7 @@ procedure ast_json_fields(x)
     if names := \ast_json_names[t] then {
         return names
     }
-    if not (match("record a_", image(x))) then {
+    if not (match("record " || ("a_" | "sem_"), image(x))) then {
         fail
     }
     names := []

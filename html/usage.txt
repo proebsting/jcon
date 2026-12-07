@@ -41,6 +41,10 @@ It translates, links, and executes a single source file.
 	write the abstract syntax tree of each source file as JSON to
 	<VAR>file</VAR><CODE>.json</CODE>; implies <CODE>-c</CODE>
 	<BR>(The format is described in <CODE>tran/ast_json.icn</CODE>.)</TD></TR>
+<TR><TD WIDTH=50 VALIGN=TOP><CODE>-A</CODE></TD><TD>
+	like <CODE>-a</CODE>, but first decorate the tree with semantic
+	information such as the scope of each identifier
+	<BR>(The decoration is described in <CODE>tran/ast_sem.icn</CODE>.)</TD></TR>
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-b</CODE></TD><TD>
 	generate backwards-compatible <CODE>.u1</CODE> and <CODE>.u2</CODE>
 	files; implies <CODE>-c</CODE></TD></TR>
