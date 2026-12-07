@@ -20,8 +20,8 @@ end
 procedure parse_number(p)
     if type(p) == "list" then {
         every parse_number(!p)
-    } else if match("a_", type(p)) & /p.nid then {
-        p.nid := (parse_nid +:= 1)
+    } else if match("a_", type(p)) & /p.node_id then {
+        p.node_id := (parse_nid +:= 1)
         every parse_number(!p)
     }
     return

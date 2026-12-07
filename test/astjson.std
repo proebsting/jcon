@@ -1,1434 +1,1434 @@
-{"format":"jcon-ast","version":1,"file":"astjson.icn","decls":[
+{"format":"jcon-ast","version":1,"source_file":"astjson.icn","declarations":[
  {
   "type":"Link",
-  "nid":1,
+  "node_id":1,
   "linkfileList":[
    "options",
    "strings"
   ],
-  "coord":{"file":"astjson.icn","line":5,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":5,"column":1}
  },
  {
   "type":"Invocable",
-  "nid":2,
+  "node_id":2,
   "invocList":[
    {
     "type":"Ident",
-    "nid":3,
+    "node_id":3,
     "id":"all",
-    "coord":{"file":"astjson.icn","line":6,"column":11}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":6,"column":11}
    }
   ],
-  "coord":{"file":"astjson.icn","line":6,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":6,"column":1}
  },
  {
   "type":"Invocable",
-  "nid":4,
+  "node_id":4,
   "invocList":[
    {
     "type":"Stringlit",
-    "nid":5,
+    "node_id":5,
     "str":"main",
-    "coord":{"file":"astjson.icn","line":7,"column":11},
-    "src":"\"main\""
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":7,"column":11},
+    "source_text":"\"main\""
    },
    {
     "type":"Stringlit",
-    "nid":6,
+    "node_id":6,
     "str":"+",
-    "coord":{"file":"astjson.icn","line":7,"column":19},
-    "src":"\"+\""
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":7,"column":19},
+    "source_text":"\"+\""
    },
    {
     "type":"Ident",
-    "nid":7,
+    "node_id":7,
     "id":"write",
-    "coord":{"file":"astjson.icn","line":7,"column":26}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":7,"column":26}
    }
   ],
-  "coord":{"file":"astjson.icn","line":7,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":7,"column":1}
  },
  {
   "type":"Global",
-  "nid":8,
+  "node_id":8,
   "idList":[
    {
     "type":"Ident",
-    "nid":9,
+    "node_id":9,
     "id":"table1",
-    "coord":{"file":"astjson.icn","line":8,"column":8}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":8,"column":8}
    },
    {
     "type":"Ident",
-    "nid":10,
+    "node_id":10,
     "id":"count",
-    "coord":{"file":"astjson.icn","line":8,"column":16}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":8,"column":16}
    }
   ],
-  "coord":{"file":"astjson.icn","line":8,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":8,"column":1}
  },
  {
   "type":"Record",
-  "nid":11,
+  "node_id":11,
   "ident":{
    "type":"Ident",
-   "nid":12,
+   "node_id":12,
    "id":"point",
-   "coord":{"file":"astjson.icn","line":9,"column":8}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":9,"column":8}
   },
   "idlist":[
    {
     "type":"Ident",
-    "nid":13,
+    "node_id":13,
     "id":"x",
-    "coord":{"file":"astjson.icn","line":9,"column":14}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":9,"column":14}
    },
    {
     "type":"Ident",
-    "nid":14,
+    "node_id":14,
     "id":"y",
-    "coord":{"file":"astjson.icn","line":9,"column":17}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":9,"column":17}
    }
   ],
-  "coord":{"file":"astjson.icn","line":9,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":9,"column":1}
  },
  {
   "type":"ProcDecl",
-  "nid":15,
+  "node_id":15,
   "ident":{
    "type":"Ident",
-   "nid":16,
+   "node_id":16,
    "id":"main",
-   "coord":{"file":"astjson.icn","line":11,"column":11}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":11,"column":11}
   },
   "paramList":[
    {
     "type":"Ident",
-    "nid":17,
+    "node_id":17,
     "id":"args",
-    "coord":{"file":"astjson.icn","line":11,"column":16}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":11,"column":16}
    }
   ],
   "accumulate":null,
   "localsList":[
    {
     "type":"Locals",
-    "nid":18,
+    "node_id":18,
     "idList":[
      {
       "type":"Ident",
-      "nid":19,
+      "node_id":19,
       "id":"i",
-      "coord":{"file":"astjson.icn","line":12,"column":10}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":12,"column":10}
      },
      {
       "type":"Ident",
-      "nid":20,
+      "node_id":20,
       "id":"s",
-      "coord":{"file":"astjson.icn","line":12,"column":13}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":12,"column":13}
      },
      {
       "type":"Ident",
-      "nid":21,
+      "node_id":21,
       "id":"p",
-      "coord":{"file":"astjson.icn","line":12,"column":16}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":12,"column":16}
      }
     ],
-    "coord":{"file":"astjson.icn","line":12,"column":4}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":12,"column":4}
    },
    {
     "type":"Statics",
-    "nid":22,
+    "node_id":22,
     "idList":[
      {
       "type":"Ident",
-      "nid":23,
+      "node_id":23,
       "id":"seen",
-      "coord":{"file":"astjson.icn","line":13,"column":11}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":13,"column":11}
      }
     ],
-    "coord":{"file":"astjson.icn","line":13,"column":4}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":13,"column":4}
    }
   ],
   "code":{
    "type":"ProcCode",
-   "nid":24,
+   "node_id":24,
    "init":{
     "type":"Initial",
-    "nid":25,
+    "node_id":25,
     "expr":{
      "type":"Binop",
-     "nid":26,
+     "node_id":26,
      "op":":=",
      "left":{
       "type":"Ident",
-      "nid":27,
+      "node_id":27,
       "id":"seen",
-      "coord":{"file":"astjson.icn","line":14,"column":12}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":14,"column":12}
      },
      "right":{
       "type":"Call",
-      "nid":28,
+      "node_id":28,
       "fn":{
        "type":"Ident",
-       "nid":29,
+       "node_id":29,
        "id":"set",
-       "coord":{"file":"astjson.icn","line":14,"column":20}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":14,"column":20}
       },
       "args":{
        "type":"Arglist",
-       "nid":30,
+       "node_id":30,
        "exprList":[],
        "coord":null
       },
-      "coord":{"file":"astjson.icn","line":14,"column":23}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":14,"column":23}
      },
-     "coord":{"file":"astjson.icn","line":14,"column":17}
+     "coord":{"type":"Coordinate","file":"astjson.icn","line":14,"column":17}
     },
-    "coord":{"file":"astjson.icn","line":16,"column":4}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":4}
    },
    "body":{
     "type":"ProcBody",
-    "nid":31,
+    "node_id":31,
     "nexprList":[
      {
       "type":"Binop",
-      "nid":32,
+      "node_id":32,
       "op":":=",
       "left":{
        "type":"Ident",
-       "nid":33,
+       "node_id":33,
        "id":"i",
-       "coord":{"file":"astjson.icn","line":16,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":4}
       },
       "right":{
        "type":"Binop",
-       "nid":34,
+       "node_id":34,
        "op":"-",
        "left":{
         "type":"Binop",
-        "nid":35,
+        "node_id":35,
         "op":"+",
         "left":{
          "type":"Intlit",
-         "nid":36,
+         "node_id":36,
          "int":31,
-         "coord":{"file":"astjson.icn","line":16,"column":9},
-         "src":"16r1F"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":9},
+         "source_text":"16r1F"
         },
         "right":{
          "type":"Intlit",
-         "nid":37,
+         "node_id":37,
          "int":255,
-         "coord":{"file":"astjson.icn","line":16,"column":17},
-         "src":"255"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":17},
+         "source_text":"255"
         },
-        "coord":{"file":"astjson.icn","line":16,"column":15}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":15}
        },
        "right":{
         "type":"Intlit",
-        "nid":38,
+        "node_id":38,
         "int":1295,
-        "coord":{"file":"astjson.icn","line":16,"column":23},
-        "src":"36rZZ"
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":23},
+        "source_text":"36rZZ"
        },
-       "coord":{"file":"astjson.icn","line":16,"column":21}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":21}
       },
-      "coord":{"file":"astjson.icn","line":16,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":16,"column":6}
      },
      {
       "type":"Binop",
-      "nid":39,
+      "node_id":39,
       "op":":=",
       "left":{
        "type":"Ident",
-       "nid":40,
+       "node_id":40,
        "id":"s",
-       "coord":{"file":"astjson.icn","line":17,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":4}
       },
       "right":{
        "type":"Binop",
-       "nid":41,
+       "node_id":41,
        "op":"||",
        "left":{
         "type":"Binop",
-        "nid":42,
+        "node_id":42,
         "op":"||",
         "left":{
          "type":"Stringlit",
-         "nid":43,
+         "node_id":43,
          "str":"tab\there A\u0001 \"quoted\" \\ \u00e9",
-         "coord":{"file":"astjson.icn","line":17,"column":9},
-         "src":"\"tab\\there \\x41\\^A \\\"quoted\\\" \\\\ \\351\""
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":9},
+         "source_text":"\"tab\\there \\x41\\^A \\\"quoted\\\" \\\\ \\351\""
         },
         "right":{
          "type":"Csetlit",
-         "nid":44,
+         "node_id":44,
          "str":"'abc",
-         "coord":{"file":"astjson.icn","line":17,"column":51},
-         "src":"'cba\\'a'"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":51},
+         "source_text":"'cba\\'a'"
         },
-        "coord":{"file":"astjson.icn","line":17,"column":48}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":48}
        },
        "right":{
         "type":"Stringlit",
-        "nid":45,
+        "node_id":45,
         "str":"splitacross lines",
-        "coord":{"file":"astjson.icn","line":18,"column":63},
-        "src":"\"split_\n      across lines\""
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":18,"column":63},
+        "source_text":"\"split_\n      across lines\""
        },
-       "coord":{"file":"astjson.icn","line":17,"column":60}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":60}
       },
-      "coord":{"file":"astjson.icn","line":17,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":6}
      },
      {
       "type":"Binop",
-      "nid":46,
+      "node_id":46,
       "op":":=",
       "left":{
        "type":"Ident",
-       "nid":47,
+       "node_id":47,
        "id":"p",
-       "coord":{"file":"astjson.icn","line":19,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":4}
       },
       "right":{
        "type":"Call",
-       "nid":48,
+       "node_id":48,
        "fn":{
         "type":"Ident",
-        "nid":49,
+        "node_id":49,
         "id":"point",
-        "coord":{"file":"astjson.icn","line":19,"column":9}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":9}
        },
        "args":{
         "type":"Arglist",
-        "nid":50,
+        "node_id":50,
         "exprList":[
          {
           "type":"Reallit",
-          "nid":51,
+          "node_id":51,
           "real":2.5,
-          "coord":{"file":"astjson.icn","line":19,"column":15},
-          "src":"2.5"
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":15},
+          "source_text":"2.5"
          },
          {
           "type":"Reallit",
-          "nid":52,
+          "node_id":52,
           "real":5.0,
-          "coord":{"file":"astjson.icn","line":19,"column":20},
-          "src":".5e1"
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":20},
+          "source_text":".5e1"
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":19,"column":14}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":14}
       },
-      "coord":{"file":"astjson.icn","line":19,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":19,"column":6}
      },
      {
       "type":"Binop",
-      "nid":53,
+      "node_id":53,
       "op":"+:=",
       "left":{
        "type":"Field",
-       "nid":54,
+       "node_id":54,
        "expr":{
         "type":"Ident",
-        "nid":55,
+        "node_id":55,
         "id":"p",
-        "coord":{"file":"astjson.icn","line":20,"column":4}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":20,"column":4}
        },
        "field":{
         "type":"Ident",
-        "nid":56,
+        "node_id":56,
         "id":"x",
-        "coord":{"file":"astjson.icn","line":20,"column":6}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":20,"column":6}
        },
-       "coord":{"file":"astjson.icn","line":20,"column":5}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":20,"column":5}
       },
       "right":{
        "type":"Reallit",
-       "nid":57,
+       "node_id":57,
        "real":0.03,
-       "coord":{"file":"astjson.icn","line":20,"column":12},
-       "src":"3e-2"
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":20,"column":12},
+       "source_text":"3e-2"
       },
-      "coord":{"file":"astjson.icn","line":20,"column":8}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":20,"column":8}
      },
      {
       "type":"Every",
-      "nid":58,
+      "node_id":58,
       "expr":{
        "type":"Binop",
-       "nid":59,
+       "node_id":59,
        "op":":=",
        "left":{
         "type":"Ident",
-        "nid":60,
+        "node_id":60,
         "id":"i",
-        "coord":{"file":"astjson.icn","line":21,"column":10}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":10}
        },
        "right":{
         "type":"ToBy",
-        "nid":61,
+        "node_id":61,
         "fromexpr":{
          "type":"Intlit",
-         "nid":62,
+         "node_id":62,
          "int":1,
-         "coord":{"file":"astjson.icn","line":21,"column":15},
-         "src":"1"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":15},
+         "source_text":"1"
         },
         "toexpr":{
          "type":"Intlit",
-         "nid":63,
+         "node_id":63,
          "int":10,
-         "coord":{"file":"astjson.icn","line":21,"column":20},
-         "src":"10"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":20},
+         "source_text":"10"
         },
         "byexpr":{
          "type":"Intlit",
-         "nid":64,
+         "node_id":64,
          "int":2,
-         "coord":{"file":"astjson.icn","line":21,"column":26},
-         "src":"2"
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":26},
+         "source_text":"2"
         },
-        "coord":{"file":"astjson.icn","line":21,"column":17}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":17}
        },
-       "coord":{"file":"astjson.icn","line":21,"column":12}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":12}
       },
       "body":{
        "type":"Call",
-       "nid":65,
+       "node_id":65,
        "fn":{
         "type":"Ident",
-        "nid":66,
+        "node_id":66,
         "id":"write",
-        "coord":{"file":"astjson.icn","line":22,"column":7}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":7}
        },
        "args":{
         "type":"Arglist",
-        "nid":67,
+        "node_id":67,
         "exprList":[
          {
           "type":"Ident",
-          "nid":68,
+          "node_id":68,
           "id":"i",
-          "coord":{"file":"astjson.icn","line":22,"column":13}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":13}
          },
          {
           "type":"Sectionop",
-          "nid":69,
+          "node_id":69,
           "op":"[:]",
           "val":{
            "type":"Ident",
-           "nid":70,
+           "node_id":70,
            "id":"s",
-           "coord":{"file":"astjson.icn","line":22,"column":16}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":16}
           },
           "left":{
            "type":"Intlit",
-           "nid":71,
+           "node_id":71,
            "int":2,
-           "coord":{"file":"astjson.icn","line":22,"column":18},
-           "src":"2"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":18},
+           "source_text":"2"
           },
           "right":{
            "type":"Intlit",
-           "nid":72,
+           "node_id":72,
            "int":4,
-           "coord":{"file":"astjson.icn","line":22,"column":20},
-           "src":"4"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":20},
+           "source_text":"4"
           },
-          "coord":{"file":"astjson.icn","line":22,"column":19}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":19}
          },
          {
           "type":"Sectionop",
-          "nid":73,
+          "node_id":73,
           "op":"[+:]",
           "val":{
            "type":"Ident",
-           "nid":74,
+           "node_id":74,
            "id":"s",
-           "coord":{"file":"astjson.icn","line":22,"column":24}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":24}
           },
           "left":{
            "type":"Intlit",
-           "nid":75,
+           "node_id":75,
            "int":1,
-           "coord":{"file":"astjson.icn","line":22,"column":26},
-           "src":"1"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":26},
+           "source_text":"1"
           },
           "right":{
            "type":"Intlit",
-           "nid":76,
+           "node_id":76,
            "int":2,
-           "coord":{"file":"astjson.icn","line":22,"column":29},
-           "src":"2"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":29},
+           "source_text":"2"
           },
-          "coord":{"file":"astjson.icn","line":22,"column":27}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":27}
          },
          {
           "type":"Sectionop",
-          "nid":77,
+          "node_id":77,
           "op":"[-:]",
           "val":{
            "type":"Ident",
-           "nid":78,
+           "node_id":78,
            "id":"s",
-           "coord":{"file":"astjson.icn","line":22,"column":33}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":33}
           },
           "left":{
            "type":"Unop",
-           "nid":79,
+           "node_id":79,
            "op":"-",
            "operand":{
             "type":"Intlit",
-            "nid":80,
+            "node_id":80,
             "int":1,
-            "coord":{"file":"astjson.icn","line":22,"column":36},
-            "src":"1"
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":36},
+            "source_text":"1"
            },
-           "coord":{"file":"astjson.icn","line":22,"column":35}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":35}
           },
           "right":{
            "type":"Intlit",
-           "nid":81,
+           "node_id":81,
            "int":1,
-           "coord":{"file":"astjson.icn","line":22,"column":39},
-           "src":"1"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":39},
+           "source_text":"1"
           },
-          "coord":{"file":"astjson.icn","line":22,"column":37}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":37}
          },
          {
           "type":"Binop",
-          "nid":82,
+          "node_id":82,
           "op":"[]",
           "left":{
            "type":"Ident",
-           "nid":83,
+           "node_id":83,
            "id":"args",
-           "coord":{"file":"astjson.icn","line":22,"column":43}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":43}
           },
           "right":{
            "type":"Intlit",
-           "nid":84,
+           "node_id":84,
            "int":1,
-           "coord":{"file":"astjson.icn","line":22,"column":48},
-           "src":"1"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":48},
+           "source_text":"1"
           },
-          "coord":{"file":"astjson.icn","line":22,"column":47}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":47}
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":22,"column":12}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":22,"column":12}
       },
-      "coord":{"file":"astjson.icn","line":21,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":21,"column":4}
      },
      {
       "type":"Every",
-      "nid":85,
+      "node_id":85,
       "expr":{
        "type":"Call",
-       "nid":86,
+       "node_id":86,
        "fn":{
         "type":"Ident",
-        "nid":87,
+        "node_id":87,
         "id":"write",
-        "coord":{"file":"astjson.icn","line":23,"column":10}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":10}
        },
        "args":{
         "type":"Arglist",
-        "nid":88,
+        "node_id":88,
         "exprList":[
          {
           "type":"Limitation",
-          "nid":89,
+          "node_id":89,
           "expr":{
            "type":"Mutual",
-           "nid":90,
+           "node_id":90,
            "exprList":[
             {
              "type":"Alt",
-             "nid":91,
+             "node_id":91,
              "eList":[
               {
                "type":"Intlit",
-               "nid":92,
+               "node_id":92,
                "int":1,
-               "coord":{"file":"astjson.icn","line":23,"column":17},
-               "src":"1"
+               "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":17},
+               "source_text":"1"
               },
               {
                "type":"Intlit",
-               "nid":93,
+               "node_id":93,
                "int":2,
-               "coord":{"file":"astjson.icn","line":23,"column":21},
-               "src":"2"
+               "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":21},
+               "source_text":"2"
               },
               {
                "type":"RepAlt",
-               "nid":94,
+               "node_id":94,
                "expr":{
                 "type":"Call",
-                "nid":95,
+                "node_id":95,
                 "fn":{
                  "type":"Ident",
-                 "nid":96,
+                 "node_id":96,
                  "id":"read",
-                 "coord":{"file":"astjson.icn","line":23,"column":26}
+                 "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":26}
                 },
                 "args":{
                  "type":"Arglist",
-                 "nid":97,
+                 "node_id":97,
                  "exprList":[],
                  "coord":null
                 },
-                "coord":{"file":"astjson.icn","line":23,"column":30}
+                "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":30}
                },
-               "coord":{"file":"astjson.icn","line":23,"column":25}
+               "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":25}
               }
              ],
-             "coord":{"file":"astjson.icn","line":23,"column":19}
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":19}
             }
            ],
-           "coord":{"file":"astjson.icn","line":23,"column":16}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":16}
           },
           "limit":{
            "type":"Intlit",
-           "nid":98,
+           "node_id":98,
            "int":3,
-           "coord":{"file":"astjson.icn","line":23,"column":36},
-           "src":"3"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":36},
+           "source_text":"3"
           },
-          "coord":{"file":"astjson.icn","line":23,"column":34}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":34}
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":23,"column":15}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":15}
       },
       "body":null,
-      "coord":{"file":"astjson.icn","line":23,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":23,"column":4}
      },
      {
       "type":"While",
-      "nid":99,
+      "node_id":99,
       "expr":{
        "type":"Binop",
-       "nid":100,
+       "node_id":100,
        "op":">",
        "left":{
         "type":"Ident",
-        "nid":101,
+        "node_id":101,
         "id":"i",
-        "coord":{"file":"astjson.icn","line":24,"column":10}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":24,"column":10}
        },
        "right":{
         "type":"Intlit",
-        "nid":102,
+        "node_id":102,
         "int":0,
-        "coord":{"file":"astjson.icn","line":24,"column":14},
-        "src":"0"
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":24,"column":14},
+        "source_text":"0"
        },
-       "coord":{"file":"astjson.icn","line":24,"column":12}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":24,"column":12}
       },
       "body":{
        "type":"Compound",
-       "nid":103,
+       "node_id":103,
        "exprList":[
         {
          "type":"Binop",
-         "nid":104,
+         "node_id":104,
          "op":"-:=",
          "left":{
           "type":"Ident",
-          "nid":105,
+          "node_id":105,
           "id":"i",
-          "coord":{"file":"astjson.icn","line":25,"column":7}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":25,"column":7}
          },
          "right":{
           "type":"Intlit",
-          "nid":106,
+          "node_id":106,
           "int":1,
-          "coord":{"file":"astjson.icn","line":25,"column":13},
-          "src":"1"
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":25,"column":13},
+          "source_text":"1"
          },
-         "coord":{"file":"astjson.icn","line":25,"column":9}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":25,"column":9}
         },
         {
          "type":"If",
-         "nid":107,
+         "node_id":107,
          "expr":{
           "type":"Binop",
-          "nid":108,
+          "node_id":108,
           "op":"=",
           "left":{
            "type":"Ident",
-           "nid":109,
+           "node_id":109,
            "id":"i",
-           "coord":{"file":"astjson.icn","line":26,"column":10}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":26,"column":10}
           },
           "right":{
            "type":"Intlit",
-           "nid":110,
+           "node_id":110,
            "int":5,
-           "coord":{"file":"astjson.icn","line":26,"column":14},
-           "src":"5"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":26,"column":14},
+           "source_text":"5"
           },
-          "coord":{"file":"astjson.icn","line":26,"column":12}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":26,"column":12}
          },
          "thenexpr":{
           "type":"Next",
-          "nid":111,
-          "coord":{"file":"astjson.icn","line":26,"column":21}
+          "node_id":111,
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":26,"column":21}
          },
          "elseexpr":null,
-         "coord":{"file":"astjson.icn","line":26,"column":7}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":26,"column":7}
         },
         {
          "type":"If",
-         "nid":112,
+         "node_id":112,
          "expr":{
           "type":"Binop",
-          "nid":113,
+          "node_id":113,
           "op":"=",
           "left":{
            "type":"Ident",
-           "nid":114,
+           "node_id":114,
            "id":"i",
-           "coord":{"file":"astjson.icn","line":27,"column":10}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":27,"column":10}
           },
           "right":{
            "type":"Intlit",
-           "nid":115,
+           "node_id":115,
            "int":2,
-           "coord":{"file":"astjson.icn","line":27,"column":14},
-           "src":"2"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":27,"column":14},
+           "source_text":"2"
           },
-          "coord":{"file":"astjson.icn","line":27,"column":12}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":27,"column":12}
          },
          "thenexpr":{
           "type":"Break",
-          "nid":116,
+          "node_id":116,
           "expr":null,
-          "coord":{"file":"astjson.icn","line":27,"column":21}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":27,"column":21}
          },
          "elseexpr":null,
-         "coord":{"file":"astjson.icn","line":27,"column":7}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":27,"column":7}
         }
        ],
-       "coord":{"file":"astjson.icn","line":24,"column":19}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":24,"column":19}
       },
-      "coord":{"file":"astjson.icn","line":24,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":24,"column":4}
      },
      {
       "type":"Until",
-      "nid":117,
+      "node_id":117,
       "expr":{
        "type":"Binop",
-       "nid":118,
+       "node_id":118,
        "op":">=",
        "left":{
         "type":"Ident",
-        "nid":119,
+        "node_id":119,
         "id":"i",
-        "coord":{"file":"astjson.icn","line":29,"column":10}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":10}
        },
        "right":{
         "type":"Intlit",
-        "nid":120,
+        "node_id":120,
         "int":3,
-        "coord":{"file":"astjson.icn","line":29,"column":15},
-        "src":"3"
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":15},
+        "source_text":"3"
        },
-       "coord":{"file":"astjson.icn","line":29,"column":12}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":12}
       },
       "body":{
        "type":"Binop",
-       "nid":121,
+       "node_id":121,
        "op":"+:=",
        "left":{
         "type":"Ident",
-        "nid":122,
+        "node_id":122,
         "id":"i",
-        "coord":{"file":"astjson.icn","line":29,"column":20}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":20}
        },
        "right":{
         "type":"Intlit",
-        "nid":123,
+        "node_id":123,
         "int":1,
-        "coord":{"file":"astjson.icn","line":29,"column":26},
-        "src":"1"
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":26},
+        "source_text":"1"
        },
-       "coord":{"file":"astjson.icn","line":29,"column":22}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":22}
       },
-      "coord":{"file":"astjson.icn","line":29,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":29,"column":4}
      },
      {
       "type":"Repeat",
-      "nid":124,
+      "node_id":124,
       "expr":{
        "type":"Break",
-       "nid":125,
+       "node_id":125,
        "expr":{
         "type":"Ident",
-        "nid":126,
+        "node_id":126,
         "id":"i",
-        "coord":{"file":"astjson.icn","line":30,"column":17}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":30,"column":17}
        },
-       "coord":{"file":"astjson.icn","line":30,"column":11}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":30,"column":11}
       },
-      "coord":{"file":"astjson.icn","line":30,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":30,"column":4}
      },
      {
       "type":"Case",
-      "nid":127,
+      "node_id":127,
       "expr":{
        "type":"Ident",
-       "nid":128,
+       "node_id":128,
        "id":"s",
-       "coord":{"file":"astjson.icn","line":31,"column":9}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":31,"column":9}
       },
       "clauseList":[
        {
         "type":"Cclause",
-        "nid":129,
+        "node_id":129,
         "expr":{
          "type":"Alt",
-         "nid":130,
+         "node_id":130,
          "eList":[
           {
            "type":"Stringlit",
-           "nid":131,
+           "node_id":131,
            "str":"a",
-           "coord":{"file":"astjson.icn","line":32,"column":7},
-           "src":"\"a\""
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":7},
+           "source_text":"\"a\""
           },
           {
            "type":"Stringlit",
-           "nid":132,
+           "node_id":132,
            "str":"b",
-           "coord":{"file":"astjson.icn","line":32,"column":13},
-           "src":"\"b\""
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":13},
+           "source_text":"\"b\""
           }
          ],
-         "coord":{"file":"astjson.icn","line":32,"column":11}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":11}
         },
         "body":{
          "type":"Call",
-         "nid":133,
+         "node_id":133,
          "fn":{
           "type":"Ident",
-          "nid":134,
+          "node_id":134,
           "id":"write",
-          "coord":{"file":"astjson.icn","line":32,"column":20}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":20}
          },
          "args":{
           "type":"Arglist",
-          "nid":135,
+          "node_id":135,
           "exprList":[
            {
             "type":"Stringlit",
-            "nid":136,
+            "node_id":136,
             "str":"ab",
-            "coord":{"file":"astjson.icn","line":32,"column":26},
-            "src":"\"ab\""
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":26},
+            "source_text":"\"ab\""
            }
           ],
           "coord":null
          },
-         "coord":{"file":"astjson.icn","line":32,"column":25}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":25}
         },
-        "coord":{"file":"astjson.icn","line":32,"column":17}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":32,"column":17}
        }
       ],
       "dflt":{
        "type":"Call",
-       "nid":137,
+       "node_id":137,
        "fn":{
         "type":"Ident",
-        "nid":138,
+        "node_id":138,
         "id":"write",
-        "coord":{"file":"astjson.icn","line":33,"column":20}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":33,"column":20}
        },
        "args":{
         "type":"Arglist",
-        "nid":139,
+        "node_id":139,
         "exprList":[
          {
           "type":"Key",
-          "nid":140,
+          "node_id":140,
           "id":"null",
-          "coord":{"file":"astjson.icn","line":33,"column":26}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":33,"column":26}
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":33,"column":25}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":33,"column":25}
       },
-      "coord":{"file":"astjson.icn","line":31,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":31,"column":4}
      },
      {
       "type":"Scan",
-      "nid":141,
+      "node_id":141,
       "op":"?",
       "expr":{
        "type":"Ident",
-       "nid":142,
+       "node_id":142,
        "id":"s",
-       "coord":{"file":"astjson.icn","line":35,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":4}
       },
       "body":{
        "type":"Mutual",
-       "nid":143,
+       "node_id":143,
        "exprList":[
         {
          "type":"Binop",
-         "nid":144,
+         "node_id":144,
          "op":"&",
          "left":{
           "type":"Call",
-          "nid":145,
+          "node_id":145,
           "fn":{
            "type":"Ident",
-           "nid":146,
+           "node_id":146,
            "id":"tab",
-           "coord":{"file":"astjson.icn","line":35,"column":9}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":9}
           },
           "args":{
            "type":"Arglist",
-           "nid":147,
+           "node_id":147,
            "exprList":[
             {
              "type":"Call",
-             "nid":148,
+             "node_id":148,
              "fn":{
               "type":"Ident",
-              "nid":149,
+              "node_id":149,
               "id":"upto",
-              "coord":{"file":"astjson.icn","line":35,"column":13}
+              "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":13}
              },
              "args":{
               "type":"Arglist",
-              "nid":150,
+              "node_id":150,
               "exprList":[
                {
                 "type":"Csetlit",
-                "nid":151,
+                "node_id":151,
                 "str":"x",
-                "coord":{"file":"astjson.icn","line":35,"column":18},
-                "src":"'x'"
+                "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":18},
+                "source_text":"'x'"
                }
               ],
               "coord":null
              },
-             "coord":{"file":"astjson.icn","line":35,"column":17}
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":17}
             }
            ],
            "coord":null
           },
-          "coord":{"file":"astjson.icn","line":35,"column":12}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":12}
          },
          "right":{
           "type":"Call",
-          "nid":152,
+          "node_id":152,
           "fn":{
            "type":"Ident",
-           "nid":153,
+           "node_id":153,
            "id":"move",
-           "coord":{"file":"astjson.icn","line":35,"column":26}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":26}
           },
           "args":{
            "type":"Arglist",
-           "nid":154,
+           "node_id":154,
            "exprList":[
             {
              "type":"Intlit",
-             "nid":155,
+             "node_id":155,
              "int":1,
-             "coord":{"file":"astjson.icn","line":35,"column":31},
-             "src":"1"
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":31},
+             "source_text":"1"
             }
            ],
            "coord":null
           },
-          "coord":{"file":"astjson.icn","line":35,"column":30}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":30}
          },
-         "coord":{"file":"astjson.icn","line":35,"column":12}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":12}
         }
        ],
-       "coord":{"file":"astjson.icn","line":35,"column":8}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":8}
       },
-      "coord":{"file":"astjson.icn","line":35,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":6}
      },
      {
       "type":"Scan",
-      "nid":156,
+      "node_id":156,
       "op":"?:=",
       "expr":{
        "type":"Ident",
-       "nid":157,
+       "node_id":157,
        "id":"s",
-       "coord":{"file":"astjson.icn","line":36,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":36,"column":4}
       },
       "body":{
        "type":"Call",
-       "nid":158,
+       "node_id":158,
        "fn":{
         "type":"Ident",
-        "nid":159,
+        "node_id":159,
         "id":"tab",
-        "coord":{"file":"astjson.icn","line":36,"column":10}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":36,"column":10}
        },
        "args":{
         "type":"Arglist",
-        "nid":160,
+        "node_id":160,
         "exprList":[
          {
           "type":"Intlit",
-          "nid":161,
+          "node_id":161,
           "int":0,
-          "coord":{"file":"astjson.icn","line":36,"column":14},
-          "src":"0"
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":36,"column":14},
+          "source_text":"0"
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":36,"column":13}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":36,"column":13}
       },
-      "coord":{"file":"astjson.icn","line":36,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":36,"column":6}
      },
      {
       "type":"If",
-      "nid":162,
+      "node_id":162,
       "expr":{
        "type":"Not",
-       "nid":163,
+       "node_id":163,
        "expr":{
         "type":"Mutual",
-        "nid":164,
+        "node_id":164,
         "exprList":[
          {
           "type":"Binop",
-          "nid":165,
+          "node_id":165,
           "op":"&",
           "left":{
            "type":"Unop",
-           "nid":166,
+           "node_id":166,
            "op":"\\",
            "operand":{
             "type":"Ident",
-            "nid":167,
+            "node_id":167,
             "id":"seen",
-            "coord":{"file":"astjson.icn","line":37,"column":13}
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":13}
            },
-           "coord":{"file":"astjson.icn","line":37,"column":12}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":12}
           },
           "right":{
            "type":"Unop",
-           "nid":168,
+           "node_id":168,
            "op":"/",
            "operand":{
             "type":"Ident",
-            "nid":169,
+            "node_id":169,
             "id":"p",
-            "coord":{"file":"astjson.icn","line":37,"column":21}
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":21}
            },
-           "coord":{"file":"astjson.icn","line":37,"column":20}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":20}
           },
-          "coord":{"file":"astjson.icn","line":37,"column":12}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":12}
          }
         ],
-        "coord":{"file":"astjson.icn","line":37,"column":11}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":11}
        },
-       "coord":{"file":"astjson.icn","line":37,"column":7}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":7}
       },
       "thenexpr":{
        "type":"Return",
-       "nid":170,
+       "node_id":170,
        "expr":{
         "type":"Call",
-        "nid":171,
+        "node_id":171,
         "fn":{
          "type":"Call",
-         "nid":172,
+         "node_id":172,
          "fn":{
           "type":"Ident",
-          "nid":173,
+          "node_id":173,
           "id":"gen",
-          "coord":{"file":"astjson.icn","line":38,"column":14}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":14}
          },
          "args":{
           "type":"Arglist",
-          "nid":174,
+          "node_id":174,
           "exprList":[
            {
             "type":"Ident",
-            "nid":175,
+            "node_id":175,
             "id":"i",
-            "coord":{"file":"astjson.icn","line":38,"column":18}
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":18}
            }
           ],
           "coord":null
          },
-         "coord":{"file":"astjson.icn","line":38,"column":17}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":17}
         },
         "args":{
          "type":"CoexpList",
-         "nid":176,
+         "node_id":176,
          "exprList":[
           {
            "type":"Ident",
-           "nid":177,
+           "node_id":177,
            "id":"s",
-           "coord":{"file":"astjson.icn","line":38,"column":21}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":21}
           },
           {
            "type":"Ident",
-           "nid":178,
+           "node_id":178,
            "id":"p",
-           "coord":{"file":"astjson.icn","line":38,"column":24}
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":24}
           }
          ],
          "coord":null
         },
-        "coord":{"file":"astjson.icn","line":38,"column":20}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":20}
        },
-       "coord":{"file":"astjson.icn","line":38,"column":7}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":38,"column":7}
       },
       "elseexpr":null,
-      "coord":{"file":"astjson.icn","line":37,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":37,"column":4}
      },
      {
       "type":"Binop",
-      "nid":179,
+      "node_id":179,
       "op":":=",
       "left":{
        "type":"Ident",
-       "nid":180,
+       "node_id":180,
        "id":"p",
-       "coord":{"file":"astjson.icn","line":39,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":39,"column":4}
       },
       "right":{
        "type":"Create",
-       "nid":181,
+       "node_id":181,
        "expr":{
         "type":"RepAlt",
-        "nid":182,
+        "node_id":182,
         "expr":{
          "type":"Ident",
-         "nid":183,
+         "node_id":183,
          "id":"s",
-         "coord":{"file":"astjson.icn","line":39,"column":17}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":39,"column":17}
         },
-        "coord":{"file":"astjson.icn","line":39,"column":16}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":39,"column":16}
        },
-       "coord":{"file":"astjson.icn","line":39,"column":9}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":39,"column":9}
       },
-      "coord":{"file":"astjson.icn","line":39,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":39,"column":6}
      },
      {
       "type":"Binop",
-      "nid":184,
+      "node_id":184,
       "op":":=",
       "left":{
        "type":"Ident",
-       "nid":185,
+       "node_id":185,
        "id":"p",
-       "coord":{"file":"astjson.icn","line":40,"column":4}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":4}
       },
       "right":{
        "type":"ListConstructor",
-       "nid":186,
+       "node_id":186,
        "exprList":[
         {
          "type":"Unop",
-         "nid":187,
+         "node_id":187,
          "op":"@",
          "operand":{
           "type":"Ident",
-          "nid":188,
+          "node_id":188,
           "id":"p",
-          "coord":{"file":"astjson.icn","line":40,"column":11}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":11}
          },
-         "coord":{"file":"astjson.icn","line":40,"column":10}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":10}
         },
         {
          "type":"Binop",
-         "nid":189,
+         "node_id":189,
          "op":"@",
          "left":{
           "type":"Ident",
-          "nid":190,
+          "node_id":190,
           "id":"s",
-          "coord":{"file":"astjson.icn","line":40,"column":14}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":14}
          },
          "right":{
           "type":"Ident",
-          "nid":191,
+          "node_id":191,
           "id":"p",
-          "coord":{"file":"astjson.icn","line":40,"column":18}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":18}
          },
-         "coord":{"file":"astjson.icn","line":40,"column":16}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":16}
         },
         {
          "type":"ListConstructor",
-         "nid":192,
+         "node_id":192,
          "exprList":[],
-         "coord":{"file":"astjson.icn","line":40,"column":21}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":21}
         },
         {
          "type":"Mutual",
-         "nid":193,
+         "node_id":193,
          "exprList":[
           {
            "type":"Intlit",
-           "nid":194,
+           "node_id":194,
            "int":1,
-           "coord":{"file":"astjson.icn","line":40,"column":26},
-           "src":"1"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":26},
+           "source_text":"1"
           },
           {
            "type":"Intlit",
-           "nid":195,
+           "node_id":195,
            "int":2,
-           "coord":{"file":"astjson.icn","line":40,"column":29},
-           "src":"2"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":29},
+           "source_text":"2"
           },
           {
            "type":"Intlit",
-           "nid":196,
+           "node_id":196,
            "int":3,
-           "coord":{"file":"astjson.icn","line":40,"column":32},
-           "src":"3"
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":32},
+           "source_text":"3"
           }
          ],
-         "coord":{"file":"astjson.icn","line":40,"column":25}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":25}
         },
         {
          "type":"Call",
-         "nid":197,
+         "node_id":197,
          "fn":{
           "type":"Intlit",
-          "nid":198,
+          "node_id":198,
           "int":2,
-          "coord":{"file":"astjson.icn","line":40,"column":36},
-          "src":"2"
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":36},
+          "source_text":"2"
          },
          "args":{
           "type":"Arglist",
-          "nid":199,
+          "node_id":199,
           "exprList":[
            {
             "type":"Intlit",
-            "nid":200,
+            "node_id":200,
             "int":1,
-            "coord":{"file":"astjson.icn","line":40,"column":38},
-            "src":"1"
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":38},
+            "source_text":"1"
            },
            {
             "type":"Intlit",
-            "nid":201,
+            "node_id":201,
             "int":2,
-            "coord":{"file":"astjson.icn","line":40,"column":41},
-            "src":"2"
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":41},
+            "source_text":"2"
            },
            {
             "type":"Intlit",
-            "nid":202,
+            "node_id":202,
             "int":3,
-            "coord":{"file":"astjson.icn","line":40,"column":44},
-            "src":"3"
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":44},
+            "source_text":"3"
            }
           ],
           "coord":null
          },
-         "coord":{"file":"astjson.icn","line":40,"column":37}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":37}
         },
         {
          "type":"Call",
-         "nid":203,
+         "node_id":203,
          "fn":{
           "type":"Ident",
-          "nid":204,
+          "node_id":204,
           "id":"f",
-          "coord":{"file":"astjson.icn","line":40,"column":48}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":48}
          },
          "args":{
           "type":"Arglist",
-          "nid":205,
+          "node_id":205,
           "exprList":[],
           "coord":null
          },
-         "coord":{"file":"astjson.icn","line":40,"column":49}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":49}
         },
         {
          "type":"Call",
-         "nid":206,
+         "node_id":206,
          "fn":{
           "type":"Ident",
-          "nid":207,
+          "node_id":207,
           "id":"f",
-          "coord":{"file":"astjson.icn","line":40,"column":53}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":53}
          },
          "args":{
           "type":"Arglist",
-          "nid":208,
+          "node_id":208,
           "exprList":[
            null,
            null
           ],
           "coord":null
          },
-         "coord":{"file":"astjson.icn","line":40,"column":54}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":54}
         },
         {
          "type":"Unop",
-         "nid":209,
+         "node_id":209,
          "op":"-",
          "operand":{
           "type":"Ident",
-          "nid":210,
+          "node_id":210,
           "id":"i",
-          "coord":{"file":"astjson.icn","line":40,"column":60}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":60}
          },
-         "coord":{"file":"astjson.icn","line":40,"column":59}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":59}
         },
         {
          "type":"Binop",
-         "nid":211,
+         "node_id":211,
          "op":"===",
          "left":{
           "type":"Ident",
-          "nid":212,
+          "node_id":212,
           "id":"i",
-          "coord":{"file":"astjson.icn","line":40,"column":63}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":63}
          },
          "right":{
           "type":"Ident",
-          "nid":213,
+          "node_id":213,
           "id":"s",
-          "coord":{"file":"astjson.icn","line":40,"column":69}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":69}
          },
-         "coord":{"file":"astjson.icn","line":40,"column":65}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":65}
         }
        ],
-       "coord":{"file":"astjson.icn","line":40,"column":9}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":9}
       },
-      "coord":{"file":"astjson.icn","line":40,"column":6}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":40,"column":6}
      },
      {
       "type":"Suspend",
-      "nid":214,
+      "node_id":214,
       "expr":{
        "type":"Call",
-       "nid":215,
+       "node_id":215,
        "fn":{
         "type":"Ident",
-        "nid":216,
+        "node_id":216,
         "id":"gen",
-        "coord":{"file":"astjson.icn","line":41,"column":12}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":12}
        },
        "args":{
         "type":"Arglist",
-        "nid":217,
+        "node_id":217,
         "exprList":[
          {
           "type":"Ident",
-          "nid":218,
+          "node_id":218,
           "id":"i",
-          "coord":{"file":"astjson.icn","line":41,"column":16}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":16}
          }
         ],
         "coord":null
        },
-       "coord":{"file":"astjson.icn","line":41,"column":15}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":15}
       },
       "body":{
        "type":"Binop",
-       "nid":219,
+       "node_id":219,
        "op":":=",
        "left":{
         "type":"Ident",
-        "nid":220,
+        "node_id":220,
         "id":"count",
-        "coord":{"file":"astjson.icn","line":41,"column":22}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":22}
        },
        "right":{
         "type":"Intlit",
-        "nid":221,
+        "node_id":221,
         "int":1,
-        "coord":{"file":"astjson.icn","line":41,"column":31},
-        "src":"1"
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":31},
+        "source_text":"1"
        },
-       "coord":{"file":"astjson.icn","line":41,"column":28}
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":28}
       },
-      "coord":{"file":"astjson.icn","line":41,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":4}
      },
      {
       "type":"Fail",
-      "nid":222,
-      "coord":{"file":"astjson.icn","line":42,"column":4}
+      "node_id":222,
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":42,"column":4}
      }
     ],
-    "coord":{"file":"astjson.icn","line":43,"column":1}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":1}
    },
-   "coord":{"file":"astjson.icn","line":43,"column":1}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":1}
   },
-  "coord":{"file":"astjson.icn","line":11,"column":1},
-  "endcoord":{"file":"astjson.icn","line":43,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":11,"column":1},
+  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":1}
  },
  {
   "type":"ProcDecl",
-  "nid":223,
+  "node_id":223,
   "ident":{
    "type":"Ident",
-   "nid":224,
+   "node_id":224,
    "id":"gen",
-   "coord":{"file":"astjson.icn","line":45,"column":11}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":11}
   },
   "paramList":[
    {
     "type":"Ident",
-    "nid":225,
+    "node_id":225,
     "id":"a",
-    "coord":{"file":"astjson.icn","line":45,"column":15}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":15}
    },
    {
     "type":"Ident",
-    "nid":226,
+    "node_id":226,
     "id":"b",
-    "coord":{"file":"astjson.icn","line":45,"column":18}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":18}
    }
   ],
   "accumulate":1,
   "localsList":[],
   "code":{
    "type":"ProcCode",
-   "nid":227,
+   "node_id":227,
    "init":{
     "type":"Initial",
-    "nid":228,
+    "node_id":228,
     "expr":null,
-    "coord":{"file":"astjson.icn","line":46,"column":4}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":4}
    },
    "body":{
     "type":"ProcBody",
-    "nid":229,
+    "node_id":229,
     "nexprList":[
      {
       "type":"Return",
-      "nid":230,
+      "node_id":230,
       "expr":null,
-      "coord":{"file":"astjson.icn","line":46,"column":4}
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":4}
      }
     ],
-    "coord":{"file":"astjson.icn","line":47,"column":1}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":1}
    },
-   "coord":{"file":"astjson.icn","line":47,"column":1}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":1}
   },
-  "coord":{"file":"astjson.icn","line":45,"column":1},
-  "endcoord":{"file":"astjson.icn","line":47,"column":1}
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":1},
+  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":1}
  }
 ]}

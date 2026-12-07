@@ -8,35 +8,47 @@
 #  The phase passes every declaration through unchanged, so it can end a
 #  pipeline or sit in the middle of one.  It writes one JSON document:
 #
-#	{"format":"jcon-ast","version":1,"file":"prog.icn","decls":[...]}
+#	{"format":"jcon-ast","version":1,"source_file":"prog.icn",
+#	 "declarations":[...]}
 #
-#  "file" is the file given to preproc; "decls" holds the top-level
-#  declarations in source order.  Every AST record becomes an object whose
-#  "type" is the record name from ast.icn without its "a_" prefix, followed
-#  by "nid", the node's id, which is unique within the document, and then
-#  the record's other fields in declaration order under their own names.
-#  The "ir" field, which is scratch space for the code generators, is left
-#  out.
+#  "source_file" is the file given to preproc; "declarations" holds the
+#  top-level declarations in source order.
 #
-#  The "sem" field appears only where the ast_sem phase, if it ran before
-#  this one, set it.  Its value is an object for the sem_ record described
-#  in ast_sem.icn: "type" is the record name with "Sem" in place of "sem_",
-#  followed by the record's fields.  Where such a record refers to another
-#  node of the tree, that node is not repeated; the field's value is
-#  {"type":"Ref","nid":N}, where N is the node's id.
+#  Member names are the field names of the translator's own records, so
+#  ast.icn and ast_sem.icn are the reference for them.  Every object has a
+#  "type" that says which record it is:
+#
+#  AST node (ast.icn)
+#	"type" is the record name without its "a_" prefix.  It is followed
+#	by "node_id", which is unique within the document, and then the
+#	record's other fields in declaration order.  The "ir" field, which
+#	is scratch space for the code generators, is left out.  The
+#	"semantics" field appears only where the ast_sem phase, if it ran
+#	before this one, set it.
+#
+#  semantic information (the sem_ records in ast_sem.icn)
+#	"type" is the record name with its "sem_" prefix replaced by a
+#	"Semantics" suffix: sem_Ident is "IdentSemantics".  It is followed
+#	by the record's fields.
+#
+#  reference to a node
+#	Where semantic information refers to another node of the tree, that
+#	node is not repeated; the field's value is
+#	{"type":"NodeReference","node_id":N}.
+#
+#  coordinate (lex_coordinate in lexer.icn)
+#	{"type":"Coordinate","file":...,"line":...,"column":...}
 #
 #  The json_ast phase (see json_ast.icn) reads this format back.
-#  Field values are encoded as follows:
+#  Other field values are encoded as follows:
 #
-#	AST record	object, as above
 #	list		array
 #	&null		null
 #	string		string
 #	cset		string of its members in sorted order
-#	integer		number, however large; see "src" for the original text
+#	integer		number, however large; see "source_text" for the
+#			original
 #	real		number
-#	coord		{"file":...,"line":...,"column":...}, the only objects
-#			without a "type"
 #
 #  Icon strings are sequences of 8-bit characters.  Each character is
 #  written as the Unicode code point of the same number, so a string
@@ -50,8 +62,8 @@
 #  its expansion.
 #
 #  String and cset literals have had their escapes processed and integer
-#  literals their radix applied.  Each literal's "src" field holds its text
-#  exactly as written in the source, including any quotes.
+#  literals their radix applied.  Each literal's "source_text" field holds
+#  the literal exactly as written in the source, including any quotes.
 
 global ast_json_file		# output file
 global ast_json_names		# table: record type -> list of field names
@@ -97,8 +109,8 @@ procedure ast_json_header(p)
     local fname
 
     fname := \preproc_main_filename | (\(\p).coord).file
-    writes(ast_json_file, "{\"format\":\"jcon-ast\",\"version\":1,\"file\":",
-           ast_json_value(fname), ",\"decls\":[")
+    writes(ast_json_file, "{\"format\":\"jcon-ast\",\"version\":1,\"source_file\":",
+           ast_json_value(fname), ",\"declarations\":[")
 end
 
 #  Return x as JSON text.  If nl is nonnull the text is indented, and nl is
@@ -129,7 +141,8 @@ procedure ast_json_value(x, nl, insem)
             return s || (\nl | "") || "]"
         }
         "lex_coordinate": {
-            return "{\"file\":" || ast_json_string(x.file) ||
+            return "{\"type\":\"Coordinate\",\"file\":" ||
+                   ast_json_string(x.file) ||
                    ",\"line\":" || x.line || ",\"column\":" || x.column || "}"
         }
     }
@@ -139,16 +152,18 @@ procedure ast_json_value(x, nl, insem)
     if match("sem_", type(x)) then {
         insem := 1
         s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
-             ast_json_string("Sem" || type(x)[5:0])
+             ast_json_string(type(x)[5:0] || "Semantics")
     } else if \insem then {
-        return "{\"type\":\"Ref\",\"nid\":" || ast_json_value(x.nid) || "}"
+        return "{\"type\":\"NodeReference\",\"node_id\":" ||
+               ast_json_value(x.node_id) || "}"
     } else {
         s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
              ast_json_string(type(x)[3:0]) || "," || (\inner | "") ||
-             "\"nid\":" || ast_json_value(x.nid)
+             "\"node_id\":" || ast_json_value(x.node_id)
     }
     every i := 1 to *x do {
-        if names[i] == ("ir" | "nid") | (names[i] == "sem" & /x[i]) then {
+        if names[i] == ("ir" | "node_id") |
+           (names[i] == "semantics" & /x[i]) then {
             next
         }
         s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||

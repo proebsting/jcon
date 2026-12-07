@@ -5,29 +5,31 @@
 #  The phase starts a pipeline in place of "preproc FILE : yylex : parse".
 #  It reads a document in the format that ast_json writes (see ast_json.icn),
 #  from FILE or from standard input, and generates its declarations.
-#  Semantic information ("sem" fields) is restored if present.
+#  Semantic information ("semantics" fields) is restored if present.
 #
 #  The document need not come from ast_json, so:
 #    - object members may be in any order, and members whose value would be
-#      null may be left out, including "nid"; nodes without ids are given
-#      unused ones
+#      null may be left out, including "node_id"; nodes without ids are
+#      given unused ones
 #    - an unknown "type", a member that the type does not have, a duplicate
-#      "nid", or a "Ref" to a missing node is an error
+#      "node_id", or a "NodeReference" to a missing node is an error
 #    - nothing else is checked.  In particular the code generators expect
-#      nodes to have coords, and any "sem" information is taken on trust;
-#      rerun ast_sem after changing a tree.
+#      nodes to have coords, and any "semantics" are taken on trust; rerun
+#      ast_sem after changing a tree.
 #
-#  A real literal's value is taken from its "src" text when that text
+#  A real literal's value is taken from its "source_text" when that text
 #  denotes the number given as its value, because the text is exact and
 #  the number may have been rounded when it was written.
 
-record json_Ref(nid)		# a reference to a node, until it is resolved
+#  a reference to a node, until it is resolved
+record json_NodeReference(node_id)
 
 global json_fname		# name of the file being read, for messages
 global json_names		# table: record type -> table: field name -> index
-global json_nodes		# table: nid -> node
-global json_unnumbered		# list of nodes that came without a nid
-global json_fixups		# list of [record, field index] that hold a json_Ref
+global json_nodes		# table: node_id -> node
+global json_unnumbered		# list of nodes that came without a node_id
+global json_fixups		# [record, field index] pairs that hold
+				# a json_NodeReference
 
 procedure json_ast(dummy, args)
     local f, text, doc, decls, p, r, n
@@ -49,25 +51,25 @@ procedure json_ast(dummy, args)
         json_error("the document's format is not \"jcon-ast\"")
     doc["version"] === 1 |
         json_error("unsupported version " || image(doc["version"]))
-    type(doc["decls"]) == "list" | json_error("there is no \"decls\" array")
+    type(doc["declarations"]) == "list" | json_error("there is no \"declarations\" array")
     text := &null
 
     json_names := table()
     json_nodes := table()
     json_unnumbered := []
     json_fixups := []
-    decls := json_build(doc["decls"])
+    decls := json_build(doc["declarations"])
 
     every r := !json_fixups do {
-        r[1][r[2]] := \json_nodes[r[1][r[2]].nid] |
-            json_error("\"Ref\" to nid " || r[1][r[2]].nid ||
+        r[1][r[2]] := \json_nodes[r[1][r[2]].node_id] |
+            json_error("\"NodeReference\" to node_id " || r[1][r[2]].node_id ||
                        ", which no node has")
     }
     n := 0
     every n <:= key(json_nodes)
-    every (!json_unnumbered).nid := (n +:= 1)
+    every (!json_unnumbered).node_id := (n +:= 1)
 
-    preproc_main_filename := doc["file"]
+    preproc_main_filename := doc["source_file"]
     json_nodes := json_unnumbered := json_fixups := doc := &null
     suspend !decls
 end
@@ -90,13 +92,13 @@ procedure json_build(v)
     }
 
     t := v["type"]
-    if /t then {
+    type(t) == "string" | json_error("an object has no \"type\" string")
+    if t == "Coordinate" then {
         return lex_coordinate(v["file"], v["line"], v["column"])
     }
-    type(t) == "string" | json_error("a \"type\" is not a string")
-    if t == "Ref" then {
-        return json_Ref(integer(v["nid"])) |
-            json_error("a \"Ref\" has no integer \"nid\"")
+    if t == "NodeReference" then {
+        return json_NodeReference(integer(v["node_id"])) |
+            json_error("a \"NodeReference\" has no integer \"node_id\"")
     }
 
     r := json_new(t)
@@ -108,7 +110,7 @@ procedure json_build(v)
         i := \names[k] | json_error("a " || image(t) || " has no member " ||
                                     image(k))
         r[i] := x := json_build(v[k])
-        if type(x) == "json_Ref" then {
+        if type(x) == "json_NodeReference" then {
             put(json_fixups, [r, i])
         }
     }
@@ -122,19 +124,20 @@ procedure json_build(v)
         }
         "Reallit": {
             r.real := real(r.real)
-            if string(x := real(\r.src)) == string(r.real) then {
+            if string(x := real(\r.source_text)) == string(r.real) then {
                 r.real := x
             }
         }
     }
 
     if match("a_", type(r)) then {
-        if /r.nid then {
+        if /r.node_id then {
             put(json_unnumbered, r)
         } else {
-            r.nid := integer(r.nid) | json_error("a \"nid\" is not an integer")
-            (/json_nodes[r.nid] := r) |
-                json_error("two nodes have nid " || r.nid)
+            r.node_id := integer(r.node_id) |
+                json_error("a \"node_id\" is not an integer")
+            (/json_nodes[r.node_id] := r) |
+                json_error("two nodes have node_id " || r.node_id)
         }
     }
     return r
@@ -144,7 +147,7 @@ end
 procedure json_new(t)
     local cons, r, names, i
 
-    cons := if match("Sem", t) then "sem_" || t[4:0] else "a_" || t
+    cons := if t[-9:0] == "Semantics" then "sem_" || t[1:-9] else "a_" || t
     cons := proc(cons) | json_error("unknown type " || image(t))
     r := cons()
     match("record " || ("a_" | "sem_"), image(r)) |
