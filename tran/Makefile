@@ -89,7 +89,7 @@ jjlink:	$(LINKZIP)
 # benchmarking
 
 BSRC = irgen.icn
-ARGS = preproc $(BSRC) : yylex : parse : ast2ir : \
+ARGS = preproc $(BSRC) : yylex : parse : ast_sem : ast2ir : \
 	bc_File -O -class:'l$$$(BSRC:.icn=)' -dir:./tmp/
 
 bmark:	jtran jjtran

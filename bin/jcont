@@ -266,13 +266,13 @@ for FNAME in $IFILES; do
 	    $JTRAN preproc $FNAME.icn : stdout
 	    ;;
 	ucode)
-	    $JTRAN $FRONT : u_gen_File -out:$FNAME
+	    $JTRAN $FRONT : ast_sem : u_gen_File -out:$FNAME
 	    ;;
 	ast)
 	    $JTRAN $FRONT $ASTSEM : ast_json -pretty -out:$FNAME.json
 	    ;;
 	bytecode)
-	    if $JTRAN $FRONT : ast2ir $TFLAGS : \
+	    if $JTRAN $FRONT : ast_sem : ast2ir $TFLAGS : \
 		optim $OFLAG : \
 		bc_File $TFLAGS -class:l\$${FNAME##*/} -dir:$TDIR/; then
 		# bundle .class files (and linkage info) into .zip file
