@@ -1110,7 +1110,13 @@ procedure ir_a_Break(p, st, inuse, target, bounded, rval)
                 ])
         }
     }
-    /clx.bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
+    if /clx.bounded then {
+        suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
+    } else if /bounded then {
+        # nothing resumes a break out of a bounded loop, but the enclosing
+        # expression's code may still mention the label
+        suspend ir_chunk(p.ir.resume, [ ir_Unreachable(ir_coord(p.coord)) ])
+    }
     suspend ir_chunk(p.expr.ir.success, [ ir_Goto(ir_coord(p.coord), curloop.ir.success) ])
     suspend ir_chunk(p.expr.ir.failure, [ ir_Goto(ir_coord(p.coord), curloop.ir.failure) ])
 end

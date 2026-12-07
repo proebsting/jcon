@@ -1,0 +1,30 @@
+#  break as an operand, where the enclosing expression could resume it
+#  (the translator used to stop on these when run without the optimizer)
+
+procedure main()
+   local x, i, L
+
+   i := 0
+   while (i +:= 1) < 10 do x := (if i = 4 then (break) else i)
+   write(x, " ", i)
+
+   i := 0
+   while (i +:= 1) < 10 do x := { if i = 6 then break; i }
+   write(x, " ", i)
+
+   i := 0
+   write(while (i +:= 1) < 10 do x := (break i + 100))
+
+   i := 0
+   write(repeat x := { i +:= 1; if i > 3 then break "done" })
+
+   L := [1, 2, 3, 4]
+   while i := get(L) do write(i, " ", (i = 3 & (break)) | "no")
+   write(*L)
+
+   every i := 1 to 5 do x := (break i) + 1
+   write(x, " ", i)
+
+   # in a loop that is itself resumed
+   every write(while x := 1 do break 7 to 9)
+end
