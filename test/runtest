@@ -19,7 +19,7 @@ USAGE="$0 [-FJP] [file...]"
 while getopts FJP c; do
     case $c in
 	F)	JCOPT="$JCOPT -fa";;
-	J)	JCOPT="$JCOPT -J"; JXOPTS="$JXOPTS -ss1m";;
+	J)	JCOPT="$JCOPT -J"; JXOPTS="$JXOPTS -Xss1m";;
 	P)	JCOPT="$JCOPT -P";;
 	*)	echo "usage: $USAGE" 1>&2; exit 1;;
     esac
