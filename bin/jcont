@@ -5,6 +5,7 @@
 #  usage:  jcont [-abcdhjrstuvAEJPS] [-f flags] [-o exe] file... [-x [args]]
 #
 #     file:	filename.icn 	Icon source code to translate and link
+#         	filename.json	syntax tree from -a or -A to translate and link
 #         	filename.zip	translated Icon code to link in
 #         	filename.class	Java class file to include in output file
 #
@@ -158,6 +159,7 @@ fi
 
 # get name of main class from first file argument
 MAIN="${1%.icn}"
+MAIN="${MAIN%.json}"
 MAIN="${MAIN%.zip}"
 MAIN="${MAIN##*/}"
 
@@ -168,6 +170,7 @@ fi
 
 # accumulate .icn, .zip, and .class file names
 IFILES=
+JFILES=
 CFILES=
 ZFILES=
 ZBUILT=
@@ -185,6 +188,14 @@ for FNAME; do
 		;;
 	*.class)
 		CFILES="$CFILES $FNAME"
+		shift
+		;;
+	*.json)	BASE=${FNAME%.json}
+		IFILES="$IFILES $BASE"
+		JFILES="$JFILES $BASE "
+		ZFILES="$ZFILES $BASE.zip"
+		ZBUILT="$ZBUILT $BASE.zip"
+		ROOTS="$ROOTS l\$${BASE##*/}"
 		shift
 		;;
 	*)	BASE=${FNAME%.icn}
@@ -233,21 +244,35 @@ fi
 $TANNOUNCE 1>&2 "Translating:"
 ERREXIT=":"
 for FNAME in $IFILES; do
-    $ANNOUNCE 1>&2 $FNAME.icn:
+    # the syntax tree comes from parsing $FNAME.icn or reading $FNAME.json
+    case " $JFILES" in
+	*" $FNAME "*)
+	    $ANNOUNCE 1>&2 $FNAME.json:
+	    FRONT="json_ast $FNAME.json"
+	    case $TARGET in
+		ppsrc | ast)
+		    echo 1>&2 "$FNAME.json: -a, -A, and -E need Icon source"
+		    exit 1;;
+	    esac
+	    ;;
+	*)
+	    $ANNOUNCE 1>&2 $FNAME.icn:
+	    FRONT="preproc $FNAME.icn : yylex : parse"
+	    ;;
+    esac
     rm -f $TDIR/*.class
     case $TARGET in
 	ppsrc)
 	    $JTRAN preproc $FNAME.icn : stdout
 	    ;;
 	ucode)
-	    $JTRAN preproc $FNAME.icn : yylex : parse : u_gen_File -out:$FNAME
+	    $JTRAN $FRONT : u_gen_File -out:$FNAME
 	    ;;
 	ast)
-	    $JTRAN preproc $FNAME.icn : yylex : parse $ASTSEM : \
-		ast_json -pretty -out:$FNAME.json
+	    $JTRAN $FRONT $ASTSEM : ast_json -pretty -out:$FNAME.json
 	    ;;
 	bytecode)
-	    if $JTRAN preproc $FNAME.icn : yylex : parse : ast2ir $TFLAGS : \
+	    if $JTRAN $FRONT : ast2ir $TFLAGS : \
 		optim $OFLAG : \
 		bc_File $TFLAGS -class:l\$${FNAME##*/} -dir:$TDIR/; then
 		# bundle .class files (and linkage info) into .zip file

@@ -25,6 +25,7 @@ PARSESRC = \
 	ast.icn \
 	ast_json.icn \
 	ast_sem.icn \
+	json_ast.icn \
 	parse.icn
 
 IRGENSRC = \

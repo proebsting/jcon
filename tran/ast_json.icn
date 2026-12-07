@@ -13,11 +13,19 @@
 #  "file" is the file given to preproc; "decls" holds the top-level
 #  declarations in source order.  Every AST record becomes an object whose
 #  "type" is the record name from ast.icn without its "a_" prefix, followed
-#  by the record's fields in declaration order under their own names.  The
-#  "ir" field, which is scratch space for the code generators, is left out.
+#  by "nid", the node's id, which is unique within the document, and then
+#  the record's other fields in declaration order under their own names.
+#  The "ir" field, which is scratch space for the code generators, is left
+#  out.
+#
 #  The "sem" field appears only where the ast_sem phase, if it ran before
-#  this one, set it; it is an object holding the fields of the sem_ record
-#  described in ast_sem.icn.
+#  this one, set it.  Its value is an object for the sem_ record described
+#  in ast_sem.icn: "type" is the record name with "Sem" in place of "sem_",
+#  followed by the record's fields.  Where such a record refers to another
+#  node of the tree, that node is not repeated; the field's value is
+#  {"type":"Ref","nid":N}, where N is the node's id.
+#
+#  The json_ast phase (see json_ast.icn) reads this format back.
 #  Field values are encoded as follows:
 #
 #	AST record	object, as above
@@ -27,7 +35,8 @@
 #	cset		string of its members in sorted order
 #	integer		number, however large; see "src" for the original text
 #	real		number
-#	coord		{"file":...,"line":...,"column":...}
+#	coord		{"file":...,"line":...,"column":...}, the only objects
+#			without a "type"
 #
 #  Icon strings are sequences of 8-bit characters.  Each character is
 #  written as the Unicode code point of the same number, so a string
@@ -94,7 +103,9 @@ end
 
 #  Return x as JSON text.  If nl is nonnull the text is indented, and nl is
 #  the newline and indentation that begins each line of x's contents.
-procedure ast_json_value(x, nl)
+#  If insem is nonnull, x is part of a sem_ record, where tree nodes are
+#  written as references.
+procedure ast_json_value(x, nl, insem)
     local s, sep, inner, names, i
 
     case type(x) of {
@@ -111,7 +122,8 @@ procedure ast_json_value(x, nl)
             s := "["
             sep := ""
             every i := 1 to *x do {
-                s ||:= sep || (\inner | "") || ast_json_value(x[i], inner)
+                s ||:= sep || (\inner | "") ||
+                       ast_json_value(x[i], inner, insem)
                 sep := ","
             }
             return s || (\nl | "") || "]"
@@ -124,20 +136,23 @@ procedure ast_json_value(x, nl)
 
     names := ast_json_fields(x) |
         stop("ERROR: ast_json: unexpected value in AST: ", image(x))
-    inner := \nl || " "
-    s := "{"
-    sep := ""
-    if match("a_", type(x)) then {
-        s ||:= (\inner | "") || "\"type\":" || ast_json_string(type(x)[3:0])
-        sep := ","
+    if match("sem_", type(x)) then {
+        insem := 1
+        s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
+             ast_json_string("Sem" || type(x)[5:0])
+    } else if \insem then {
+        return "{\"type\":\"Ref\",\"nid\":" || ast_json_value(x.nid) || "}"
+    } else {
+        s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
+             ast_json_string(type(x)[3:0]) || "," || (\inner | "") ||
+             "\"nid\":" || ast_json_value(x.nid)
     }
     every i := 1 to *x do {
-        if names[i] == "ir" | (names[i] == "sem" & /x[i]) then {
+        if names[i] == ("ir" | "nid") | (names[i] == "sem" & /x[i]) then {
             next
         }
-        s ||:= sep || (\inner | "") || ast_json_string(names[i]) || ":" ||
-               ast_json_value(x[i], inner)
-        sep := ","
+        s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||
+               ast_json_value(x[i], inner, insem)
     }
     return s || (\nl | "") || "}"
 end

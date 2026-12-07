@@ -2,13 +2,29 @@
 
 global parse_tok        # This is the co_expression that represents the scanner
 global parse_tok_rec    # This is the current token record
+global parse_nid        # This is the node id most recently assigned
 
 procedure parse(lex)
     local d
 
     parse_tok := lex
     parse_tok_rec := @parse_tok
-    suspend parse_program()
+    parse_nid := 0
+    every d := parse_program() do {
+        parse_number(d)
+        suspend d
+    }
+end
+
+#  Assign node ids to p and the nodes below it, parents before children.
+procedure parse_number(p)
+    if type(p) == "list" then {
+        every parse_number(!p)
+    } else if match("a_", type(p)) & /p.nid then {
+        p.nid := (parse_nid +:= 1)
+        every parse_number(!p)
+    }
+    return
 end
 
 #  CASE  expr  OF  LBRACE  cclause {  SEMICOL  cclause }  RBRACE

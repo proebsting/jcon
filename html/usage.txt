@@ -44,7 +44,10 @@ It translates, links, and executes a single source file.
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-A</CODE></TD><TD>
 	like <CODE>-a</CODE>, but first decorate the tree with semantic
 	information such as the scope of each identifier
-	<BR>(The decoration is described in <CODE>tran/ast_sem.icn</CODE>.)</TD></TR>
+	<BR>(The decoration is described in <CODE>tran/ast_sem.icn</CODE>.)
+	<BR>A <CODE>.json</CODE> file written by <CODE>-a</CODE> or
+	<CODE>-A</CODE> can later be given to <I>jcont</I> in place of the
+	<CODE>.icn</CODE> file it came from.</TD></TR>
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-b</CODE></TD><TD>
 	generate backwards-compatible <CODE>.u1</CODE> and <CODE>.u2</CODE>
 	files; implies <CODE>-c</CODE></TD></TR>

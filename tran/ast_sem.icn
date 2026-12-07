@@ -20,11 +20,10 @@
 #	Identifiers that are just names (in declarations, after the "." of
 #	a field reference, and in invocable lists) are not decorated.
 #
-#  a_Break, a_Next:  sem_Exit(loop, coord)
-#	loop	kind of the loop that is exited or continued: "Every",
-#		"Repeat", "Suspend", "Until", or "While"
-#	coord	that loop's coord
-#	Both are null if there is no enclosing loop, which is an error.
+#  a_Break, a_Next:  sem_Exit(loop)
+#	loop	the node of the loop that is exited or continued: an a_Every,
+#		a_Repeat, a_Suspend, a_Until, or a_While.  It is null if
+#		there is no enclosing loop, which is an error.
 #
 #  a_Return, a_Fail, a_Suspend:  sem_Return(context)
 #	context	"procedure", or "create" if inside a co-expression, which
@@ -38,7 +37,7 @@
 #  This phase reports no errors; the code generators still do that.
 
 record sem_Ident(scope, kind, access)
-record sem_Exit(loop, coord)
+record sem_Exit(loop)
 record sem_Return(context)
 record sem_Proc(globals, undeclared, lvalues)
 
@@ -266,8 +265,5 @@ procedure sem_context()
 end
 
 procedure sem_exit()
-    local loop
-
-    loop := sem_loops[-1][1] | return sem_Exit()
-    return sem_Exit(type(loop)[3:0], loop.coord)
+    return sem_Exit(sem_loops[-1][1]) | sem_Exit()
 end
