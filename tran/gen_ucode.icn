@@ -1039,6 +1039,9 @@ procedure u_invocable_declarations(g)
             "a_Stringlit": {
                 t := i.str
             }
+            "a_InvocOp": {
+                t := i.name.str
+            }
             }
             write(u_u2, "invocable\t", t)
         }

@@ -1278,7 +1278,8 @@
        "type": {
         "enum": [
          "Ident",
-         "Stringlit"
+         "Stringlit",
+         "InvocOp"
         ]
        }
       },
@@ -1309,10 +1310,22 @@
         "then": {
          "$ref": "#/$defs/Stringlit"
         }
+       },
+       {
+        "if": {
+         "properties": {
+          "type": {
+           "const": "InvocOp"
+          }
+         }
+        },
+        "then": {
+         "$ref": "#/$defs/InvocOp"
+        }
        }
       ]
      },
-     "description": "each item is an Ident (the name \"all\" means invocable all) or a Stringlit naming a procedure or operator; an arity written after a string, as in \"+\":2, is not recorded"
+     "description": "each item is an Ident, which is always the name \"all\" (invocable all), a Stringlit naming a procedure or operator, or an InvocOp for a string written with a number of operands, as in \"+\":2"
     },
     "coord": {
      "$ref": "#/$defs/Coordinate"
@@ -1322,6 +1335,39 @@
     "type",
     "node_id",
     "invocList",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "InvocOp": {
+   "description": "Operand of an invocable declaration written with a number of operands: \"name\":arity. The Icon translator checks the form and then ignores the arity.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "InvocOp"
+    },
+    "node_id": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "unique within the document"
+    },
+    "name": {
+     "$ref": "#/$defs/Stringlit",
+     "description": "the procedure or operator name"
+    },
+    "arity": {
+     "$ref": "#/$defs/Intlit",
+     "description": "the number of operands"
+    },
+    "coord": {
+     "$ref": "#/$defs/Coordinate"
+    }
+   },
+   "required": [
+    "type",
+    "node_id",
+    "name",
+    "arity",
     "coord"
    ],
    "additionalProperties": false

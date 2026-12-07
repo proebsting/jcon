@@ -88,6 +88,9 @@
 #		sorted names it refers to with used_as "variable"
 #
 #  The phase reports these errors, and stops at the first:
+#	"x": invalid operand to invocable
+#		an invocable declaration has the identifier x, which is not
+#		"all"; a procedure is named there by a string
 #	"x": redeclared identifier
 #		a procedure names x twice among its parameters, twice among
 #		its locals, or twice among its statics; or a record has two
@@ -141,6 +144,14 @@ procedure ast_sem(parse, flagList)
             }
             insert(declared, p.ident.id)
             sem_check_names(p)
+        } else if type(p) == "a_Invocable" then {
+            # an identifier can only be "all"; a name is written as a string
+            every i := !p.invocList do {
+                if type(i) == "a_Ident" & i.id ~== "all" then {
+                    semantic_error(image(i.id) ||
+                                   ": invalid operand to invocable", i.coord)
+                }
+            }
         }
     }
 

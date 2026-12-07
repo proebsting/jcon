@@ -78,6 +78,14 @@ exit status 1
 --- record r(a);record r(b); (jcont -b)
 File semerrtmp.icn; Line 2 # "r": inconsistent redeclaration
 exit status 1
+--- invocable foo;procedure main();end;
+File semerrtmp.icn; Line 1 # "foo": invalid operand to invocable
+exit status 1
+--- invocable foo;procedure main();end; (jcont -b)
+File semerrtmp.icn; Line 1 # "foo": invalid operand to invocable
+exit status 1
+--- invocable all, "foo", "-":1;procedure main();end;
+exit status 0
 --- procedure main();write(&bogus);end;
 File semerrtmp.icn; Line 2 # "bogus": invalid keyword
 exit status 1

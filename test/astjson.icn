@@ -4,7 +4,7 @@
 
 link options, "strings"
 invocable all
-invocable "main", "+":2, write
+invocable "main", "+":2, "write"
 global table1, count
 record point(x, y)
 

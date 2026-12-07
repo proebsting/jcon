@@ -5,11 +5,11 @@ document.version is 2, not 1
 another revision:
 document.revision is 1, not 0
 an unknown member:
-document.declarations[5] (ProcDecl node 15).code (ProcCode node 24).body (ProcBody node 31).nexprList[0] (Binop node 32).right (Binop node 34).left (Binop node 35).left (Intlit node 36) has unexpected member "extra"
+document.declarations[2] (Invocable node 4).invocList[1] (InvocOp node 6).arity (Intlit node 8) has unexpected member "extra"
 an unknown type of node:
-document.declarations[5] (ProcDecl node 15).code (ProcCode node 24).body (ProcBody node 31).nexprList[6] (Whilst node 99) is an object of type "Whilst", which is not allowed here
+document.declarations[5] (ProcDecl node 17).code (ProcCode node 26).body (ProcBody node 33).nexprList[6] (Whilst node 101) is an object of type "Whilst", which is not allowed here
 an unknown value:
-document.declarations[5] (ProcDecl node 15).code (ProcCode node 24).init (Initial node 25).expr (Binop node 26).right (Call node 28).fn (Ident node 29).semantics.used_as is "both", not one of "variable", "value"
+document.declarations[5] (ProcDecl node 17).code (ProcCode node 26).init (Initial node 27).expr (Binop node 28).right (Call node 30).fn (Ident node 31).semantics.used_as is "both", not one of "variable", "value"
 a string for a number:
 document.declarations[0] (Link node 1).coord.line is a string, not integer
 a missing member:

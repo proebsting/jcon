@@ -60,6 +60,9 @@ tryprog 'procedure main(a, a)' 'break' 'end'
 tryprog 'procedure main(a, a)' 'end' -b
 tryprog 'procedure main(a)' 'static a' 'end' -b
 tryprog 'record r(a)' 'record r(b)' -b
+tryprog 'invocable foo' 'procedure main()' 'end'
+tryprog 'invocable foo' 'procedure main()' 'end' -b
+tryprog 'invocable all, "foo", "-":1' 'procedure main()' 'end'
 # an unknown keyword is reported by the bytecode generator
 tryprog 'procedure main()' 'write(&bogus)' 'end'
 tryprog 'procedure main()' '&bogus' 'end'

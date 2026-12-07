@@ -27,6 +27,9 @@ record a_Global(idList, coord, ir, semantics, node_id)
 record a_If(expr, thenexpr, elseexpr, coord, ir, semantics, node_id)
 record a_Initial(expr, coord, ir, semantics, node_id)
 record a_Invocable(invocList, coord, ir, semantics, node_id)
+#  an invocable operand written with a number of operands, as in "+":2;
+#  name is an a_Stringlit and arity an a_Intlit
+record a_InvocOp(name, arity, coord, ir, semantics, node_id)
 record a_Link(linkfileList, coord, ir, semantics, node_id)
 #  literals also carry source_text, the literal exactly as written in the source
 record a_Intlit(int, coord, ir, source_text, semantics, node_id)
