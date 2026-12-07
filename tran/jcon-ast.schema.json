@@ -2317,7 +2317,7 @@
    "additionalProperties": false
   },
   "Key": {
-   "description": "Keyword: &id",
+   "description": "Keyword: &id. The tree records only the name; it is not checked, because the set of keywords belongs to the run-time system and a variant may add its own. The consumer must reject names it does not support, take &line and &file from coord, treat &fail as failure and not a value, and know which keywords are generators and which are variables.",
    "type": "object",
    "properties": {
     "type": {

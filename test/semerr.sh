@@ -60,6 +60,9 @@ tryprog 'procedure main(a, a)' 'break' 'end'
 tryprog 'procedure main(a, a)' 'end' -b
 tryprog 'procedure main(a)' 'static a' 'end' -b
 tryprog 'record r(a)' 'record r(b)' -b
+# an unknown keyword is reported by the bytecode generator
+tryprog 'procedure main()' 'write(&bogus)' 'end'
+tryprog 'procedure main()' '&bogus' 'end'
 # these are valid
 tryprog 'global p, g, g' 'procedure p(g)' 'end' 'global p, g' 'record r(p, g)'
 tryprog 'procedure write(x)' 'local p' 'end' 'procedure p(write)' 'end' -b

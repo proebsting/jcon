@@ -311,9 +311,11 @@ procedure bc_gen_ir_Var_rval(s, p)
     return s
 end
 
-procedure bc_gen_ir_Key_register(name)
+# The set of keywords is the run-time system's (see interface.icn), so
+# the name is checked here and not by the semantic phase.
+procedure bc_gen_ir_Key_register(name, coord)
     if /bc_keywords(name) then {
-	semantic_error("invalid keyword" || " &" || name)
+	semantic_error(image(name) || ": invalid keyword", coord)
     }
     /bc_key_table[name] := j_create_fieldref(bc_current_classptr,
 					       bc_keywords(name)[1],
@@ -321,11 +323,11 @@ procedure bc_gen_ir_Key_register(name)
                                                "jcon/iKeyword")
 end
 
-procedure bc_gen_push_Key(s, name)
+procedure bc_gen_push_Key(s, name, coord)
     local call
 
     (type(name) == "string") | runerr(500, name)
-    bc_gen_ir_Key_register(name)
+    bc_gen_ir_Key_register(name, coord)
     put(s, j_getstatic(bc_key_table[name]))
     call := bc_CallN_methodref(bc_current_classptr, 0)
     put(s, j_invokevirtual(call))
@@ -336,11 +338,12 @@ end
 procedure bc_gen_ir_Key(s, p)
     local target
 
+    (type(p.name) == "string") | runerr(500, p)
+    bc_gen_ir_Key_register(p.name, p.coord)
     \p.lhs | return s
     (type(p.lhs) == "ir_Tmp") | runerr(500, p)
-    (type(p.name) == "string") | runerr(500, p)
     (/p.failLabel | type(p.failLabel) == "ir_Label") | runerr(500, p)
-    bc_gen_push_Key(s, p.name)
+    bc_gen_push_Key(s, p.name, p.coord)
     ir_CallTail(s, p)
     return s
 end
