@@ -2527,12 +2527,26 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
     "type",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2586,6 +2600,19 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
@@ -2594,7 +2621,8 @@
     "global_kind",
     "declaration",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2629,13 +2657,27 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
     "type",
     "enclosing_scan",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2681,6 +2723,19 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
@@ -2688,7 +2743,8 @@
     "enclosing_loop",
     "enclosing_scan",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2734,6 +2790,19 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
@@ -2742,7 +2811,8 @@
     "within",
     "enclosing_scan",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2777,13 +2847,27 @@
       "unbounded"
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
     }
    },
    "required": [
     "type",
     "enclosing_scan",
     "used_as",
-    "boundedness"
+    "boundedness",
+    "escapes"
    ],
    "additionalProperties": false
   },
@@ -2814,13 +2898,25 @@
       "type": "string"
      },
      "description": "sorted names it refers to with used_as \"variable\""
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "fail",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "which of fail, return and suspend the procedure contains, in this order. A procedure without \"suspend\" produces at most one result. Failing by reaching the end of the procedure is not listed."
     }
    },
    "required": [
     "type",
     "global_names",
     "undeclared_names",
-    "names_used_as_variables"
+    "names_used_as_variables",
+    "escapes"
    ],
    "additionalProperties": false
   }

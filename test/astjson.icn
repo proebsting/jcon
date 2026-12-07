@@ -41,6 +41,7 @@ procedure main(args)
    if not (\seen & /p) then
       return gen(i){s, p}
    p := create |s
+   p := create every i := 1 to 2 do if i = 1 then break else next
    p := [@p, s @ p, [], (1, 2, 3), 2(1, 2, 3), f(), f(,), -i, i === s]
    suspend gen(i) do count := 1
    fail

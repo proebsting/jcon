@@ -8,7 +8,7 @@
 #  expression node is filled in.  The code generators rely on it.
 #
 #  Every expression gets one of the records below.  All of them have these
-#  two fields:
+#  three fields, which come last in the record:
 #	used_as
 #		"variable" if the expression may be used as a variable (for
 #		example, assigned to, or returned from a procedure); "value"
@@ -20,9 +20,27 @@
 #		here, because nothing can resume it (for example, the control
 #		expression of an if, or a statement of a procedure body);
 #		"unbounded" if it may be resumed for further results.
+#	escapes
+#		a list of the ways control can leave the expression other
+#		than by its producing a result or failing, in this order:
+#		    "break"	it has a break that exits a loop outside it
+#		    "fail"	it has a fail
+#		    "next"	it has a next for a loop outside it
+#		    "return"	it has a return
+#		    "suspend"	it has a suspend
+#		The list is empty for most expressions.  A break or next
+#		counts only against expressions inside its target loop; for
+#		the loop itself and what encloses it, control has not left.
+#		Nothing escapes a create expression.  With "suspend", control
+#		leaves the procedure and may come back; with the others it
+#		does not come back.
+#		Three ways out are not recorded, because the tree cannot show
+#		them: a run-time error, a call of stop, exit or runerr (which
+#		are ordinary procedure calls), and the activation of a
+#		co-expression, which need not return.
 #
 #  a_Ident, where it refers to a variable:
-#  sem_Ident(scope, global_kind, declaration, used_as, boundedness)
+#  sem_Ident(scope, global_kind, declaration, used_as, boundedness, escapes)
 #	scope
 #		"parameter", "local", or "static" if the enclosing procedure
 #		declares the name; otherwise "global" if this file declares
@@ -40,7 +58,7 @@
 #	Identifiers that are just names (in declarations, after the "." of
 #	a field reference, and in invocable lists) are not decorated.
 #
-#  a_Scan:  sem_Scan(enclosing_scan, used_as, boundedness)
+#  a_Scan:  sem_Scan(enclosing_scan, used_as, boundedness, escapes)
 #	enclosing_scan
 #		the a_Scan whose right operand this expression is part of,
 #		innermost first, or null.  Following these links from any
@@ -54,14 +72,14 @@
 #		treated it this way.
 #
 #  a_Every, a_Repeat, a_Suspend, a_Until, a_While:
-#  sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness)
+#  sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness, escapes)
 #	enclosing_loop
 #		the innermost loop this loop is part of, or null
 #	enclosing_scan
 #		as for a_Scan
 #
 #  a_Break, a_Next:
-#  sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness)
+#  sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness, escapes)
 #	target_loop
 #		the node of the loop that is exited or continued.  This is
 #		the innermost enclosing loop, except that the operand of a
@@ -84,20 +102,25 @@
 #		as for a_Scan.  The scans to leave are those from here out to,
 #		but not including, the target loop's enclosing_scan.
 #
-#  a_Return, a_Fail:  sem_Return(enclosing_scan, used_as, boundedness)
+#  a_Return, a_Fail:  sem_Return(enclosing_scan, used_as, boundedness, escapes)
 #	enclosing_scan
 #		as for a_Scan
 #
-#  every other expression:  sem_Expr(used_as, boundedness)
+#  every other expression:  sem_Expr(used_as, boundedness, escapes)
 #
 #  a_ProcDecl:
-#  sem_Proc(global_names, undeclared_names, names_used_as_variables)
+#  sem_Proc(global_names, undeclared_names, names_used_as_variables, escapes)
 #	global_names
 #		sorted names the procedure refers to with scope "global"
 #	undeclared_names
 #		sorted names it refers to with scope "undeclared"
 #	names_used_as_variables
 #		sorted names it refers to with used_as "variable"
+#	escapes
+#		which of "fail", "return" and "suspend" the procedure
+#		contains, in that order.  A procedure without "suspend"
+#		produces at most one result.  Failing by reaching the end of
+#		the procedure is not listed.
 #
 #  The phase reports these errors, and stops at the first:
 #	"x": invalid operand to invocable
@@ -121,14 +144,20 @@
 #  order.  The wording and the rules are those of the Icon translator.
 #  The code generators report the other semantic errors.
 
-record sem_Expr(used_as, boundedness)
-record sem_Ident(scope, global_kind, declaration, used_as, boundedness)
-record sem_Scan(enclosing_scan, used_as, boundedness)
-record sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness)
-record sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness)
-record sem_Return(enclosing_scan, used_as, boundedness)
+record sem_Expr(used_as, boundedness, escapes)
+record sem_Ident(scope, global_kind, declaration, used_as, boundedness,
+                 escapes)
+record sem_Scan(enclosing_scan, used_as, boundedness, escapes)
+record sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness, escapes)
+record sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness,
+                escapes)
+record sem_Return(enclosing_scan, used_as, boundedness, escapes)
 record sem_Proc(global_names, undeclared_names,
-                names_used_as_variables)
+                names_used_as_variables, escapes)
+
+#  what leaves an expression: the kinds other than break and next, and
+#  the loops that a break or a next inside it exits or continues
+record sem_escaping(kinds, breaks, nexts)
 
 global sem_globals	# table: name declared at top level -> its kind
 global sem_global_decls	# table: name declared at top level -> declaring node
@@ -260,7 +289,60 @@ procedure sem_proc(p)
     sem_expr(p.code, "rval", "bounded")
 
     p.semantics := sem_Proc(sort(sem_used["global"]), sort(sem_used["undeclared"]),
-                      sort(sem_lvalues))
+                      sort(sem_lvalues), sem_escape_list(sem_escapes(p.code)))
+end
+
+#  Set the escapes of every expression in p, and return what escapes p.
+procedure sem_escapes(p)
+    local e, c, x
+
+    e := sem_escaping(set(), set(), set())
+    if type(p) == "list" then {
+        every c := sem_escapes(!p) do {
+            e.kinds ++:= c.kinds
+            e.breaks ++:= c.breaks
+            e.nexts ++:= c.nexts
+        }
+        return e
+    }
+    if not match("record a_", image(p)) then {
+        return e
+    }
+    every x := !p do {
+        if type(x) == "list" | match("record a_", image(x)) then {
+            c := sem_escapes(x)
+            e.kinds ++:= c.kinds
+            e.breaks ++:= c.breaks
+            e.nexts ++:= c.nexts
+        }
+    }
+    case type(p) of {
+        "a_Break":   insert(e.breaks, p.semantics.target_loop)
+        "a_Next":    insert(e.nexts, p.semantics.target_loop)
+        "a_Return":  insert(e.kinds, "return")
+        "a_Fail":    insert(e.kinds, "fail")
+        "a_Suspend": insert(e.kinds, "suspend")
+        # nothing in a create expression can leave it
+        "a_Create":  e := sem_escaping(set(), set(), set())
+    }
+    # a break or next of this loop does not leave it
+    delete(e.breaks, p)
+    delete(e.nexts, p)
+    (\p.semantics).escapes := sem_escape_list(e)
+    return e
+end
+
+#  Return the list of the kinds of exit in e, in alphabetical order.
+procedure sem_escape_list(e)
+    local L
+
+    L := []
+    if *e.breaks > 0 then put(L, "break")
+    if member(e.kinds, "fail") then put(L, "fail")
+    if *e.nexts > 0 then put(L, "next")
+    if member(e.kinds, "return") then put(L, "return")
+    if member(e.kinds, "suspend") then put(L, "suspend")
+    return L
 end
 
 #  Decorate expression p and everything below it.
