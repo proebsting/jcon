@@ -1,0 +1,24 @@
+#  scanexit.icn -- test exits from inside the operand of a break within a scan
+#
+#  The subject of an abandoned scan must not leak out of the procedure or
+#  into the next iteration of the loop.
+
+procedure p()
+   "outer" ? {
+      repeat break return 1
+   }
+end
+procedure q()
+   every 1 to 2 do
+      "inner" ? {
+         repeat break next
+      }
+   return &subject
+end
+procedure main()
+   "main" ? {
+      p()
+      write(&subject)
+      write(q())
+   }
+end
