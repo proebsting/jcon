@@ -112,8 +112,14 @@ procedure u_emit(i)
     }
 end
 
-record u_loopinfo(nextlab, breaklab, markcount, everyflag)
-global u_loops, u_nextlab
+#  Expression frames ("marks") are particular to ucode, so this generator
+#  counts them itself: u_marks is the number open at the point being
+#  generated.  Which loop a break or next belongs to comes from ast_sem's
+#  decoration (target_loop); the loop's u_loopinfo, kept in its ir field,
+#  records in marks how many frames were open outside the loop, so the
+#  difference is the number to remove on the way out.
+record u_loopinfo(nextlab, breaklab, marks, everyflag)
+global u_marks, u_nextlab
 global u_constants, u_constList
 global u_variables
 global u_u1, u_u2
@@ -162,19 +168,19 @@ procedure u_gen_a_Case(s, p)
 
     endlab := @u_nextlab
     put(s, u_mark0())
-    u_loops[1].ir.markcount +:= 1
+    u_marks +:= 1
     u_gen(s, p.expr)
-    u_loops[1].ir.markcount -:= 1
+    u_marks -:= 1
     put(s, u_eret())
     every i := !p.clauseList do {
         nextlab := @u_nextlab
         put(s, u_mark(nextlab))
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         put(s, u_ccase())
         u_gen(s, i.expr)
         u_coord(s, i)
         put(s, u_eqv())
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
         put(s, u_pop())
         u_gen(s, i.body)
@@ -196,9 +202,9 @@ procedure u_gen_a_Not(s, p)
 
     lab := @u_nextlab
     put(s, u_mark(lab))
-    u_loops[1].ir.markcount +:= 1
+    u_marks +:= 1
     u_gen(s, p.expr)
-    u_loops[1].ir.markcount -:= 1
+    u_marks -:= 1
     put(s, u_unmark())
     put(s, u_efail())
     put(s, u_lab(lab))
@@ -212,9 +218,9 @@ procedure u_gen_a_RepAlt(s, p)
     lab := @u_nextlab
     put(s, u_lab(lab))
     put(s, u_mark0())
-    u_loops[1].ir.markcount +:= 1
+    u_marks +:= 1
     u_gen(s, p.expr)
-    u_loops[1].ir.markcount -:= 1
+    u_marks -:= 1
     put(s, u_chfail(lab))
     put(s, u_esusp())
 end
@@ -241,9 +247,9 @@ procedure u_gen_a_Alt0(s, L)
         nextlab := @u_nextlab
         endlab := @u_nextlab
         put(s, u_mark(nextlab))
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, L[1])
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_esusp())
         put(s, u_goto(endlab))
         put(s, u_lab(nextlab))
@@ -262,9 +268,9 @@ procedure u_gen_a_Limitation(s, p)
     u_gen(s, p.limit)
     u_coord(s, p)
     put(s, u_limit())
-    u_loops[1].ir.markcount +:= 1
+    u_marks +:= 1
     u_gen(s, p.expr)
-    u_loops[1].ir.markcount -:= 1
+    u_marks -:= 1
     put(s, u_lsusp())
 end
 
@@ -296,23 +302,23 @@ end
 
 # record a_Every( expr body )
 procedure u_gen_a_Every(s, p)
-    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1, "every")
-    push(u_loops, p)
+    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks, "every")
+    u_marks +:= 1
     put(s, u_mark0())
     u_gen(s, p.expr)
     put(s, u_pop())
     if \p.body then {
         put(s, u_mark0())
         p.ir.everyflag := &null
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, p.body)
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
     }
     put(s, u_lab(p.ir.nextlab))
     put(s, u_efail())
     put(s, u_lab(p.ir.breaklab))
-    pop(u_loops)
+    u_marks -:= 1
 end
 
 # record a_Sectionop( op val left right )
@@ -468,9 +474,9 @@ procedure u_gen_a_If(s, p)
         elselab := @u_nextlab
         endlab := @u_nextlab
         put(s, u_mark(elselab))
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, p.expr)
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
         u_gen(s, p.thenexpr)
         put(s, u_goto(endlab))
@@ -479,9 +485,9 @@ procedure u_gen_a_If(s, p)
         put(s, u_lab(endlab))
     } else {
         put(s, u_mark0())
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, p.expr)
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
         u_gen(s, p.thenexpr)
     }
@@ -563,8 +569,8 @@ end
 procedure u_gen_a_ProcDecl(s, p)
     local x, i, k, code
 
-    # ast_sem checks what this generator relies on, such as that every
-    # break is inside a loop
+    # this generator relies on ast_sem's checks, such as that every break
+    # is inside a loop, and on its decoration
     \p.semantics | stop("ERROR: u_gen_File: the syntax tree has no semantic ",
                         "information; run ast_sem before u_gen_File")
 
@@ -573,7 +579,7 @@ procedure u_gen_a_ProcDecl(s, p)
     u_constants := table()
     u_constList := []
     u_nextlab := create ("L" || seq())
-    u_loops := []
+    u_marks := 0
     code := []
     u_reset_coord()
     u_coord(code, p.ident)
@@ -590,7 +596,12 @@ procedure u_gen_a_ProcDecl(s, p)
 end
 
 procedure u_local_declarations(p, code)
-    local i, x, k
+    local i, x, k, nonlocals
+
+    # the names the procedure uses without declaring, according to ast_sem;
+    # they are declared here in the order the code first mentions them
+    nonlocals := set(p.semantics.global_names) ++
+                 set(p.semantics.undeclared_names)
 
     i := 0
     every x := !p.paramList do {
@@ -608,7 +619,8 @@ procedure u_local_declarations(p, code)
         }
     }
     every x := !code do {
-        if type(x) == "u_var" & /u_variables[x.s] then {
+        if type(x) == "u_var" & member(nonlocals, x.s) &
+           /u_variables[x.s] then {
             u_variables[x.s] := *u_variables
             write(u_u1, "\tlocal\t", i, ",", "000000", ",", x.s)
             i +:= 1
@@ -675,8 +687,8 @@ procedure u_gen_a_Repeat(s, p)
     local lab
 
     lab := @u_nextlab
-    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1)
-    push(u_loops, p)
+    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
+    u_marks +:= 1
     put(s, u_lab(lab))
     put(s, u_mark(lab))
     u_gen(s, p.expr)
@@ -684,7 +696,7 @@ procedure u_gen_a_Repeat(s, p)
     put(s, u_unmark())
     put(s, u_goto(lab))
     put(s, u_lab(p.ir.breaklab))
-    pop(u_loops)
+    u_marks -:= 1
 end
 
 # record a_Return( expr )
@@ -694,9 +706,9 @@ procedure u_gen_a_Return(s, p)
     lab := @u_nextlab
     put(s, u_mark(lab))
     if \p.expr then {
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, p.expr)
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
     } else {
         put(s, u_pnull())
     }
@@ -715,8 +727,8 @@ end
 
 # record a_Suspend( expr body )
 procedure u_gen_a_Suspend(s, p)
-    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1, "every")
-    push(u_loops, p)
+    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks, "every")
+    u_marks +:= 1
     put(s, u_mark0())
     u_gen(s, p.expr)
     u_coord(s, p)
@@ -724,16 +736,16 @@ procedure u_gen_a_Suspend(s, p)
     put(s, u_pop())
     if \p.body then {
         put(s, u_mark0())
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         p.ir.everyflag := &null
         u_gen(s, p.body)
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
     }
     put(s, u_lab(p.ir.nextlab))
     put(s, u_efail())
     put(s, u_lab(p.ir.breaklab))
-    pop(u_loops)
+    u_marks -:= 1
 end
 
 # record a_Until( expr body )
@@ -742,8 +754,8 @@ procedure u_gen_a_Until(s, p)
 
     exprlab := @u_nextlab
     bodylab := @u_nextlab
-    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1)
-    push(u_loops, p)
+    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
+    u_marks +:= 1
     put(s, u_lab(exprlab))
     put(s, u_mark(bodylab))
     u_gen(s, p.expr)
@@ -756,7 +768,7 @@ procedure u_gen_a_Until(s, p)
     put(s, u_unmark())
     put(s, u_goto(exprlab))
     put(s, u_lab(p.ir.breaklab))
-    pop(u_loops)
+    u_marks -:= 1
 end
 
 # record a_While( expr body )
@@ -764,8 +776,8 @@ procedure u_gen_a_While(s, p)
     local lab
 
     lab := @u_nextlab
-    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, 1)
-    push(u_loops, p)
+    p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
+    u_marks +:= 1
     put(s, u_lab(lab))
     put(s, u_mark0())
     u_gen(s, p.expr)
@@ -778,7 +790,7 @@ procedure u_gen_a_While(s, p)
     put(s, u_unmark())
     put(s, u_goto(lab))
     put(s, u_lab(p.ir.breaklab))
-    pop(u_loops)
+    u_marks -:= 1
 end
 
 # record a_Create( expr )
@@ -792,9 +804,9 @@ procedure u_gen_a_Create(s, p)
     put(s, u_lab(exprlab))
     put(s, u_pop())
     put(s, u_mark(faillab))
-    u_loops[1].ir.markcount +:= 1
+    u_marks +:= 1
     u_gen(s, p.expr)
-    u_loops[1].ir.markcount -:= 1
+    u_marks -:= 1
     u_coord(s, p)
     put(s, u_coret())
     put(s, u_efail())
@@ -812,25 +824,31 @@ end
 
 # record a_Next( )
 procedure u_gen_a_Next(s, p)
-    if /u_loops[1].ir.everyflag then {
-        every 1 to u_loops[1].ir.markcount-1 do {
+    local loop
+
+    loop := p.semantics.target_loop
+    if /loop.ir.everyflag then {
+        every 1 to u_marks - loop.ir.marks - 1 do {
             put(s, u_unmark())
         }
     }
-    put(s, u_goto(u_loops[1].ir.nextlab))
+    put(s, u_goto(loop.ir.nextlab))
 end
 
 # record a_Break( expr )
 procedure u_gen_a_Break(s, p)
-    local tmp
+    local loop, saved
 
-    every 1 to u_loops[1].ir.markcount do {
+    loop := p.semantics.target_loop
+    every 1 to u_marks - loop.ir.marks do {
         put(s, u_unmark())
     }
-    tmp := pop(u_loops)
+    # the operand is evaluated as if in place of the loop
+    saved := u_marks
+    u_marks := loop.ir.marks
     u_gen(s, p.expr)
-    push(u_loops, tmp)
-    put(s, u_goto(tmp.ir.breaklab))
+    u_marks := saved
+    put(s, u_goto(loop.ir.breaklab))
 end
 
 # record a_ToBy( fromexpr toexpr byexpr )
@@ -883,9 +901,9 @@ procedure u_gen_a_Compound(s, p)
     every i := 1 to *p.exprList-1 do {
         lab := @u_nextlab
         put(s, u_mark(lab))
-        u_loops[1].ir.markcount +:= 1
+        u_marks +:= 1
         u_gen(s, p.exprList[i])
-        u_loops[1].ir.markcount -:= 1
+        u_marks -:= 1
         put(s, u_unmark())
         put(s, u_lab(lab))
     }

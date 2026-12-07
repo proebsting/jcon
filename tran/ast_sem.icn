@@ -47,6 +47,11 @@
 #		node that has one visits every scanning environment that is
 #		active there, out to the procedure.  The left operand of a
 #		scan is not inside that scan.
+#		A create expression does not end the chain: an expression
+#		inside a create is linked to the scans that enclose the
+#		create, even though the co-expression may be activated after
+#		those scans have finished.  The code generators have always
+#		treated it this way.
 #
 #  a_Every, a_Repeat, a_Suspend, a_Until, a_While:
 #  sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness)

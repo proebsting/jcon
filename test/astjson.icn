@@ -34,6 +34,7 @@ procedure main(args)
       }
    s ? (tab(upto('x')) & move(1))
    s ?:= tab(0)
+   s ? (p := create (move(1) ? pos(1)))
    s ? while tab(upto('x')) do
       every i := 1 to 2 do
          if move(1) ? ="x" then break break else next
