@@ -88,9 +88,22 @@
 #		sorted names it refers to with used_as "variable"
 #
 #  The phase reports these errors, and stops at the first:
+#	"x": redeclared identifier
+#		a procedure names x twice among its parameters, twice among
+#		its locals, or twice among its statics; or a record has two
+#		fields x
+#	"x": inconsistent redeclaration
+#		a procedure declares x in two of those three ways; or the
+#		file has two procedure or record declarations named x.
+#		(A global declaration of a name that is also a procedure or
+#		record is allowed, as is one that repeats another.  Whether
+#		two files of a program declare the same name is not known
+#		until the program is linked.)
 #	invalid context for break	(or next) there is no loop to exit
 #	invalid context for return or fail
 #	invalid context for suspend	it is inside a create expression
+#  Redeclarations are looked for first, over the whole file in source
+#  order.  The wording and the rules are those of the Icon translator.
 #  The code generators report the other semantic errors.
 
 record sem_Expr(used_as, boundedness)
@@ -114,10 +127,22 @@ global sem_used		# table: scope -> set of names used with that scope
 global sem_lvalues	# set of names used with used_as "variable"
 
 procedure ast_sem(parse, flagList)
-    local decls, p, i
+    local decls, p, i, declared
 
     decls := []
     while put(decls, @parse)
+
+    declared := set()
+    every p := !decls do {
+        if type(p) == ("a_ProcDecl" | "a_Record") then {
+            if member(declared, p.ident.id) then {
+                semantic_error(image(p.ident.id) ||
+                               ": inconsistent redeclaration", p.ident.coord)
+            }
+            insert(declared, p.ident.id)
+            sem_check_names(p)
+        }
+    }
 
     # a procedure or record declaration takes precedence over a global
     # declaration of the same name
@@ -152,6 +177,36 @@ procedure ast_sem(parse, flagList)
         }
     }
     suspend !decls
+end
+
+#  Report a name that procedure or record p declares more than once.
+procedure sem_check_names(p)
+    local how, d, i, h
+
+    how := table()		# name -> how it was declared
+    if type(p) == "a_Record" then {
+        every i := !p.idlist do {
+            if \how[i.id] then {
+                semantic_error(image(i.id) || ": redeclared identifier",
+                               i.coord)
+            }
+            how[i.id] := "field"
+        }
+        return
+    }
+    every d := [p.paramList, "parameter"] |
+               [(i := !p.localsList).idList, type(i)] do {
+        every i := !d[1] do {
+            if h := \how[i.id] then {
+                semantic_error(image(i.id) || (if h == d[2]
+                                   then ": redeclared identifier"
+                                   else ": inconsistent redeclaration"),
+                               i.coord)
+            }
+            how[i.id] := d[2]
+        }
+    }
+    return
 end
 
 procedure sem_proc(p)

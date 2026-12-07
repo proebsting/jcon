@@ -39,3 +39,46 @@ exit status 0
 exit status 0
 --- while e do { e := create break; next } (jcont -b)
 exit status 0
+--- procedure main(a, a);end;
+File semerrtmp.icn; Line 1 # "a": redeclared identifier
+exit status 1
+--- procedure main();local a, a;end;
+File semerrtmp.icn; Line 2 # "a": redeclared identifier
+exit status 1
+--- procedure main();static a;static a;end;
+File semerrtmp.icn; Line 3 # "a": redeclared identifier
+exit status 1
+--- procedure main(a);local a;end;
+File semerrtmp.icn; Line 2 # "a": inconsistent redeclaration
+exit status 1
+--- procedure main();local a;static a;end;
+File semerrtmp.icn; Line 3 # "a": inconsistent redeclaration
+exit status 1
+--- record r(a, b, a);procedure main();end;
+File semerrtmp.icn; Line 1 # "a": redeclared identifier
+exit status 1
+--- procedure p();end;procedure p();end;
+File semerrtmp.icn; Line 3 # "p": inconsistent redeclaration
+exit status 1
+--- procedure p();end;record p(a);
+File semerrtmp.icn; Line 3 # "p": inconsistent redeclaration
+exit status 1
+--- record r(a);record r(b);
+File semerrtmp.icn; Line 2 # "r": inconsistent redeclaration
+exit status 1
+--- procedure main(a, a);break;end;
+File semerrtmp.icn; Line 1 # "a": redeclared identifier
+exit status 1
+--- procedure main(a, a);end; (jcont -b)
+File semerrtmp.icn; Line 1 # "a": redeclared identifier
+exit status 1
+--- procedure main(a);static a;end; (jcont -b)
+File semerrtmp.icn; Line 2 # "a": inconsistent redeclaration
+exit status 1
+--- record r(a);record r(b); (jcont -b)
+File semerrtmp.icn; Line 2 # "r": inconsistent redeclaration
+exit status 1
+--- global p, g, g;procedure p(g);end;global p, g;record r(p, g);
+exit status 0
+--- procedure write(x);local p;end;procedure p(write);end; (jcont -b)
+exit status 0

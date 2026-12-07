@@ -10,6 +10,24 @@ try() {
     echo "exit status $?"
 }
 
+#  tryprog 'line' 'line' ... [-b]	try a whole program
+tryprog() {
+    : >semerrtmp.icn
+    opt=-c
+    note=
+    for line; do
+	if [ "$line" = -b ]; then
+	    opt=-b
+	    note=" (jcont -b)"
+	else
+	    echo "$line" >>semerrtmp.icn
+	fi
+    done
+    echo "--- $(tr '\n' ';' <semerrtmp.icn)$note"
+    $JCONT $JCOPT $opt semerrtmp.icn 2>&1
+    echo "exit status $?"
+}
+
 (
 try 'next'
 try 'break'
@@ -28,6 +46,23 @@ try 'while e do { e := create break; next }'
 try 'e := create 1; return e'
 try 'repeat while e do break break'
 try 'while e do { e := create break; next }' -b
+# redeclarations
+tryprog 'procedure main(a, a)' 'end'
+tryprog 'procedure main()' 'local a, a' 'end'
+tryprog 'procedure main()' 'static a' 'static a' 'end'
+tryprog 'procedure main(a)' 'local a' 'end'
+tryprog 'procedure main()' 'local a' 'static a' 'end'
+tryprog 'record r(a, b, a)' 'procedure main()' 'end'
+tryprog 'procedure p()' 'end' 'procedure p()' 'end'
+tryprog 'procedure p()' 'end' 'record p(a)'
+tryprog 'record r(a)' 'record r(b)'
+tryprog 'procedure main(a, a)' 'break' 'end'
+tryprog 'procedure main(a, a)' 'end' -b
+tryprog 'procedure main(a)' 'static a' 'end' -b
+tryprog 'record r(a)' 'record r(b)' -b
+# these are valid
+tryprog 'global p, g, g' 'procedure p(g)' 'end' 'global p, g' 'record r(p, g)'
+tryprog 'procedure write(x)' 'local p' 'end' 'procedure p(write)' 'end' -b
 ) >semerr.out
 rm -f semerrtmp.icn semerrtmp.zip semerrtmp.u1 semerrtmp.u2
 cmp semerr.std semerr.out
