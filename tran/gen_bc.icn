@@ -313,10 +313,14 @@ end
 
 # The set of keywords is the run-time system's (see interface.icn), so
 # the name is checked here and not by the semantic phase.
-procedure bc_gen_ir_Key_register(name, coord)
+procedure bc_gen_ir_Key_check(name, coord)
     if /bc_keywords(name) then {
 	semantic_error(image(name) || ": invalid keyword", coord)
     }
+end
+
+procedure bc_gen_ir_Key_register(name, coord)
+    bc_gen_ir_Key_check(name, coord)
     /bc_key_table[name] := j_create_fieldref(bc_current_classptr,
 					       bc_keywords(name)[1],
 					       bc_keywords(name)[2],
@@ -339,7 +343,7 @@ procedure bc_gen_ir_Key(s, p)
     local target
 
     (type(p.name) == "string") | runerr(500, p)
-    bc_gen_ir_Key_register(p.name, p.coord)
+    bc_gen_ir_Key_check(p.name, p.coord)
     \p.lhs | return s
     (type(p.lhs) == "ir_Tmp") | runerr(500, p)
     (/p.failLabel | type(p.failLabel) == "ir_Label") | runerr(500, p)
