@@ -9,6 +9,34 @@ PRE, TT {
 			Monaco, Courier, monospace;
 	}
 
+PRE {
+	background:	#f6f3ee;
+	border:		1px solid #e0d8cc;
+	padding:	0.6em 0.9em;
+	overflow-x:	auto;
+	}
+
+PRE CODE {
+	font-weight:	normal;
+	}
+
+TABLE {
+	border-collapse: collapse;
+	margin:		0.8em 0;
+	}
+
+TH, TD {
+	border:		1px solid #e0d8cc;
+	padding-top:	0.25em;
+	padding-bottom:	0.25em;
+	vertical-align:	top;
+	text-align:	left;
+	}
+
+TH {
+	background:	#f6f3ee;
+	}
+
 VAR, DFN {
 	font-style:	italic;
 	}

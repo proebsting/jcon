@@ -13,7 +13,14 @@
 #  fenced code blocks from standard input and writes a fragment of HTML.
 
 if command -v pandoc >/dev/null 2>&1; then
-    convert() { pandoc -f gfm -t html; }
+    #  Plain code blocks: there is no highlighting for Icon, and the
+    #  style sheet has no colours for the others.  The option was renamed.
+    if pandoc --syntax-highlighting=none </dev/null >/dev/null 2>&1; then
+	PLAIN=--syntax-highlighting=none
+    else
+	PLAIN=--no-highlight
+    fi
+    convert() { pandoc -f gfm -t html $PLAIN; }
 elif command -v cmark-gfm >/dev/null 2>&1; then
     convert() { cmark-gfm --unsafe -e table; }
 elif python3 -c 'import markdown' >/dev/null 2>&1; then
