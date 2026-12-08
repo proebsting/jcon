@@ -105,7 +105,7 @@ The subdirectories within the Jcon tree are as follows:
 | `expt` | other tests and experiments to be run manually |
 | `bmark` | benchmark collection |
 
-Each directory contains a `README` file with further information.
+Each directory contains a `README.md` file with further information.
 
 ## Contact Information
 

@@ -74,11 +74,11 @@ work; in brief:
   `tran/lower.icn`.
 
 - `tools/` checks a change to the translator against the Icon program
-  library; see [tools/README](tools/README).
+  library; see [tools/README.md](tools/README.md).
 
 - `interp/` is an interpreter for Icon, written in Icon, that walks the
   decorated syntax tree.  A program can link it to evaluate Icon text
-  while it runs; see [interp/README](interp/README) and the manual page
+  while it runs; see [interp/README.md](interp/README.md) and the manual page
   [html/eval.md](html/eval.md).
 
 Each JSON form has a JSON Schema in `tran/`, and a version and revision
@@ -309,7 +309,7 @@ source gives.  A document from another program need not have come from
 the Jcon front end; it has to obey the rules above.
 
 `tools/` has scripts that check the translator against the Icon program
-library; see [tools/README](tools/README).
+library; see [tools/README.md](tools/README.md).
 
 To look at the IR of a file as text or as a graph, replace `bc_File` in
 the pipeline:

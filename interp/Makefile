@@ -1,4 +1,4 @@
-#  Makefile for the Icon interpreter written in Icon (see README)
+#  Makefile for the Icon interpreter written in Icon (see README.md)
 #
 #  The translator in ../tran must have been built: its front end is
 #  linked in.  "make" builds iconi and the library ieval.u1/.u2;
