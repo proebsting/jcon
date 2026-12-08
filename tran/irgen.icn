@@ -9,7 +9,8 @@ record ir_loopinfo(nextlabel, continue, in_st, out_st, value,
 record ir_scaninfo(oldsubject, oldpos)
 record ir_stacks(tmp, lab)
 
-global ir_tmptable, ir_loctable, ir_sitecount
+global ir_tmptable, ir_loctable, ir_sitecount, ir_joincount
+global ir_joins, ir_sites, ir_range, ir_loopcuts
 global ir_start
 
 # record a_NoOp( )
@@ -103,7 +104,7 @@ end
 
 # record a_Limitation( expr limit )
 procedure ir_a_Limitation(p, st, inuse, target, bounded, rval)
-    local c, t, one
+    local c, t, one, done
 
     ir_init(p)
     c := ir_tmp(st, inuse)
@@ -114,8 +115,14 @@ procedure ir_a_Limitation(p, st, inuse, target, bounded, rval)
     suspend ir(p.expr, st, inuse, target)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.limit.ir.start) ])
+    # at the limit, the expression is not resumed again
+    done := ir_label(p, "limit")
+    /bounded & suspend ir_chunk(done, [
+        ir_Cut(ir_coord(p.coord), ir_range[p.expr][1], ir_range[p.expr][2]),
+        ir_Goto(ir_coord(p.coord), p.limit.ir.resume)
+        ])
     /bounded & suspend ir_chunk(p.ir.resume, [
-        ir_opfn(ir_coord(p.coord), c, ir_operator(">", 2, "rval"), [ t, c ], p.limit.ir.resume),
+        ir_opfn(ir_coord(p.coord), c, ir_operator(">", 2, "rval"), [ t, c ], done),
 	ir_IntLit(ir_coord(p.coord), one, 1),
         ir_opfn(ir_coord(p.coord), c, ir_operator("+", 2, "rval"), [ c, one ], p.expr.ir.resume),
         ir_Goto(ir_coord(p.coord), p.expr.ir.resume)
@@ -160,7 +167,7 @@ procedure ir_a_Alt(p, st, inuse, target, bounded, rval)
     local t, tmpst, i, tiu, oiu
     
     ir_init(p)
-    /bounded & (t := ir_tmploc(st, inuse))
+    /bounded & (t := ir_join(st, inuse, p.ir.success))
 
     tiu := []
     every i := 1 to *p.eList do {
@@ -172,13 +179,12 @@ procedure ir_a_Alt(p, st, inuse, target, bounded, rval)
     ir_inter_inuse(inuse, tiu)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.eList[1].ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), t) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), t) ])
 
     every i := 1 to *p.eList do {
         if /bounded then {
             suspend ir_chunk(p.eList[i].ir.success, [
-                ir_MoveLabel(ir_coord(p.coord), t, p.eList[i].ir.resume),
-                ir_Goto(ir_coord(p.coord), p.ir.success)
+                ir_Deliver(ir_coord(p.coord), t, p.eList[i].ir.resume)
                 ])
         } else {
             suspend ir_chunk(p.eList[i].ir.success, [
@@ -195,20 +201,21 @@ procedure ir_a_RepAlt(p, st, inuse, target, bounded, rval)
     local t
 
     ir_init(p)
-    /bounded & (t := ir_tmploc(st, inuse))
+    /bounded & (t := ir_flag(st, inuse))
     suspend ir(p.expr, st, inuse, target)
 
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     if /bounded then {
         suspend ir_chunk(p.ir.start, [
-            ir_MoveLabel(ir_coord(p.coord), t, p.ir.failure),
+            ir_ClearFlag(ir_coord(p.coord), t),
             ir_Goto(ir_coord(p.coord), p.expr.ir.start)
             ])
         suspend ir_chunk(p.expr.ir.success, [
-            ir_MoveLabel(ir_coord(p.coord), t, p.ir.start),
+            ir_SetFlag(ir_coord(p.coord), t),
             ir_Goto(ir_coord(p.coord), p.ir.success)
             ])
-        suspend ir_chunk(p.expr.ir.failure, [ ir_IndirectGoto(ir_coord(p.coord), t) ])
+        suspend ir_chunk(p.expr.ir.failure, [
+            ir_GotoIf(ir_coord(p.coord), t, p.ir.start, p.ir.failure) ])
     } else {
         suspend ir_chunk(p.ir.start, [
             ir_Goto(ir_coord(p.coord), p.expr.ir.start)
@@ -228,7 +235,7 @@ procedure ir_a_Case(p, st, inuse, target, bounded, rval)
     /p.dflt := ir_synth(a_Key("fail", p.coord), bounded)
 
     ir_init(p)
-    /bounded & (t := ir_tmploc(st, inuse))
+    /bounded & (t := ir_join(st, inuse, p.ir.success))
     e := ir_tmp(st, inuse)
     v := (\target | ir_tmp(st, inuse))
 
@@ -252,7 +259,7 @@ procedure ir_a_Case(p, st, inuse, target, bounded, rval)
     ir_union_inuse(inuse, tiu)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), t) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), t) ])
 
     suspend ir_chunk(p.expr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
 
@@ -265,14 +272,15 @@ procedure ir_a_Case(p, st, inuse, target, bounded, rval)
             suspend ir_chunk(L[i].expr.ir.success, [
                 ir_opfn(ir_coord(p.coord), &null, ir_operator("===", 2, "rval"), [ e, v ],
                         L[i].expr.ir.resume),
+                # the clause is chosen: its selector is not resumed again
+                ir_Cut(ir_coord(p.coord), ir_range[L[i].expr][1], ir_range[L[i].expr][2]),
                 ir_Goto(ir_coord(p.coord), L[i].body.ir.start)
                 ])
             suspend ir_chunk(L[i].expr.ir.failure,
                              [ ir_Goto(ir_coord(p.coord), L[i+1].expr.ir.start) ])
             if /bounded then {
                 suspend ir_chunk(L[i].body.ir.success, [
-                    ir_MoveLabel(ir_coord(p.coord), t, L[i].body.ir.resume),
-                    ir_Goto(ir_coord(p.coord), p.ir.success)
+                    ir_Deliver(ir_coord(p.coord), t, L[i].body.ir.resume)
                     ])
             } else {
                 suspend ir_chunk(L[i].body.ir.success, [
@@ -286,8 +294,7 @@ procedure ir_a_Case(p, st, inuse, target, bounded, rval)
 
     if /bounded then {
         suspend ir_chunk(p.dflt.ir.success, [
-            ir_MoveLabel(ir_coord(p.coord), t, p.dflt.ir.resume),
-            ir_Goto(ir_coord(p.coord), p.ir.success)
+            ir_Deliver(ir_coord(p.coord), t, p.dflt.ir.resume)
             ])
     } else {
         suspend ir_chunk(p.dflt.ir.success, [
@@ -311,7 +318,7 @@ procedure ir_a_Every(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), p.ir.x.continue) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), p.ir.x.continue) ])
     suspend ir_chunk(p.expr.ir.success, [ ir_Goto(ir_coord(p.coord), p.body.ir.start) ])
     suspend ir_chunk(p.expr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
     suspend ir_chunk(p.body.ir.success, [
@@ -555,7 +562,7 @@ procedure ir_a_If(p, st, inuse, target, bounded, rval)
     /p.elseexpr := ir_synth(a_Key("fail", p.coord), bounded)
 
     ir_init(p)
-    /bounded & (t := ir_tmploc(st, inuse))
+    /bounded & (t := ir_join(st, inuse, p.ir.success))
 
     tiu := ir_new_inuse()
     suspend ir(p.expr, copy(st), tiu, &null)
@@ -568,16 +575,18 @@ procedure ir_a_If(p, st, inuse, target, bounded, rval)
     ir_union_inuse(inuse, [xiu,yiu])
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), t) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), t) ])
     if /bounded then {
         suspend ir_chunk(p.expr.ir.success, [
-            ir_MoveLabel(ir_coord(p.coord), t, p.thenexpr.ir.resume),
             ir_Goto(ir_coord(p.coord), p.thenexpr.ir.start)
             ])
         suspend ir_chunk(p.expr.ir.failure, [
-            ir_MoveLabel(ir_coord(p.coord), t, p.elseexpr.ir.resume),
             ir_Goto(ir_coord(p.coord), p.elseexpr.ir.start)
             ])
+        suspend ir_chunk(p.thenexpr.ir.success, [
+            ir_Deliver(ir_coord(p.coord), t, p.thenexpr.ir.resume) ])
+        suspend ir_chunk(p.elseexpr.ir.success, [
+            ir_Deliver(ir_coord(p.coord), t, p.elseexpr.ir.resume) ])
     } else {
         suspend ir_chunk(p.expr.ir.success, [
             ir_Goto(ir_coord(p.coord), p.thenexpr.ir.start)
@@ -586,9 +595,11 @@ procedure ir_a_If(p, st, inuse, target, bounded, rval)
             ir_Goto(ir_coord(p.coord), p.elseexpr.ir.start)
             ])
     }
-    suspend ir_chunk(p.thenexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.ir.success) ])
+    if \bounded then {
+        suspend ir_chunk(p.thenexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.ir.success) ])
+        suspend ir_chunk(p.elseexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.ir.success) ])
+    }
     suspend ir_chunk(p.thenexpr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
-    suspend ir_chunk(p.elseexpr.ir.success, [ ir_Goto(ir_coord(p.coord), p.ir.success) ])
     suspend ir_chunk(p.elseexpr.ir.failure, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
 end
 
@@ -725,6 +736,11 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
     ir_tmptable := table()
     ir_loctable := table()
     ir_sitecount := 0
+    ir_joincount := 0
+    ir_joins := []
+    ir_sites := []
+    ir_range := table()
+    ir_loopcuts := table()
 
     code := []
     # the procedure's code is not an expression, so it has no semantics;
@@ -806,7 +822,7 @@ procedure ir_a_Repeat(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), p.ir.x.continue) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), p.ir.x.continue) ])
     suspend ir_chunk(p.expr.ir.success, [
         ir_Goto(ir_coord(p.coord), p.ir.start)
         ])
@@ -897,7 +913,7 @@ procedure ir_a_Suspend(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.resume) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), p.ir.x.continue) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), p.ir.x.continue) ])
     if scan := ir_outer_scan(p.semantics.enclosing_scan) then {
         suspend ir_chunk(p.expr.ir.success, [
             ir_ScanSwap( ir_coord(p.coord), scan.ir.x.oldsubject,
@@ -934,7 +950,7 @@ procedure ir_a_Until(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), p.ir.x.continue) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), p.ir.x.continue) ])
     suspend ir_chunk(p.expr.ir.success, [
         ir_Goto(ir_coord(p.coord), p.ir.failure)
         ])
@@ -959,7 +975,7 @@ procedure ir_a_While(p, st, inuse, target, bounded, rval)
 
     suspend ir_chunk(p.ir.x.nextlabel, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
-    /bounded & suspend ir_chunk(p.ir.resume, [ ir_IndirectGoto(ir_coord(p.coord), p.ir.x.continue) ])
+    /bounded & suspend ir_chunk(p.ir.resume, [ ir_ResumeJoin(ir_coord(p.coord), p.ir.x.continue) ])
     suspend ir_chunk(p.expr.ir.success, [
         ir_Goto(ir_coord(p.coord), p.body.ir.start)
         ])
@@ -1030,6 +1046,7 @@ procedure ir_a_Next(p, st, inuse, target, bounded, rval)
                              curloop.semantics.enclosing_scan) then {
         mk := ir_tmp(st, inuse)
         suspend ir_chunk(p.ir.start, [
+            ir_cut(p, curloop, p.semantics.within),
             ir_Key(ir_coord(p.coord), mk, "subject"),
             ir_Assign(ir_coord(p.coord), mk, scan.ir.x.oldsubject),
             ir_Key(ir_coord(p.coord), mk, "pos"),
@@ -1037,7 +1054,9 @@ procedure ir_a_Next(p, st, inuse, target, bounded, rval)
             ir_Goto(ir_coord(p.coord), curloop.ir.x.nextlabel)
             ])
     } else {
-        suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), curloop.ir.x.nextlabel) ])
+        suspend ir_chunk(p.ir.start, [
+            ir_cut(p, curloop, p.semantics.within),
+            ir_Goto(ir_coord(p.coord), curloop.ir.x.nextlabel) ])
     }
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Unreachable(ir_coord(p.coord)) ])
 end
@@ -1062,16 +1081,17 @@ procedure ir_a_Break(p, st, inuse, target, bounded, rval)
         mk := ir_tmp(st, inuse)
         if /clx.bounded then {
             suspend ir_chunk(p.ir.start, [
+                ir_cut(p, curloop, "break"),
                 ir_Key(ir_coord(p.coord), mk, "subject"),
                 ir_Assign(ir_coord(p.coord), mk,
                         scan.ir.x.oldsubject),
                 ir_Key(ir_coord(p.coord), mk, "pos"),
                 ir_Assign(ir_coord(p.coord), mk, scan.ir.x.oldpos),
-                ir_MoveLabel(ir_coord(p.coord), clx.continue, p.ir.resume),
                 ir_Goto(ir_coord(p.coord), p.expr.ir.start)
                 ])
         } else {
             suspend ir_chunk(p.ir.start, [
+                ir_cut(p, curloop, "break"),
                 ir_Key(ir_coord(p.coord), mk, "subject"),
                 ir_Assign(ir_coord(p.coord), mk,
                         scan.ir.x.oldsubject),
@@ -1083,11 +1103,12 @@ procedure ir_a_Break(p, st, inuse, target, bounded, rval)
     } else {
         if /clx.bounded then {
             suspend ir_chunk(p.ir.start, [
-                ir_MoveLabel(ir_coord(p.coord), clx.continue, p.ir.resume),
+                ir_cut(p, curloop, "break"),
                 ir_Goto(ir_coord(p.coord), p.expr.ir.start)
                 ])
         } else {
             suspend ir_chunk(p.ir.start, [
+                ir_cut(p, curloop, "break"),
                 ir_Goto(ir_coord(p.coord), p.expr.ir.start)
                 ])
         }
@@ -1099,7 +1120,12 @@ procedure ir_a_Break(p, st, inuse, target, bounded, rval)
         # expression's code may still mention the label
         suspend ir_chunk(p.ir.resume, [ ir_Unreachable(ir_coord(p.coord)) ])
     }
-    suspend ir_chunk(p.expr.ir.success, [ ir_Goto(ir_coord(p.coord), curloop.ir.success) ])
+    if /clx.bounded then {
+        suspend ir_chunk(p.expr.ir.success, [
+            ir_Deliver(ir_coord(p.coord), clx.continue, p.expr.ir.resume) ])
+    } else {
+        suspend ir_chunk(p.expr.ir.success, [ ir_Goto(ir_coord(p.coord), curloop.ir.success) ])
+    }
     suspend ir_chunk(p.expr.ir.failure, [ ir_Goto(ir_coord(p.coord), curloop.ir.failure) ])
 end
 
@@ -1302,6 +1328,54 @@ end
 #  and whether it is bounded (bounded is nonnull) or may be resumed.  A node
 #  that is not an expression has neither; it is treated as a bounded value.
 procedure ir(p, st, inuse, target)
+    local rval, bounded, j0, s0, r, c, old, own
+
+    # a declaration is not an expression
+    if type(p) == ("a_ProcDecl" | "a_Global" | "a_Record" | "a_Link" |
+                   "a_Invocable") then {
+        suspend ir_gen(p, st, inuse, target)
+        fail
+    }
+    j0 := *ir_joins
+    s0 := *ir_sites
+    suspend ir_gen(p, st, inuse, target)
+    r := [ir_joins[j0 + 1:0], ir_sites[s0 + 1:0]]
+    ir_range[p] := r
+
+    # the pending cuts of a loop's breaks and nexts can now be filled in
+    if type(p) == ("a_Every" | "a_While" | "a_Until" | "a_Repeat" | "a_Suspend") then {
+        own := p.ir.x.continue
+        every c := !\ir_loopcuts[p] do {
+            case c[2] of {
+            "break":   old := r
+            "body":    old := ir_range[if type(p) == "a_Repeat" then p.expr else p.body]
+            "control": old := ir_range[p.expr]
+            }
+            every put(c[1].joinList, own ~=== !(\old)[1])
+            every put(c[1].siteList, !(\old)[2])
+        }
+    }
+
+    # the success of a bounded expression is a bounded exit
+    if (\p.semantics).boundedness == "bounded" & \p.ir & *r[1] + *r[2] > 0 then {
+        old := p.ir.success
+        p.ir.success := ir_label(p, "bounded")
+        suspend ir_chunk(old, [
+            ir_Cut(ir_coord(p.coord), r[1], r[2]),
+            ir_Goto(ir_coord(p.coord), p.ir.success)
+            ])
+    }
+end
+
+procedure ir_cut(p, loop, kind)
+    local c
+    c := ir_Cut(ir_coord(p.coord), [], [])
+    /ir_loopcuts[loop] := []
+    put(ir_loopcuts[loop], [c, kind])
+    return c
+end
+
+procedure ir_gen(p, st, inuse, target)
     local rval, bounded
 
     rval := "rval"
@@ -1396,7 +1470,7 @@ end
 procedure ir_init_loop(p, st, inuse, target, bounded, rval)
     ir_init(p)
     p.ir.x := ir_loopinfo()
-    /bounded & (p.ir.x.continue := ir_tmploc(st, inuse))
+    /bounded & (p.ir.x.continue := ir_join(st, inuse, p.ir.success))
     p.ir.x.nextlabel := ir_label(p, "next")
     p.ir.x.in_st := copy(st)
     p.ir.x.out_st := st
@@ -1439,7 +1513,21 @@ end
 #  Return a new invocation site (see ir.icn) that has the temporary tmp
 #  for the code generator's use.
 procedure ir_site(tmp)
-    return ir_Site("site" || (ir_sitecount +:= 1), tmp)
+    local s
+    s := ir_Site("site" || (ir_sitecount +:= 1), tmp)
+    put(ir_sites, s)
+    return s
+end
+
+procedure ir_join(st, inuse, success)
+    local j
+    j := ir_Join("join" || (ir_joincount +:= 1), success, ir_tmploc(st, inuse))
+    put(ir_joins, j)
+    return j
+end
+
+procedure ir_flag(st, inuse)
+    return ir_Flag("flag" || (ir_joincount +:= 1), ir_tmploc(st, inuse))
 end
 
 procedure ir_tmp(st, inuse)

@@ -1,17 +1,19 @@
 1
-25
-   4 ir_Call [label=failure]
+32
+   6 ir_Call [label=failure]
    1 ir_CoRet [label=resumeLabel]
    1 ir_Create [label=coexpression]
+   6 ir_Deliver [label=deliver]
    1 ir_EnterInit [label=start]
    1 ir_Field [label=failure]
   18 ir_Goto
-   3 ir_IndirectGoto [style=dashed]
-   2 ir_Key [label=failure]
-   2 ir_OpFunction [label=failure]
-   5 ir_ResumeSite [label=failure]
-   3 ir_ResumeSite to ir_Call [label=resumes,style=dotted]
+   1 ir_GotoIf [label=clear]
+   1 ir_GotoIf [label=set]
+   3 ir_Key [label=failure]
+   5 ir_OpFunction [label=failure]
+   6 ir_ResumeJoin [label=resume,style=dashed]
+   6 ir_ResumeSite [label=failure]
+   4 ir_ResumeSite to ir_Call [label=resumes,style=dotted]
    1 ir_ResumeSite to ir_Key [label=resumes,style=dotted]
    1 ir_ResumeSite to ir_OpFunction [label=resumes,style=dotted]
    1 ir_Succeed [label=resumeLabel]
-   6 ir_TmpLabel [style=dashed]

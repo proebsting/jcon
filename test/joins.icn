@@ -1,0 +1,82 @@
+#  joins.icn -- test of constructs whose result can come from several
+#  parts and that are resumed: alternation, if, case, loops left by
+#  break, repeated alternation and limitation, alone and nested, and the
+#  places where what they left suspended is abandoned.
+
+procedure main()
+   local x, y, i, L, c
+
+   #  each part of an alternation, an if and a case is resumed in turn
+   every writes(" ", (1 to 2) | "a" | (5 to 6)) | write()
+   every i := 1 to 2 do
+      every writes(" ", if i = 1 then 1 to 3 else "x" | "y") | write()
+   every i := 1 to 3 do
+      every writes(" ", case i of { 1: 10 to 12; 2: "p" | "q"; default: i | -i }) |
+         write()
+
+   #  nested: the inner construct is resumed through the outer one
+   every writes(" ", if 1 = 1 then (1 | 2) | (if 2 = 2 then 3 | 4 else 9) else 0) | write()
+   every writes(" ", (1 | 2) + ((10 | 20) | (if 1 = 2 then 0 else 100 | 200))) | write()
+   every writes(" ", case 1 of { 0 | 1: case 2 of { 2: "a" | "b" }; 1: "no" }) | write()
+
+   #  a loop's result is the operand of the break that left it
+   every writes(" ", while 1 do break 1 to 3) | write()
+   every writes(" ", repeat { i := 7; break i | i + 1 }) | write()
+   every writes(" ", every i := 1 to 5 do if i = 3 then break (i | "three")) | write()
+   every writes(" ", repeat if 1 = 1 then break ("a" | "b") else break "c") | write()
+   every writes(" ", repeat repeat break break 1 | 2) | write()
+   every writes(" ", (until 1 = 2 do break (1 | 2)) + (10 | 20)) | write()
+
+   #  repeated alternation goes round again while it produces something
+   L := [1, 2, 3]
+   every writes(" ", |pop(L)) | write()
+   every writes(" ", (|(1 | 2)) \ 5) | write()
+   every writes(" ", |&fail | "none") | write()
+   c := create 1 to 4
+   every writes(" ", |@c) | write()
+
+   #  limitation abandons what it limits
+   every writes(" ", (1 to 10) \ 3) | write()
+   every writes(" ", ((1 | 2 | 3) \ 2) + ((10 | 20 | 30) \ 2)) | write()
+   every writes(" ", ((1 to 3) | (7 to 9)) \ (2 | 4)) | write()
+
+   #  a case selector is not resumed once its clause is chosen
+   every writes(" ", case 2 of { 1 | 2 | 3: "x" | "y"; default: "z" }) | write()
+   every writes(" ", case 5 of { (1 to 9) > 4: "five" | "V" }) | write()
+
+   #  bounded expressions inside resumed ones, and the other way round
+   every x := 1 | 2 do {
+      y := (if x = 1 then 10 | 20 else 30 | 40) + 1
+      writes(" ", y)
+      if y > 20 then next
+      every writes(" ", (x | -x) * (if x = 1 then 1 | 2 else 3))
+      }
+   write()
+   every x := (1 | 2) & y := ("a" | "b") do {
+      while x < 3 do { x +:= 1; if x = 2 then next; break }
+      writes(" ", x, y)
+      }
+   write()
+
+   #  break and next out of the middle of a resumed expression
+   every i := 1 to 3 do
+      writes(" ", (1 | 2 | 3) + (if i = 2 then break else 10 | 20) \ 1)
+   write()
+   i := 0
+   while (i +:= 1) < 5 do
+      writes(" ", (i | -i) + (if i % 2 = 0 then next else 100))
+   write()
+   every writes(" ", gen(1 | 2)) | write()
+   every writes(" ", gen2()) | write()
+end
+
+procedure gen(n)
+   suspend if n = 1 then "one" | "uno" else |(n to n + 1) \ 3
+end
+
+procedure gen2()
+   local i
+   every i := 1 to 3 do
+      suspend case i of { 1: i | -i; 2: (if i = 2 then "two" | "deux"); default: fail }
+   return "done"
+end

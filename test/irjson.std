@@ -10,7 +10,7 @@ unsupported version 2
 an unknown member:
 a "Goto" has no member "extra"
 an unknown member, to the schema:
-document.declarations[0].codeList[4].insnList[1] has unexpected member "extra"
+document.declarations[0].codeList[1].insnList[4] has unexpected member "extra"
 a later revision: the unknown member is ignored
 an unknown instruction:
 unknown type "Gotoo"

@@ -10,5 +10,6 @@ procedure main()
    every write(find("a", "banana") | (1 to 3))
    c := create 1 | 2
    write(@c, &features, r(1).x)
+   every write((|@c) \ 2)
    suspend 1 | 2
 end

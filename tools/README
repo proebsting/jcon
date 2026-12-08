@@ -79,7 +79,28 @@ the same label as its invocation, and a resumption is reached only when
 its site is live.  The last check found the error in "next" inside the
 control expression of "every" that test/nextctl.icn now covers.  On the
 whole library it takes a few minutes.  A few very large procedures have
-too many paths for it and are reported as not analysed.
+too many paths for it and are reported as not analysed.  It reads
+joincheck.py, which must be in the same directory.
+
+
+THE RULES FOR JOINS, FLAGS AND CUTS
+
+    python3 -I tools/joincheck.py FILE.json...
+
+    find $WORK/rt -name 'ir*.json' | xargs python3 -I tools/joincheck.py
+
+Checks the rules that tran/ir.icn states for ir_Join, ir_Flag and ir_Cut:
+a join's successLabel is reached only by its Delivers, a ResumeJoin only
+after a Deliver that no Cut has undone, a GotoIf only after its flag was
+cleared or set.  It also checks what follows from them, that the code
+of a join is entered only at its successLabel, and that no MoveLabel or
+IndirectGoto is in the file.  Its header gives the details.
+
+A change to the code that irgen.icn generates for control structures
+changes the class files, so translate.sh and compare.sh cannot vouch for
+it.  What can: the test suite in its three modes, these two checkers
+over the library, and compare.sh used only to see that the same files
+translate.
 
 
 JSON SCHEMAS

@@ -25,6 +25,7 @@ procedure optim_dead_assignment(t, start)
 	    "ir_CsetLit" |
 	    "ir_Var" |
 	    "ir_Move" : if /i.lhs then next
+	    "ir_Cut" : if *i.joinList + *i.siteList = 0 then next
 	    }
             put(c, i)
         }
@@ -101,6 +102,15 @@ procedure optim_def_use(p, uses, defs)
     "ir_IndirectGoto" :  { 
 	    uses[p.targetTmpLabel] +:= 1
 	    }
+    "ir_Deliver" :  {
+	    uses[p.resumeLabel] +:= 1
+	    uses[p.join.successLabel] +:= 1
+	    }
+    "ir_GotoIf" :  {
+	    uses[p.thenLabel] +:= 1
+	    uses[p.elseLabel] +:= 1
+	    }
+    "ir_ClearFlag" | "ir_SetFlag" | "ir_ResumeJoin" | "ir_Cut" :  { }
     "ir_Var" :   { defs[\p.lhs] +:= 1
 	    }
     "ir_Key" :   { defs[\p.lhs] +:= 1
@@ -180,6 +190,8 @@ procedure optim_rewrite(p, rename)
     "ir_ScanSwap" :  { }
     "ir_Goto" :  { }
     "ir_IndirectGoto" :  { }
+    "ir_Deliver" | "ir_GotoIf" | "ir_ClearFlag" | "ir_SetFlag" | "ir_Cut" |
+    "ir_ResumeJoin" :  { }
     "ir_Var" :   { p.lhs := optim_rename(\p.lhs, rename) }
     "ir_Key" :   { p.lhs := optim_rename(\p.lhs, rename) 
             p.failLabel := optim_rename(\p.failLabel, rename);
@@ -322,6 +334,10 @@ procedure optim_goto_transitive(t, new, lab)
 	    "ir_TmpLabel" |
 	    "ir_Move" |
 	    "ir_IndirectGoto" |
+	    "ir_ResumeJoin" |
+	    "ir_ClearFlag" |
+	    "ir_SetFlag" |
+	    "ir_Cut" |
 	    "ir_Assign" |
 	    "ir_Deref" : {
 		# nothing
@@ -335,6 +351,21 @@ procedure optim_goto_transitive(t, new, lab)
 	    "ir_Goto" : {  # ir_Goto : ( targetLabel )
 		p.targetLabel := optim_goto_chain(p.targetLabel, t)
 		optim_goto_transitive(t, new, p.targetLabel)
+		}
+	    "ir_Deliver" : {
+		p.resumeLabel := optim_goto_chain_defer(p.resumeLabel, t)
+		optim_goto_transitive(t, new, p.resumeLabel)
+		# A join's successLabel is left alone, even if its chunk
+		# only jumps on: the label it would be replaced by may be
+		# one that other code jumps to, and a join is entered
+		# only by its ir_Delivers.
+		optim_goto_transitive(t, new, p.join.successLabel)
+		}
+	    "ir_GotoIf" : {
+		p.thenLabel := optim_goto_chain_defer(p.thenLabel, t)
+		optim_goto_transitive(t, new, p.thenLabel)
+		p.elseLabel := optim_goto_chain_defer(p.elseLabel, t)
+		optim_goto_transitive(t, new, p.elseLabel)
 		}
 	    "ir_Succeed" : {  # ir_Succeed : ( expr resumeLabel )
 		p.resumeLabel := optim_goto_chain(\p.resumeLabel, t)
@@ -386,8 +417,20 @@ procedure optim_refcountX(refcount, p)
     "ir_CsetLit" |
     "ir_ScanSwap" |
     "ir_Tmp" |
+    "ir_ResumeJoin" |
+    "ir_ClearFlag" |
+    "ir_SetFlag" |
+    "ir_Cut" |
     "ir_TmpLabel" : {
 	# nothing
+    }
+    "ir_Deliver" : {
+	refcount[p.resumeLabel] +:= 1
+	refcount[p.join.successLabel] +:= 1
+    }
+    "ir_GotoIf" : {
+	refcount[p.thenLabel] +:= 1
+	refcount[p.elseLabel] +:= 1
     }
     "ir_Assign" : {
 	refcount[p.target] +:= 1

@@ -1,7 +1,8 @@
 #!/bin/sh
 #
 #  special test that the "dot" dump of the IR has an arc for every kind of
-#  transfer, and one from each resumption to the invocation it resumes.
+#  transfer, one from each resumption to the invocation it resumes, and
+#  one from each ir_ResumeJoin to each place its join may continue at.
 #  The output counts the graphs and the chunks, and then the arcs by the
 #  kind of instruction they leave and their attributes.
 
@@ -14,7 +15,7 @@ export BLKSIZE=6000000 STRSIZE=1000000 COEXPSIZE=1000000
 grep -c '^digraph ' dotdump.dot
 grep -c 'shape=record' dotdump.dot
 awk '
-/ \[shape=record,label=/ {
+NR == FNR && / \[shape=record,label=/ {
     id = substr($0, 1, index($0, " [shape=record,label=") - 1)
     rest = $0
     while (match(rest, /<f[0-9]+> ir_[A-Za-z]+/)) {
@@ -25,7 +26,8 @@ awk '
     }
     next
 }
-/ ->/ {
+NR == FNR { next }	# first reading: the nodes; second: the arcs
+NR > FNR && / ->/ {
     src = substr($0, 1, index($0, " ->") - 1)
     k = (src in kind) ? kind[src] : (src ~ /^"ir_TmpLabel/ ? "ir_TmpLabel" : "UNKNOWN")
     attr = $0
@@ -36,7 +38,7 @@ awk '
 	attr = " to " ((tgt in kind) ? kind[tgt] : "UNKNOWN") substr(attr, index(attr, " "))
     }
     print k attr
-}' dotdump.dot | sort | uniq -c
+}' dotdump.dot dotdump.dot | sort | uniq -c
 ) >dotdump.out
 rm -f dotdump.dot
 cmp dotdump.std dotdump.out

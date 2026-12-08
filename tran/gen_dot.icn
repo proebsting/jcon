@@ -27,7 +27,7 @@ procedure dot_text(i)
 end
 
 procedure dot_output(t)
-    local label, code, lab, s, i, insn, invoked
+    local label, code, lab, s, i, insn, invoked, resumes
 
     # where each site is invoked: site id -> node and port
     invoked := table()
@@ -38,6 +38,15 @@ procedure dot_output(t)
                 invoked[(\insn.site).id] :=
                     image(dot_dump(label)) || ":f" || i
             }
+        }
+    }
+
+    # where each join may be resumed: join id -> list of labels
+    resumes := table()
+    every insn := !!t do {
+        if type(insn) == "ir_Deliver" then {
+            /resumes[insn.join.id] := []
+            put(resumes[insn.join.id], insn.resumeLabel)
         }
     }
 
@@ -72,6 +81,23 @@ procedure dot_output(t)
                 }
             "ir_Goto" : {
                 write(lab, ":f", i, " ->", image(dot_dump(insn.targetLabel)))
+                }
+            "ir_Deliver" : {
+                write(lab, ":f", i, " ->",
+                      image(dot_dump(insn.join.successLabel)),
+                      " [label=deliver]")
+                }
+            "ir_ResumeJoin" : {
+                # to each place its join may continue at
+                every write(lab, ":f", i, " ->",
+                            image(dot_dump(!\resumes[insn.join.id])),
+                            " [label=resume,style=dashed]")
+                }
+            "ir_GotoIf" : {
+                write(lab, ":f", i, " ->", image(dot_dump(insn.thenLabel)),
+                      " [label=set]")
+                write(lab, ":f", i, " ->", image(dot_dump(insn.elseLabel)),
+                      " [label=clear]")
                 }
             "ir_Field" |
             "ir_OpFunction" |

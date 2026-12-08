@@ -11,22 +11,58 @@
 #						  lhs := Move tmp
 #	lhs := ResumeSite site		becomes   lhs := ResumeValue tmp
 #
-#  ir_OpFunction and ir_Key are treated as ir_Call is.  If the optimizer
-#  was applied to the procedure, its copy propagation is applied again, to
-#  remove the moves that the rewriting adds and that are not needed.
+#  ir_OpFunction and ir_Key are treated as ir_Call is.
+#
+#  The IR also names the joins and flags (see ir.icn) and does not say
+#  how the place to continue at is remembered.  Jcon keeps a label in the
+#  label temporary that each join and flag reserves:
+#
+#	Deliver join, resumeLabel	becomes   tmp := MoveLabel resumeLabel
+#						  Goto join.successLabel
+#	ResumeJoin join			becomes   IndirectGoto tmp
+#	ClearFlag flag			becomes   tmp := MoveLabel elseLabel
+#	SetFlag flag			becomes   tmp := MoveLabel thenLabel
+#	GotoIf flag, thenLabel, elseLabel   becomes   IndirectGoto tmp
+#
+#  where the labels for a flag are those of the ir_GotoIf that tests it;
+#  this relies on there being one such instruction for each flag, as the
+#  IR generator arranges.  ir_Cut is dropped: abandoning a join or a
+#  suspended invocation needs no action in Jcon.
+#
+#  If the optimizer was applied to the procedure, two of its passes are
+#  applied again: goto elimination, to join the chunks that an ir_Deliver
+#  or an ir_Cut kept apart, and copy propagation, to remove the moves that
+#  the rewriting adds and that are not needed.
+
+global ir_lower_tests	# table: flag -> the ir_GotoIf that tests it
 
 procedure ir_lower(p)
-    local c, T
+    local c, T, i
 
+    ir_lower_tests := table()
+    every i := !(!p.codeList).insnList do {
+        if type(i) == "ir_GotoIf" then {
+            ir_lower_tests[i.flag] := i
+        }
+    }
     T := table()
     every c := !p.codeList do {
         T[c.label] := ir_lower_chunk(c.insnList, p.optimized)
     }
     if \p.optimized then {
+        T := optim_goto_elimination(T, p.codeStart)
         T := optim_copy_propagation(T, p.codeStart)
     }
-    every c := !p.codeList do {
-        c.insnList := T[c.label]
+    if \p.optimized then {
+        # goto elimination has merged and removed chunks
+        p.codeList := []
+        every c := key(T) do {
+            put(p.codeList, ir_chunk(c, T[c]))
+        }
+    } else {
+        every c := !p.codeList do {
+            c.insnList := T[c.label]
+        }
     }
     return p
 end
@@ -50,6 +86,29 @@ procedure ir_lower_chunk(L, optimized)
             } else {
                 put(new, i)
             }
+        }
+        "ir_Deliver": {
+            put(new, ir_MoveLabel(i.coord, i.join.tmp, i.resumeLabel))
+            put(new, ir_Goto(i.coord, i.join.successLabel))
+        }
+        # a flag is a label temporary that holds where its test goes;
+        # with no test, setting it does nothing
+        "ir_ClearFlag": {
+            put(new, ir_MoveLabel(i.coord, i.flag.tmp,
+                                  (\ir_lower_tests[i.flag]).elseLabel))
+        }
+        "ir_SetFlag": {
+            put(new, ir_MoveLabel(i.coord, i.flag.tmp,
+                                  (\ir_lower_tests[i.flag]).thenLabel))
+        }
+        "ir_GotoIf": {
+            put(new, ir_IndirectGoto(i.coord, i.flag.tmp))
+        }
+        "ir_Cut": {
+            # nothing to do
+        }
+        "ir_ResumeJoin": {
+            put(new, ir_IndirectGoto(i.coord, i.join.tmp))
         }
         "ir_ResumeSite": {
             put(new, ir_ResumeValue(i.coord, i.lhs, i.site.tmp, i.failLabel))

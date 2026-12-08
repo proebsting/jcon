@@ -35,7 +35,7 @@ The rest of the Jcon distribution can be deleted if no longer wanted,
 although you may wish to save the html (documentation) directory.
 
 
-THE INTERMEDIATE REPRESENTATION: NAMED INVOCATION SITES
+THE INTERMEDIATE REPRESENTATION: SITES AND JOINS
 
 The translator (tran/) turns each procedure into an intermediate
 representation, the IR, of labeled chunks of instructions (tran/ir.icn).
@@ -86,11 +86,80 @@ Labels are not marked as an expression's "start" or "resume".  Going
 back into an expression for another result is an ordinary transfer to a
 label; only the generators of the run-time system have sites.
 
+Joins, flags and cuts
+
+An alternation, an if, a case, and a loop that is left by break all have
+several places that can produce the construct's result, and resuming the
+construct must go back to the one that did.  The IR used to say this
+with a label held in a temporary and a jump through it.  It now says it
+as a call and a return:
+
+    ir_Join(id, successLabel, tmp)
+	The name of a place where several paths deliver a result.
+    ir_Deliver(coord, join, resumeLabel)
+	Go to the join's successLabel; when the join is resumed, go on at
+	resumeLabel.
+    ir_ResumeJoin(coord, join)
+	Go to the resumeLabel of the Deliver that last reached the join.
+
+Repeated alternation, |e, only has to remember whether e produced a
+result the last time it was started, and uses a flag:
+
+    ir_Flag(id, tmp)
+    ir_ClearFlag(coord, flag)
+    ir_SetFlag(coord, flag)
+    ir_GotoIf(coord, flag, thenLabel, elseLabel)
+
+Where control leaves an expression that will not be resumed, the IR says
+which joins and sites are thereby finished:
+
+    ir_Cut(coord, joinList, siteList)
+	None of these will be resumed from here on, unless it is first
+	delivered to or invoked again.
+
+A Cut is generated where a bounded expression succeeds, at break and
+next, where a case clause is selected, and where a limitation reaches
+its limit.  Nothing is generated where an expression fails, since what
+is inside it has then failed too.  A Cut does nothing in Jcon; a code
+generator that keeps state for a join or a suspended invocation can
+release it there.
+
+The rules:
+
+    A join's successLabel is the target of that join's Delivers and of
+    nothing else.
+
+    An ir_ResumeJoin is reached only after a Deliver to its join, with no
+    Cut that names the join in between.  An ir_GotoIf is reached only
+    after its flag has been cleared or set.
+
+    ir_Deliver, ir_ResumeJoin and ir_GotoIf end their chunks.
+
+    A join or a flag is not a value.  Its id is unique within the
+    procedure, and its tmp is free for the code generator's use, as a
+    site's is.
+
+It follows that the code from a join's successLabel to its ResumeJoin or
+to a Cut that names it is entered only at the successLabel (a Deliver to
+another join inside it being a call that comes back at the Deliver's
+resumeLabel).  A code generator can therefore treat that code as a
+nested function, or keep a stack of resumeLabels, or hold one label per
+join as Jcon does.  As the code is generated now, each join has one
+ir_ResumeJoin and each flag one ir_GotoIf, but that is not a rule.
+tools/joincheck.py checks the rules and the single entry.
+
 The Jcon code generator still compiles the old form.  At the start of
 bc_File, ir_lower (tran/lower.icn) rewrites each procedure: an invocation
 with a site puts its closure in the site's tmp and then moves it to lhs,
-and ir_ResumeSite becomes ir_ResumeValue on that tmp.  The class files
-are, byte for byte, what they were before the change.
+and ir_ResumeSite becomes ir_ResumeValue on that tmp; a Deliver stores
+its resumeLabel in the join's tmp and jumps, a ResumeJoin jumps through
+that tmp, a flag is a label temporary that holds one of the GotoIf's two
+labels, and a Cut is dropped.  ir_MoveLabel, ir_IndirectGoto and
+ir_TmpLabel exist only below that step: they are not in the IR that is
+written as JSON.  The class files were, byte for byte, what they were
+before sites were introduced.  With joins they are not: an if and a
+break now deliver where the chosen branch or the operand succeeds rather
+than where it starts, and the code is laid out in a different order.
 
 The IR can be written as JSON and read back:
 
@@ -117,4 +186,7 @@ the pipeline:
 
 Set BLKSIZE, STRSIZE and COEXPSIZE in the environment as bin/jcont does
 when running bin/jtran directly.  In the graph a dotted arc marked
-"resumes" joins each ir_ResumeSite to its invocation.
+"resumes" joins each ir_ResumeSite to its invocation, an arc marked
+"deliver" goes from each ir_Deliver to its join's successLabel, and
+dashed arcs marked "resume" go from an ir_ResumeJoin to the places it
+may go on at.

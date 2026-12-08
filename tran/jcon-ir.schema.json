@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Jcon intermediate representation",
- "description": "The intermediate representation of one Icon source file, as written by \"jcont -i\" or the ir_json phase of the Jcon translator and read by json_ir. Each procedure is a set of labeled chunks of instructions. tran/ir.icn defines the records, tran/ir_json.icn the JSON form and the rule for version and revision, and the README the invocation sites. This file is maintained by hand.",
+ "description": "The intermediate representation of one Icon source file, as written by \"jcont -i\" or the ir_json phase of the Jcon translator and read by json_ir. Each procedure is a set of labeled chunks of instructions. tran/ir.icn defines the records, tran/ir_json.icn the JSON form and the rule for version and revision, and the README the invocation sites and the joins. This file is maintained by hand.",
  "type": "object",
  "properties": {
   "format": {
@@ -89,7 +89,7 @@
    "additionalProperties": false
   },
   "TmpLabel": {
-   "description": "A temporary that holds a label, for IndirectGoto.",
+   "description": "A temporary that can hold a label. It appears only as the tmp of a Join or a Flag, where it is reserved for the code generator.",
    "type": "object",
    "properties": {
     "type": {
@@ -142,6 +142,57 @@
     "tmp": {
      "$ref": "#/$defs/Tmp",
      "description": "a temporary reserved for the code generator while the site may be resumed; a code generator may ignore it"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "tmp"
+   ],
+   "additionalProperties": false
+  },
+  "Join": {
+   "description": "The name of the code that follows a construct whose result can come from several of its parts (an alternation, an if, a case, a loop that a break exits). The code is entered only at successLabel, by a Deliver, and it gives up with ResumeJoin: a call and a return. A join appears only in Deliver, ResumeJoin and Cut, and it is not a value.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Join"
+    },
+    "id": {
+     "type": "string",
+     "description": "unique within the Function"
+    },
+    "successLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "where the code that follows the construct begins; the target of this join's Delivers and of nothing else"
+    },
+    "tmp": {
+     "$ref": "#/$defs/TmpLabel",
+     "description": "a label temporary reserved for the code generator; a code generator may ignore it"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "successLabel",
+    "tmp"
+   ],
+   "additionalProperties": false
+  },
+  "Flag": {
+   "description": "A flag, which is clear or set. Repeated alternation uses one to know whether its operand has produced a result since it was last started.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Flag"
+    },
+    "id": {
+     "type": "string",
+     "description": "unique within the Function"
+    },
+    "tmp": {
+     "$ref": "#/$defs/TmpLabel",
+     "description": "a label temporary reserved for the code generator; a code generator may ignore it"
     }
    },
    "required": [
@@ -780,41 +831,6 @@
    ],
    "additionalProperties": false
   },
-  "MoveLabel": {
-   "description": "Put a label in a label temporary.",
-   "type": "object",
-   "properties": {
-    "type": {
-     "const": "MoveLabel"
-    },
-    "coord": {
-     "anyOf": [
-      {
-       "$ref": "#/$defs/Coordinate"
-      },
-      {
-       "type": "null"
-      }
-     ],
-     "description": "where in the source the instruction or declaration comes from"
-    },
-    "lhs": {
-     "$ref": "#/$defs/TmpLabel",
-     "description": "the label temporary"
-    },
-    "label": {
-     "$ref": "#/$defs/Label",
-     "description": "the label"
-    }
-   },
-   "required": [
-    "type",
-    "coord",
-    "lhs",
-    "label"
-   ],
-   "additionalProperties": false
-  },
   "Deref": {
    "description": "Put the value of the variable or value in value into lhs.",
    "type": "object",
@@ -1258,12 +1274,12 @@
    ],
    "additionalProperties": false
   },
-  "IndirectGoto": {
-   "description": "Go to the label that a label temporary holds.",
+  "Deliver": {
+   "description": "Go to the join's successLabel; if the join is resumed afterwards, control continues at resumeLabel. This is a call of the join's code, with resumeLabel as the return address. It ends its chunk.",
    "type": "object",
    "properties": {
     "type": {
-     "const": "IndirectGoto"
+     "const": "Deliver"
     },
     "coord": {
      "anyOf": [
@@ -1276,15 +1292,191 @@
      ],
      "description": "where in the source the instruction or declaration comes from"
     },
-    "targetTmpLabel": {
-     "$ref": "#/$defs/TmpLabel",
-     "description": "holds the destination"
+    "join": {
+     "$ref": "#/$defs/Join",
+     "description": "the join that is entered"
+    },
+    "resumeLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "where to continue if the join is resumed"
     }
    },
    "required": [
     "type",
     "coord",
-    "targetTmpLabel"
+    "join",
+    "resumeLabel"
+   ],
+   "additionalProperties": false
+  },
+  "ResumeJoin": {
+   "description": "Go to the resumeLabel of the Deliver that was last executed for the join: the return from the join's code. It is reached only after a Deliver for the join, with no Cut that names the join in between. It ends its chunk.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ResumeJoin"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "join": {
+     "$ref": "#/$defs/Join",
+     "description": "the join that is resumed"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "join"
+   ],
+   "additionalProperties": false
+  },
+  "Cut": {
+   "description": "None of the joins and invocation sites listed will be resumed after this point: control is leaving the code that could resume them. Some of those listed may not be waiting to be resumed. It is generated where a bounded expression succeeds, at a break and at a next, where a case clause is selected, and where a limitation reaches its limit. A code generator for which abandoning a generator needs no action ignores it.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Cut"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "joinList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Join"
+     },
+     "description": "the joins that will not be resumed"
+    },
+    "siteList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Site"
+     },
+     "description": "the invocation sites that will not be resumed"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "joinList",
+    "siteList"
+   ],
+   "additionalProperties": false
+  },
+  "ClearFlag": {
+   "description": "Clear a flag.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ClearFlag"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "flag": {
+     "$ref": "#/$defs/Flag",
+     "description": "the flag"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "flag"
+   ],
+   "additionalProperties": false
+  },
+  "SetFlag": {
+   "description": "Set a flag.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "SetFlag"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "flag": {
+     "$ref": "#/$defs/Flag",
+     "description": "the flag"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "flag"
+   ],
+   "additionalProperties": false
+  },
+  "GotoIf": {
+   "description": "Go to thenLabel if the flag is set and to elseLabel if it is clear. It is reached only after the flag has been cleared or set. It ends its chunk.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "GotoIf"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "flag": {
+     "$ref": "#/$defs/Flag",
+     "description": "the flag that is tested"
+    },
+    "thenLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "the destination if the flag is set"
+    },
+    "elseLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "the destination if it is clear"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "flag",
+    "thenLabel",
+    "elseLabel"
    ],
    "additionalProperties": false
   },
@@ -1530,7 +1722,6 @@
       "StrLit",
       "CsetLit",
       "Move",
-      "MoveLabel",
       "Deref",
       "Assign",
       "MakeList",
@@ -1540,7 +1731,12 @@
       "ResumeSite",
       "EnterInit",
       "Goto",
-      "IndirectGoto",
+      "Deliver",
+      "ResumeJoin",
+      "Cut",
+      "ClearFlag",
+      "SetFlag",
+      "GotoIf",
       "Succeed",
       "Fail",
       "Create",
@@ -1637,18 +1833,6 @@
      },
      "then": {
       "$ref": "#/$defs/Move"
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "MoveLabel"
-       }
-      }
-     },
-     "then": {
-      "$ref": "#/$defs/MoveLabel"
      }
     },
     {
@@ -1763,12 +1947,72 @@
      "if": {
       "properties": {
        "type": {
-        "const": "IndirectGoto"
+        "const": "Deliver"
        }
       }
      },
      "then": {
-      "$ref": "#/$defs/IndirectGoto"
+      "$ref": "#/$defs/Deliver"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ResumeJoin"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ResumeJoin"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Cut"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Cut"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ClearFlag"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ClearFlag"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "SetFlag"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/SetFlag"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "GotoIf"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/GotoIf"
      }
     },
     {

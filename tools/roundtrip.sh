@@ -26,7 +26,7 @@
 #		reading
 #
 #  plain.json and sem.json are left for validate.py, ir.json and irP.json
-#  for sitecheck.py and validate.py.
+#  for sitecheck.py, joincheck.py and validate.py.
 
 . "$(dirname "$0")/env.sh"
 f=$1

@@ -9,17 +9,25 @@
 #   2. A ResumeSite has the same failLabel as its invocation, where the
 #      invocation has one.
 #   3. A ResumeSite is reached only after its site's invocation has
-#      produced a result, and not after either has failed.
+#      produced a result, and not after either has failed or a Cut has
+#      named the site.
 #
 #  The third is a dataflow analysis: along every path from the procedure's
 #  entry, the set of sites that are certainly live is followed.  Paths
-#  through an IndirectGoto are kept apart by the label that each label
-#  temporary holds, since which invocations are live depends on it.  A
-#  procedure that needs more than LIMIT steps is reported as not analysed.
+#  are kept apart by the resumeLabel that each join holds and by the
+#  state of each flag, since which invocations are live depends on them.
+#  A procedure that needs more than LIMIT steps is reported as not
+#  analysed.  joincheck.py, which must be beside this file, checks the
+#  rules for the joins and flags themselves.
 #
 #  Run with "python3 -I".  The exit status is 1 if a rule is broken.
 
-import collections, json, sys
+import collections, importlib.util, json, os, sys
+
+_spec = importlib.util.spec_from_file_location('joincheck', os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'joincheck.py'))
+joincheck = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(joincheck)
 
 LIMIT = 2000000
 INVOKE = ('Call', 'OpFunction', 'Key')
@@ -67,11 +75,12 @@ def check(path, fn):
     # rule 3
     live_in = {}
     work = []
+    needed = joincheck.liveness(chunks)
 
     def flow(target, locs, live):
         if target not in chunks:
             return
-        k = (target, locs)
+        k = (target, tuple(x for x in locs if x[0] in needed[target]))
         old = live_in.get(k)
         new = live if old is None else old & live
         if new != old:
@@ -89,13 +98,28 @@ def check(path, fn):
             if t == 'Goto':
                 flow(label(i['targetLabel']), here(), live)
                 return
-            if t == 'IndirectGoto':
-                name = i['targetTmpLabel']['name']
+            if t == 'Deliver':
+                held['J' + i['join']['id']] = label(i['resumeLabel'])
+                flow(label(i['join']['successLabel']), here(), live)
+                return
+            if t == 'ResumeJoin':
+                name = 'J' + i['join']['id']
                 if name in held:
                     flow(held[name], here(), live)
                 return
-            if t == 'MoveLabel':
-                held[i['lhs']['name']] = label(i['label'])
+            if t == 'GotoIf':
+                name = 'F' + i['flag']['id']
+                if held.get(name, True):
+                    flow(label(i['thenLabel']), here(), live)
+                if not held.get(name, False):
+                    flow(label(i['elseLabel']), here(), live)
+                return
+            if t in ('SetFlag', 'ClearFlag'):
+                held['F' + i['flag']['id']] = (t == 'SetFlag')
+            elif t == 'Cut':
+                for x in i['joinList']:
+                    held.pop('J' + x['id'], None)
+                live = live - set(x['id'] for x in i['siteList'])
             elif t in INVOKE or t == 'ResumeSite':
                 site = i['site']['id'] if i.get('site') else None
                 if t == 'ResumeSite' and report and site not in live:

@@ -17,8 +17,9 @@
 global json_ir_newer		# nonnull if the document's revision is later
 global json_ir_names		# table: record type -> table: field name -> index
 global json_ir_labels		# table: label value -> ir_Label
-global json_ir_local		# table: "kind name" -> the Tmp, TmpLabel or
-				# Site of that name in the current function
+global json_ir_local		# table: "kind name" -> the Tmp, TmpLabel,
+				# Site, Join or Flag of that name in the
+				# current function
 
 procedure json_ir(dummy, args)
     local f, text, doc, n, d
@@ -139,9 +140,9 @@ procedure json_ir_build(v)
                 json_error("a " || image(t) || " has no \"name\" string")
             who := t || " " || v["name"]
         }
-        "Site": {
+        "Site" | "Join" | "Flag": {
             type(v["id"]) == "string" |
-                json_error("a \"Site\" has no \"id\" string")
+                json_error("a " || image(t) || " has no \"id\" string")
             who := t || " " || v["id"]
         }
     }

@@ -23,8 +23,8 @@ try() {
 }
 
 (
-# optimized, and built from the JSON
-$JCONT $JCOPT -s -i $T.icn
+# optimized (even when the tests are run with -P), and built from the JSON
+$JCONT $(echo "$JCOPT" | sed 's/ -P//') -s -i $T.icn
 cp $T.json $T.opt.json
 $JCONT $JCOPT -s $T.json
 ./$T | cmp - nextctl.std && echo "optimized IR: the program built from it runs"

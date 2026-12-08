@@ -37,8 +37,8 @@
 #  "val" of a RealLit is the text of the literal, a string.
 #
 #  A Label is identified by its "value", a name that is unique in the
-#  document.  A Tmp or TmpLabel is identified by its "name" and a Site by
-#  its "id", within one Function.  A Label also has a "serial", which is
+#  document.  A Tmp is identified by its "name", and a Site, a Join or a
+#  Flag by its "id", within one Function.  A Label also has a "serial", which is
 #  the Jcon translator's own number for it.  The order in which Jcon lays
 #  out the code it generates depends on that number, and json_ir uses it to
 #  make Jcon generate exactly the class files it would have without the

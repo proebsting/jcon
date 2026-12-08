@@ -66,7 +66,6 @@ record ir_CsetLit(coord, lhs, len, val)
 record ir_operator(name, arity, rval)
 
 record ir_Move(coord, lhs, rhs)
-record ir_MoveLabel(coord, lhs, label)
 record ir_Deref(coord, lhs, value)
 record ir_Assign(coord, target, value)
 record ir_MakeList(coord, lhs, valueList)
@@ -85,7 +84,81 @@ record ir_ResumeValue(coord, lhs, value, failLabel)
 
 record ir_EnterInit(coord, startLabel)
 record ir_Goto(coord, targetLabel)
+#  A join: the code that follows a construct, entered from several places.
+#
+#  An alternation, an if, a case, or a loop that a break exits has several
+#  parts any of which can supply its result, and when the construct is
+#  resumed it is the part that supplied the result that must go on.  A
+#  join names the code that receives the result.  Each part hands over
+#  with ir_Deliver, which goes to the join's successLabel and leaves
+#  behind the label at which the part is to continue; ir_ResumeJoin goes
+#  back to the label that the last ir_Deliver for its join left.
+#
+#  This is a call and a return.  The join is the procedure: it is entered
+#  only at successLabel.  ir_Deliver is the call, resumeLabel being the
+#  return address, and ir_ResumeJoin is the return.  A code generator may
+#  compile them so, or keep the label, or a small number chosen for each
+#  ir_Deliver, in a variable and select on it.
+#
+#  The rules, which the IR generator obeys and the optimizer preserves:
+#    - a join's successLabel is the target of its ir_Delivers and of
+#      nothing else;
+#    - an ir_ResumeJoin is reached only after an ir_Deliver for its join,
+#      with no ir_Cut that names the join in between;
+#    - ir_Deliver and ir_ResumeJoin end their chunks;
+#    - a join appears only in ir_Deliver, ir_ResumeJoin and ir_Cut: it is
+#      not a value.
+#  As generated, a join has one ir_ResumeJoin, but nothing depends on it.
+#
+#  The code of a join does not always return.  When the expression that
+#  bounds the construct is done with, control goes on to what follows and
+#  the join will never be resumed; ir_Cut marks every such place.  So the
+#  code that runs from successLabel until the join's ir_ResumeJoin or an
+#  ir_Cut that names it is entered only at successLabel; within it, an
+#  ir_Deliver to another join is a call from which control comes back at
+#  the resumeLabel given.
+#
+#  id is unique within the procedure.  tmp is a label temporary reserved
+#  for the code generator, as the tmp of a site is (see lower.icn).
+record ir_Join(id, successLabel, tmp)
+record ir_Deliver(coord, join, resumeLabel)
+record ir_ResumeJoin(coord, join)
+
+#  ir_Cut says that none of the joins in joinList and none of the
+#  invocation sites in siteList will be resumed after this point: control
+#  is leaving the code that could resume them.  The lists may name some
+#  that are not waiting to be resumed just then.  It is generated
+#    - where a bounded expression succeeds, for what is inside it;
+#    - at a break, before its operand, for what is inside the loop, except
+#      the loop's own join;
+#    - at a next, for what is inside the loop's body, or inside its
+#      control expression if the next is there;
+#    - where a case clause is selected, for what is inside its selector;
+#    - where a limitation reaches its limit, for what is inside the
+#      limited expression.
+#  Nothing is left waiting where a bounded expression fails.  A code
+#  generator for which abandoning a generator needs no action ignores
+#  ir_Cut; one that represents a join as a call leaves the call here, and
+#  one that keeps state for a suspended invocation can release it.
+record ir_Cut(coord, joinList, siteList)
+
+#  A flag is clear or set.  ir_GotoIf goes to thenLabel if the flag is
+#  set and to elseLabel if it is clear, and ends its chunk; it is reached
+#  only after the flag has been cleared or set.  Repeated alternation
+#  uses one flag, to know whether its operand produced a result since it
+#  was last started.  id and tmp are as for a join.
+record ir_Flag(id, tmp)
+record ir_ClearFlag(coord, flag)
+record ir_SetFlag(coord, flag)
+record ir_GotoIf(coord, flag, thenLabel, elseLabel)
+
+#  ir_MoveLabel, ir_IndirectGoto and ir_TmpLabel are not produced by the
+#  IR generator.  They are the forms of the instructions above that the
+#  Jcon code generator compiles (see lower.icn): a label temporary holds
+#  a label, and ir_IndirectGoto goes to the label it holds.
+record ir_MoveLabel(coord, lhs, label)
 record ir_IndirectGoto(coord, targetTmpLabel)
+
 record ir_Succeed(coord, expr, resumeLabel)
 record ir_Fail(coord)
 
