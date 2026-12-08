@@ -35,6 +35,81 @@ The rest of the Jcon distribution can be deleted if no longer wanted,
 although you may wish to save the html (documentation) directory.
 
 
+CHANGES OF 2026: A FRONT END THAT OTHER SYSTEMS CAN USE
+
+The translator (tran/) has been reworked so that its front end can serve
+a system other than Jcon.  The two sections below describe the work; in
+brief:
+
+    The syntax tree can be written as JSON and read back, and a new
+    phase, ast_sem, decorates it with what the language defines:
+    scopes, loop targets, boundedness, and what each expression can
+    produce.  The code generators no longer work these out themselves.
+
+    The intermediate representation no longer presumes the Jcon run-time
+    system.  Resumable invocations are named ("sites"), and so are the
+    places where the branches of a control structure meet ("joins").
+    It too can be written as JSON and read back.
+
+    Jcon itself is built from the same representations.  The step that
+    turns them into what its code generator has always compiled is
+    tran/lower.icn.
+
+    tools/ checks a change to the translator against the Icon program
+    library; see tools/README.
+
+Each JSON form has a JSON Schema in tran/, and a version and revision
+whose rule is given in tran/ast.icn.  TODO lists what was considered
+and put off.
+
+A few things the translator does have changed along the way.  Errors
+that the Icon translator reports are now reported by ast_sem, with
+Icon's wording: break or next outside a loop (or inside a create but
+aimed at a loop outside it), redeclarations, an invalid keyword.  next
+in the control expression of every or suspend fails that expression, as
+in Icon, instead of looping.  A real literal keeps all its digits.
+
+
+THE SYNTAX TREE
+
+    jcont -a f.icn	writes the syntax tree of f.icn to f.json
+    jcont -A f.icn	writes it decorated by ast_sem
+    jcont f.json	builds the program from either file
+
+The phases are ast_json, json_ast and ast_sem.  tran/ast_json.icn
+describes the JSON form and tran/jcon-ast.schema.json is its schema; the
+member names are the field names of the records in tran/ast.icn.
+
+ast_sem fills in the "semantics" of every expression.  Its header
+(tran/ast_sem.icn) is the reference; this is what is recorded:
+
+    for every expression
+	used_as		whether the context may want a variable
+	boundedness	whether the context can resume it
+	needs		"nothing", "success" or "value": what the context
+			uses of its outcome
+	results		"none", "one", "at_most_one" or "any_number"
+	yields		whether a result can be a variable
+	reachable	whether it can ever be evaluated
+	escapes		the ways control can leave it otherwise: break,
+			fail, next, return, suspend
+    for an identifier
+	its scope, the kind of global it is, and its declaration
+    for a loop, break, next, return and a scanning expression
+	the loop a break or next is aimed at, the breaks that exit each
+	loop, and the scanning expressions that are left
+    for a create, and for p{...}
+	the local names the co-expression copies
+    for a procedure
+	the globals and undeclared names it uses, the names used as
+	variables, and the names that appear in a create
+
+The rules are conservative and know nothing of a run-time system: a
+call may produce any number of results, and a keyword that is not of
+the Icon language is assumed to be able to do anything.  Which keywords
+are valid is left to the code generator.
+
+
 THE INTERMEDIATE REPRESENTATION: SITES AND JOINS
 
 The translator (tran/) turns each procedure into an intermediate
