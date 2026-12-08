@@ -900,6 +900,7 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
@@ -1099,6 +1100,7 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
@@ -1349,6 +1351,9 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[
+        {"type":"NodeReference","node_id":120}
+       ],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
@@ -1442,6 +1447,7 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
@@ -1486,6 +1492,9 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[
+        {"type":"NodeReference","node_id":129}
+       ],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
@@ -2424,6 +2433,9 @@
         "semantics":{
          "type":"LoopSemantics",
          "enclosing_loop":{"type":"NodeReference","node_id":184},
+         "breaks":[
+          {"type":"NodeReference","node_id":206}
+         ],
          "enclosing_scan":{"type":"NodeReference","node_id":182},
          "used_as":"value",
          "boundedness":"bounded",
@@ -2436,6 +2448,9 @@
        "semantics":{
         "type":"LoopSemantics",
         "enclosing_loop":null,
+        "breaks":[
+         {"type":"NodeReference","node_id":207}
+        ],
         "enclosing_scan":{"type":"NodeReference","node_id":182},
         "used_as":"value",
         "boundedness":"bounded",
@@ -2910,6 +2925,9 @@
         "semantics":{
          "type":"LoopSemantics",
          "enclosing_loop":null,
+         "breaks":[
+          {"type":"NodeReference","node_id":244}
+         ],
          "enclosing_scan":null,
          "used_as":"variable",
          "boundedness":"unbounded",
@@ -3406,6 +3424,7 @@
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
+       "breaks":[],
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",

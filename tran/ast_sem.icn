@@ -72,9 +72,21 @@
 #		treated it this way.
 #
 #  a_Every, a_Repeat, a_Suspend, a_Until, a_While:
-#  sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness, escapes)
+#  sem_Loop(enclosing_loop, breaks, enclosing_scan, used_as, boundedness,
+#	    escapes)
 #	enclosing_loop
 #		the innermost loop this loop is part of, or null
+#	breaks
+#		a list of the a_Break nodes that exit this loop, in source
+#		order; empty if there are none.  The operand of a break is
+#		written inside the loop but is evaluated in place of the
+#		loop: its result is the loop's result, what resumes the loop
+#		resumes it, and its used_as, boundedness, enclosing_scan and
+#		target loops are those of the loop's position.  With this
+#		list a code generator that comes to a loop knows the
+#		expressions that can supply its value, and can translate
+#		them at the loop, each selected by the break that was taken.
+#		A loop that ends otherwise fails.
 #	enclosing_scan
 #		as for a_Scan
 #
@@ -148,7 +160,8 @@ record sem_Expr(used_as, boundedness, escapes)
 record sem_Ident(scope, global_kind, declaration, used_as, boundedness,
                  escapes)
 record sem_Scan(enclosing_scan, used_as, boundedness, escapes)
-record sem_Loop(enclosing_loop, enclosing_scan, used_as, boundedness, escapes)
+record sem_Loop(enclosing_loop, breaks, enclosing_scan, used_as, boundedness,
+                escapes)
 record sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness,
                 escapes)
 record sem_Return(enclosing_scan, used_as, boundedness, escapes)
@@ -552,6 +565,7 @@ procedure sem_expr(p, rv, bd)
         c := sem_loops[-1] |
             semantic_error("invalid context for break", p.coord)
         p.semantics := sem_Exit(c[1], c[5], scan, use, bnd)
+        put(c[1].semantics.breaks, p)
         # the operand of break is evaluated in place of the loop it exits
         saved_loops := sem_loops
         saved_scans := sem_scans
@@ -570,7 +584,8 @@ end
 
 #  Decorate loop p and make it the innermost enclosing loop.
 procedure sem_enter_loop(p, rv, bd)
-    p.semantics := sem_Loop(sem_loops[-1][1] | &null, sem_scans[-1] | &null,
+    p.semantics := sem_Loop(sem_loops[-1][1] | &null, [],
+                            sem_scans[-1] | &null,
                             if /rv then "variable" else "value",
                             if /bd then "unbounded" else "bounded")
     put(sem_loops, [p, rv, bd, *sem_scans, "control"])

@@ -2699,6 +2699,13 @@
      ],
      "description": "the innermost loop this loop is part of, or null"
     },
+    "breaks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/NodeReference"
+     },
+     "description": "the Break nodes that exit this loop, in source order. The operand of a break is written inside the loop but is evaluated in place of the loop: its result is the loop's result, and what resumes the loop resumes it. A code generator that comes to a loop can therefore translate these operands at the loop, each selected by the break that was taken. A loop that ends otherwise fails."
+    },
     "enclosing_scan": {
      "anyOf": [
       {
@@ -2741,6 +2748,7 @@
    "required": [
     "type",
     "enclosing_loop",
+    "breaks",
     "enclosing_scan",
     "used_as",
     "boundedness",

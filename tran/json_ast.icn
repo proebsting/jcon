@@ -91,7 +91,7 @@ end
 
 #  Return the tree for parsed JSON value v.
 procedure json_build(v)
-    local L, t, r, names, k, i, x
+    local L, t, r, names, k, i, x, j
 
     case type(v) of {
         "list": {
@@ -131,6 +131,13 @@ procedure json_build(v)
         r[i] := x := json_build(v[k])
         if type(x) == "json_NodeReference" then {
             put(json_fixups, [r, i])
+        } else if type(x) == "list" then {
+            # a list of references, such as a loop's breaks
+            every j := 1 to *x do {
+                if type(x[j]) == "json_NodeReference" then {
+                    put(json_fixups, [x, j])
+                }
+            }
         }
     }
 
