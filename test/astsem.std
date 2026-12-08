@@ -1011,7 +1011,7 @@
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[]
       }
      },
@@ -1196,7 +1196,7 @@
              "used_as":"variable",
              "boundedness":"unbounded",
              "needs":"value",
-             "results":"at_most_one",
+             "results":"none",
              "escapes":[
               "next"
              ]
@@ -1240,7 +1240,7 @@
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[]
       }
      },
@@ -1405,7 +1405,7 @@
            "used_as":"value",
            "boundedness":"bounded",
            "needs":"nothing",
-           "results":"at_most_one",
+           "results":"none",
            "escapes":[
             "next"
            ]
@@ -1487,7 +1487,7 @@
            "used_as":"value",
            "boundedness":"bounded",
            "needs":"nothing",
-           "results":"at_most_one",
+           "results":"none",
            "escapes":[
             "break"
            ]
@@ -1639,7 +1639,7 @@
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[]
       }
      },
@@ -1676,7 +1676,7 @@
         "used_as":"value",
         "boundedness":"bounded",
         "needs":"nothing",
-        "results":"at_most_one",
+        "results":"none",
         "escapes":[
          "break"
         ]
@@ -1855,7 +1855,7 @@
            "used_as":"variable",
            "boundedness":"unbounded",
            "needs":"value",
-           "results":"any_number",
+           "results":"one",
            "escapes":[]
           }
          }
@@ -2705,7 +2705,7 @@
             "used_as":"value",
             "boundedness":"bounded",
             "needs":"nothing",
-            "results":"at_most_one",
+            "results":"none",
             "escapes":[
              "break"
             ]
@@ -2721,7 +2721,7 @@
            "used_as":"value",
            "boundedness":"bounded",
            "needs":"nothing",
-           "results":"at_most_one",
+           "results":"none",
            "escapes":[
             "break"
            ]
@@ -2740,7 +2740,7 @@
            "used_as":"value",
            "boundedness":"bounded",
            "needs":"nothing",
-           "results":"at_most_one",
+           "results":"none",
            "escapes":[
             "next"
            ]
@@ -2752,7 +2752,7 @@
           "used_as":"value",
           "boundedness":"bounded",
           "needs":"nothing",
-          "results":"at_most_one",
+          "results":"none",
           "escapes":[
            "break",
            "next"
@@ -2770,7 +2770,7 @@
          "used_as":"value",
          "boundedness":"bounded",
          "needs":"nothing",
-         "results":"at_most_one",
+         "results":"none",
          "escapes":[
           "break"
          ]
@@ -2927,7 +2927,7 @@
            "type":"IdentSemantics",
            "scope":"global",
            "global_kind":"procedure",
-           "declaration":{"type":"NodeReference","node_id":299},
+           "declaration":{"type":"NodeReference","node_id":306},
            "used_as":"value",
            "boundedness":"unbounded",
            "needs":"value",
@@ -3042,7 +3042,7 @@
         "used_as":"value",
         "boundedness":"bounded",
         "needs":"nothing",
-        "results":"at_most_one",
+        "results":"none",
         "escapes":[
          "return"
         ]
@@ -3066,15 +3066,12 @@
       "node_id":226,
       "op":":=",
       "left":{
-       "type":"Ident",
+       "type":"Key",
        "node_id":227,
-       "id":"p",
+       "id":"pos",
        "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":4},
        "semantics":{
-        "type":"IdentSemantics",
-        "scope":"local",
-        "global_kind":null,
-        "declaration":{"type":"NodeReference","node_id":23},
+        "type":"ExprSemantics",
         "used_as":"variable",
         "boundedness":"unbounded",
         "needs":"value",
@@ -3083,69 +3080,94 @@
        }
       },
       "right":{
-       "type":"Create",
+       "type":"Alt",
        "node_id":228,
-       "expr":{
-        "type":"RepAlt",
-        "node_id":229,
-        "expr":{
-         "type":"Ident",
-         "node_id":230,
-         "id":"s",
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":17},
+       "eList":[
+        {
+         "type":"Intlit",
+         "node_id":229,
+         "int":1,
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":12},
+         "source_text":"1",
          "semantics":{
-          "type":"IdentSemantics",
-          "scope":"local",
-          "global_kind":null,
-          "declaration":{"type":"NodeReference","node_id":22},
-          "used_as":"variable",
+          "type":"ExprSemantics",
+          "used_as":"value",
           "boundedness":"unbounded",
           "needs":"value",
           "results":"one",
           "escapes":[]
          }
         },
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":16},
-        "semantics":{
-         "type":"ExprSemantics",
-         "used_as":"variable",
-         "boundedness":"unbounded",
-         "needs":"value",
-         "results":"any_number",
-         "escapes":[]
+        {
+         "type":"Key",
+         "node_id":230,
+         "id":"fail",
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":16},
+         "semantics":{
+          "type":"ExprSemantics",
+          "used_as":"value",
+          "boundedness":"unbounded",
+          "needs":"value",
+          "results":"none",
+          "escapes":[]
+         }
+        },
+        {
+         "type":"Key",
+         "node_id":231,
+         "id":"features",
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":24},
+         "semantics":{
+          "type":"ExprSemantics",
+          "used_as":"value",
+          "boundedness":"unbounded",
+          "needs":"value",
+          "results":"any_number",
+          "escapes":[]
+         }
+        },
+        {
+         "type":"Key",
+         "node_id":232,
+         "id":"window",
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":36},
+         "semantics":{
+          "type":"ExprSemantics",
+          "used_as":"value",
+          "boundedness":"unbounded",
+          "needs":"value",
+          "results":"any_number",
+          "escapes":[]
+         }
         }
-       },
-       "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":9},
+       ],
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":14},
        "semantics":{
-        "type":"CreateSemantics",
-        "local_names":[
-         "s"
-        ],
-        "undeclared_names":[],
+        "type":"ExprSemantics",
         "used_as":"value",
         "boundedness":"unbounded",
         "needs":"value",
-        "results":"one",
+        "results":"any_number",
         "escapes":[]
        }
       },
-      "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":6},
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":43,"column":9},
       "semantics":{
        "type":"ExprSemantics",
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"one",
+       "results":"any_number",
        "escapes":[]
       }
      },
      {
       "type":"Binop",
-      "node_id":231,
+      "node_id":233,
       "op":":=",
       "left":{
        "type":"Ident",
-       "node_id":232,
+       "node_id":234,
        "id":"p",
        "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":4},
        "semantics":{
@@ -3162,171 +3184,24 @@
       },
       "right":{
        "type":"Create",
-       "node_id":233,
+       "node_id":235,
        "expr":{
-        "type":"Binop",
-        "node_id":234,
-        "op":"&",
-        "left":{
-         "type":"Mutual",
-         "node_id":235,
-         "exprList":[
-          {
-           "type":"Alt",
-           "node_id":236,
-           "eList":[
-            {
-             "type":"Ident",
-             "node_id":237,
-             "id":"args",
-             "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":17},
-             "semantics":{
-              "type":"IdentSemantics",
-              "scope":"parameter",
-              "global_kind":null,
-              "declaration":{"type":"NodeReference","node_id":19},
-              "used_as":"value",
-              "boundedness":"unbounded",
-              "needs":"success",
-              "results":"one",
-              "escapes":[]
-             }
-            },
-            {
-             "type":"Ident",
-             "node_id":238,
-             "id":"i",
-             "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":24},
-             "semantics":{
-              "type":"IdentSemantics",
-              "scope":"local",
-              "global_kind":null,
-              "declaration":{"type":"NodeReference","node_id":21},
-              "used_as":"value",
-              "boundedness":"unbounded",
-              "needs":"success",
-              "results":"one",
-              "escapes":[]
-             }
-            },
-            {
-             "type":"Ident",
-             "node_id":239,
-             "id":"seen",
-             "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":28},
-             "semantics":{
-              "type":"IdentSemantics",
-              "scope":"static",
-              "global_kind":null,
-              "declaration":{"type":"NodeReference","node_id":25},
-              "used_as":"value",
-              "boundedness":"unbounded",
-              "needs":"success",
-              "results":"one",
-              "escapes":[]
-             }
-            },
-            {
-             "type":"Ident",
-             "node_id":240,
-             "id":"count",
-             "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":35},
-             "semantics":{
-              "type":"IdentSemantics",
-              "scope":"global",
-              "global_kind":"variable",
-              "declaration":{"type":"NodeReference","node_id":12},
-              "used_as":"value",
-              "boundedness":"unbounded",
-              "needs":"success",
-              "results":"one",
-              "escapes":[]
-             }
-            },
-            {
-             "type":"Ident",
-             "node_id":241,
-             "id":"undeclared",
-             "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":43},
-             "semantics":{
-              "type":"IdentSemantics",
-              "scope":"undeclared",
-              "global_kind":null,
-              "declaration":null,
-              "used_as":"value",
-              "boundedness":"unbounded",
-              "needs":"success",
-              "results":"one",
-              "escapes":[]
-             }
-            }
-           ],
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":22},
-           "semantics":{
-            "type":"ExprSemantics",
-            "used_as":"value",
-            "boundedness":"unbounded",
-            "needs":"success",
-            "results":"any_number",
-            "escapes":[]
-           }
-          }
-         ],
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":16},
+        "type":"RepAlt",
+        "node_id":236,
+        "expr":{
+         "type":"Ident",
+         "node_id":237,
+         "id":"s",
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":17},
          "semantics":{
-          "type":"ExprSemantics",
-          "used_as":"value",
-          "boundedness":"unbounded",
-          "needs":"success",
-          "results":"any_number",
-          "escapes":[]
-         }
-        },
-        "right":{
-         "type":"Unop",
-         "node_id":242,
-         "op":"@",
-         "operand":{
-          "type":"Create",
-          "node_id":243,
-          "expr":{
-           "type":"Ident",
-           "node_id":244,
-           "id":"s",
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":65},
-           "semantics":{
-            "type":"IdentSemantics",
-            "scope":"local",
-            "global_kind":null,
-            "declaration":{"type":"NodeReference","node_id":22},
-            "used_as":"variable",
-            "boundedness":"unbounded",
-            "needs":"value",
-            "results":"one",
-            "escapes":[]
-           }
-          },
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":58},
-          "semantics":{
-           "type":"CreateSemantics",
-           "local_names":[
-            "s"
-           ],
-           "undeclared_names":[],
-           "used_as":"value",
-           "boundedness":"unbounded",
-           "needs":"value",
-           "results":"one",
-           "escapes":[]
-          }
-         },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":44,"column":57},
-         "semantics":{
-          "type":"ExprSemantics",
+          "type":"IdentSemantics",
+          "scope":"local",
+          "global_kind":null,
+          "declaration":{"type":"NodeReference","node_id":22},
           "used_as":"variable",
           "boundedness":"unbounded",
           "needs":"value",
-          "results":"at_most_one",
+          "results":"one",
           "escapes":[]
          }
         },
@@ -3344,13 +3219,9 @@
        "semantics":{
         "type":"CreateSemantics",
         "local_names":[
-         "args",
-         "i",
          "s"
         ],
-        "undeclared_names":[
-         "undeclared"
-        ],
+        "undeclared_names":[],
         "used_as":"value",
         "boundedness":"unbounded",
         "needs":"value",
@@ -3370,11 +3241,11 @@
      },
      {
       "type":"Binop",
-      "node_id":245,
+      "node_id":238,
       "op":":=",
       "left":{
        "type":"Ident",
-       "node_id":246,
+       "node_id":239,
        "id":"p",
        "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":4},
        "semantics":{
@@ -3391,76 +3262,117 @@
       },
       "right":{
        "type":"Create",
-       "node_id":247,
+       "node_id":240,
        "expr":{
-        "type":"Every",
-        "node_id":248,
-        "expr":{
-         "type":"Binop",
-         "node_id":249,
-         "op":":=",
-         "left":{
-          "type":"Ident",
-          "node_id":250,
-          "id":"i",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":22},
-          "semantics":{
-           "type":"IdentSemantics",
-           "scope":"local",
-           "global_kind":null,
-           "declaration":{"type":"NodeReference","node_id":21},
-           "used_as":"variable",
-           "boundedness":"unbounded",
-           "needs":"value",
-           "results":"one",
-           "escapes":[]
-          }
-         },
-         "right":{
-          "type":"ToBy",
-          "node_id":251,
-          "fromexpr":{
-           "type":"Intlit",
-           "node_id":252,
-           "int":1,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":27},
-           "source_text":"1",
+        "type":"Binop",
+        "node_id":241,
+        "op":"&",
+        "left":{
+         "type":"Mutual",
+         "node_id":242,
+         "exprList":[
+          {
+           "type":"Alt",
+           "node_id":243,
+           "eList":[
+            {
+             "type":"Ident",
+             "node_id":244,
+             "id":"args",
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":17},
+             "semantics":{
+              "type":"IdentSemantics",
+              "scope":"parameter",
+              "global_kind":null,
+              "declaration":{"type":"NodeReference","node_id":19},
+              "used_as":"value",
+              "boundedness":"unbounded",
+              "needs":"success",
+              "results":"one",
+              "escapes":[]
+             }
+            },
+            {
+             "type":"Ident",
+             "node_id":245,
+             "id":"i",
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":24},
+             "semantics":{
+              "type":"IdentSemantics",
+              "scope":"local",
+              "global_kind":null,
+              "declaration":{"type":"NodeReference","node_id":21},
+              "used_as":"value",
+              "boundedness":"unbounded",
+              "needs":"success",
+              "results":"one",
+              "escapes":[]
+             }
+            },
+            {
+             "type":"Ident",
+             "node_id":246,
+             "id":"seen",
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":28},
+             "semantics":{
+              "type":"IdentSemantics",
+              "scope":"static",
+              "global_kind":null,
+              "declaration":{"type":"NodeReference","node_id":25},
+              "used_as":"value",
+              "boundedness":"unbounded",
+              "needs":"success",
+              "results":"one",
+              "escapes":[]
+             }
+            },
+            {
+             "type":"Ident",
+             "node_id":247,
+             "id":"count",
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":35},
+             "semantics":{
+              "type":"IdentSemantics",
+              "scope":"global",
+              "global_kind":"variable",
+              "declaration":{"type":"NodeReference","node_id":12},
+              "used_as":"value",
+              "boundedness":"unbounded",
+              "needs":"success",
+              "results":"one",
+              "escapes":[]
+             }
+            },
+            {
+             "type":"Ident",
+             "node_id":248,
+             "id":"undeclared",
+             "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":43},
+             "semantics":{
+              "type":"IdentSemantics",
+              "scope":"undeclared",
+              "global_kind":null,
+              "declaration":null,
+              "used_as":"value",
+              "boundedness":"unbounded",
+              "needs":"success",
+              "results":"one",
+              "escapes":[]
+             }
+            }
+           ],
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":22},
            "semantics":{
             "type":"ExprSemantics",
             "used_as":"value",
             "boundedness":"unbounded",
-            "needs":"value",
-            "results":"one",
+            "needs":"success",
+            "results":"any_number",
             "escapes":[]
            }
-          },
-          "toexpr":{
-           "type":"Intlit",
-           "node_id":253,
-           "int":2,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":32},
-           "source_text":"2",
-           "semantics":{
-            "type":"ExprSemantics",
-            "used_as":"value",
-            "boundedness":"unbounded",
-            "needs":"value",
-            "results":"one",
-            "escapes":[]
-           }
-          },
-          "byexpr":null,
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":29},
-          "semantics":{
-           "type":"ExprSemantics",
-           "used_as":"value",
-           "boundedness":"unbounded",
-           "needs":"value",
-           "results":"any_number",
-           "escapes":[]
           }
-         },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":24},
+         ],
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":16},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3470,119 +3382,61 @@
           "escapes":[]
          }
         },
-        "body":{
-         "type":"If",
-         "node_id":254,
-         "expr":{
-          "type":"Binop",
-          "node_id":255,
-          "op":"=",
-          "left":{
+        "right":{
+         "type":"Unop",
+         "node_id":249,
+         "op":"@",
+         "operand":{
+          "type":"Create",
+          "node_id":250,
+          "expr":{
            "type":"Ident",
-           "node_id":256,
-           "id":"i",
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":40},
+           "node_id":251,
+           "id":"s",
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":65},
            "semantics":{
             "type":"IdentSemantics",
             "scope":"local",
             "global_kind":null,
-            "declaration":{"type":"NodeReference","node_id":21},
-            "used_as":"value",
+            "declaration":{"type":"NodeReference","node_id":22},
+            "used_as":"variable",
             "boundedness":"unbounded",
             "needs":"value",
             "results":"one",
             "escapes":[]
            }
           },
-          "right":{
-           "type":"Intlit",
-           "node_id":257,
-           "int":1,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":44},
-           "source_text":"1",
-           "semantics":{
-            "type":"ExprSemantics",
-            "used_as":"value",
-            "boundedness":"unbounded",
-            "needs":"value",
-            "results":"one",
-            "escapes":[]
-           }
-          },
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":42},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":58},
           "semantics":{
-           "type":"ExprSemantics",
+           "type":"CreateSemantics",
+           "local_names":[
+            "s"
+           ],
+           "undeclared_names":[],
            "used_as":"value",
-           "boundedness":"bounded",
-           "needs":"success",
-           "results":"at_most_one",
+           "boundedness":"unbounded",
+           "needs":"value",
+           "results":"one",
            "escapes":[]
           }
          },
-         "thenexpr":{
-          "type":"Break",
-          "node_id":258,
-          "expr":null,
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":51},
-          "semantics":{
-           "type":"ExitSemantics",
-           "target_loop":{"type":"NodeReference","node_id":248},
-           "break_number":1,
-           "within":"body",
-           "enclosing_scan":null,
-           "used_as":"value",
-           "boundedness":"bounded",
-           "needs":"nothing",
-           "results":"at_most_one",
-           "escapes":[
-            "break"
-           ]
-          }
-         },
-         "elseexpr":{
-          "type":"Next",
-          "node_id":259,
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":62},
-          "semantics":{
-           "type":"ExitSemantics",
-           "target_loop":{"type":"NodeReference","node_id":248},
-           "break_number":null,
-           "within":"body",
-           "enclosing_scan":null,
-           "used_as":"value",
-           "boundedness":"bounded",
-           "needs":"nothing",
-           "results":"at_most_one",
-           "escapes":[
-            "next"
-           ]
-          }
-         },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":37},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":57},
          "semantics":{
           "type":"ExprSemantics",
-          "used_as":"value",
-          "boundedness":"bounded",
-          "needs":"nothing",
+          "used_as":"variable",
+          "boundedness":"unbounded",
+          "needs":"value",
           "results":"at_most_one",
-          "escapes":[
-           "break",
-           "next"
-          ]
+          "escapes":[]
          }
         },
         "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":16},
         "semantics":{
-         "type":"LoopSemantics",
-         "enclosing_loop":null,
-         "breaks":[
-          {"type":"NodeReference","node_id":258}
-         ],
-         "enclosing_scan":null,
+         "type":"ExprSemantics",
          "used_as":"variable",
          "boundedness":"unbounded",
          "needs":"value",
-         "results":"at_most_one",
+         "results":"any_number",
          "escapes":[]
         }
        },
@@ -3590,9 +3444,13 @@
        "semantics":{
         "type":"CreateSemantics",
         "local_names":[
-         "i"
+         "args",
+         "i",
+         "s"
         ],
-        "undeclared_names":[],
+        "undeclared_names":[
+         "undeclared"
+        ],
         "used_as":"value",
         "boundedness":"unbounded",
         "needs":"value",
@@ -3612,11 +3470,11 @@
      },
      {
       "type":"Binop",
-      "node_id":260,
+      "node_id":252,
       "op":":=",
       "left":{
        "type":"Ident",
-       "node_id":261,
+       "node_id":253,
        "id":"p",
        "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":4},
        "semantics":{
@@ -3632,18 +3490,260 @@
        }
       },
       "right":{
+       "type":"Create",
+       "node_id":254,
+       "expr":{
+        "type":"Every",
+        "node_id":255,
+        "expr":{
+         "type":"Binop",
+         "node_id":256,
+         "op":":=",
+         "left":{
+          "type":"Ident",
+          "node_id":257,
+          "id":"i",
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":22},
+          "semantics":{
+           "type":"IdentSemantics",
+           "scope":"local",
+           "global_kind":null,
+           "declaration":{"type":"NodeReference","node_id":21},
+           "used_as":"variable",
+           "boundedness":"unbounded",
+           "needs":"value",
+           "results":"one",
+           "escapes":[]
+          }
+         },
+         "right":{
+          "type":"ToBy",
+          "node_id":258,
+          "fromexpr":{
+           "type":"Intlit",
+           "node_id":259,
+           "int":1,
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":27},
+           "source_text":"1",
+           "semantics":{
+            "type":"ExprSemantics",
+            "used_as":"value",
+            "boundedness":"unbounded",
+            "needs":"value",
+            "results":"one",
+            "escapes":[]
+           }
+          },
+          "toexpr":{
+           "type":"Intlit",
+           "node_id":260,
+           "int":2,
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":32},
+           "source_text":"2",
+           "semantics":{
+            "type":"ExprSemantics",
+            "used_as":"value",
+            "boundedness":"unbounded",
+            "needs":"value",
+            "results":"one",
+            "escapes":[]
+           }
+          },
+          "byexpr":null,
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":29},
+          "semantics":{
+           "type":"ExprSemantics",
+           "used_as":"value",
+           "boundedness":"unbounded",
+           "needs":"value",
+           "results":"any_number",
+           "escapes":[]
+          }
+         },
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":24},
+         "semantics":{
+          "type":"ExprSemantics",
+          "used_as":"value",
+          "boundedness":"unbounded",
+          "needs":"success",
+          "results":"any_number",
+          "escapes":[]
+         }
+        },
+        "body":{
+         "type":"If",
+         "node_id":261,
+         "expr":{
+          "type":"Binop",
+          "node_id":262,
+          "op":"=",
+          "left":{
+           "type":"Ident",
+           "node_id":263,
+           "id":"i",
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":40},
+           "semantics":{
+            "type":"IdentSemantics",
+            "scope":"local",
+            "global_kind":null,
+            "declaration":{"type":"NodeReference","node_id":21},
+            "used_as":"value",
+            "boundedness":"unbounded",
+            "needs":"value",
+            "results":"one",
+            "escapes":[]
+           }
+          },
+          "right":{
+           "type":"Intlit",
+           "node_id":264,
+           "int":1,
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":44},
+           "source_text":"1",
+           "semantics":{
+            "type":"ExprSemantics",
+            "used_as":"value",
+            "boundedness":"unbounded",
+            "needs":"value",
+            "results":"one",
+            "escapes":[]
+           }
+          },
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":42},
+          "semantics":{
+           "type":"ExprSemantics",
+           "used_as":"value",
+           "boundedness":"bounded",
+           "needs":"success",
+           "results":"at_most_one",
+           "escapes":[]
+          }
+         },
+         "thenexpr":{
+          "type":"Break",
+          "node_id":265,
+          "expr":null,
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":51},
+          "semantics":{
+           "type":"ExitSemantics",
+           "target_loop":{"type":"NodeReference","node_id":255},
+           "break_number":1,
+           "within":"body",
+           "enclosing_scan":null,
+           "used_as":"value",
+           "boundedness":"bounded",
+           "needs":"nothing",
+           "results":"none",
+           "escapes":[
+            "break"
+           ]
+          }
+         },
+         "elseexpr":{
+          "type":"Next",
+          "node_id":266,
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":62},
+          "semantics":{
+           "type":"ExitSemantics",
+           "target_loop":{"type":"NodeReference","node_id":255},
+           "break_number":null,
+           "within":"body",
+           "enclosing_scan":null,
+           "used_as":"value",
+           "boundedness":"bounded",
+           "needs":"nothing",
+           "results":"none",
+           "escapes":[
+            "next"
+           ]
+          }
+         },
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":37},
+         "semantics":{
+          "type":"ExprSemantics",
+          "used_as":"value",
+          "boundedness":"bounded",
+          "needs":"nothing",
+          "results":"none",
+          "escapes":[
+           "break",
+           "next"
+          ]
+         }
+        },
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":16},
+        "semantics":{
+         "type":"LoopSemantics",
+         "enclosing_loop":null,
+         "breaks":[
+          {"type":"NodeReference","node_id":265}
+         ],
+         "enclosing_scan":null,
+         "used_as":"variable",
+         "boundedness":"unbounded",
+         "needs":"value",
+         "results":"at_most_one",
+         "escapes":[]
+        }
+       },
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":9},
+       "semantics":{
+        "type":"CreateSemantics",
+        "local_names":[
+         "i"
+        ],
+        "undeclared_names":[],
+        "used_as":"value",
+        "boundedness":"unbounded",
+        "needs":"value",
+        "results":"one",
+        "escapes":[]
+       }
+      },
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":6},
+      "semantics":{
+       "type":"ExprSemantics",
+       "used_as":"value",
+       "boundedness":"bounded",
+       "needs":"nothing",
+       "results":"one",
+       "escapes":[]
+      }
+     },
+     {
+      "type":"Binop",
+      "node_id":267,
+      "op":":=",
+      "left":{
+       "type":"Ident",
+       "node_id":268,
+       "id":"p",
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":4},
+       "semantics":{
+        "type":"IdentSemantics",
+        "scope":"local",
+        "global_kind":null,
+        "declaration":{"type":"NodeReference","node_id":23},
+        "used_as":"variable",
+        "boundedness":"unbounded",
+        "needs":"value",
+        "results":"one",
+        "escapes":[]
+       }
+      },
+      "right":{
        "type":"ListConstructor",
-       "node_id":262,
+       "node_id":269,
        "exprList":[
         {
          "type":"Unop",
-         "node_id":263,
+         "node_id":270,
          "op":"@",
          "operand":{
           "type":"Ident",
-          "node_id":264,
+          "node_id":271,
           "id":"p",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":11},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":11},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -3656,7 +3756,7 @@
            "escapes":[]
           }
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":10},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":10},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3668,13 +3768,13 @@
         },
         {
          "type":"Binop",
-         "node_id":265,
+         "node_id":272,
          "op":"@",
          "left":{
           "type":"Ident",
-          "node_id":266,
+          "node_id":273,
           "id":"s",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":14},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":14},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -3689,9 +3789,9 @@
          },
          "right":{
           "type":"Ident",
-          "node_id":267,
+          "node_id":274,
           "id":"p",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":18},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":18},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -3704,7 +3804,7 @@
            "escapes":[]
           }
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":16},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":16},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3716,9 +3816,9 @@
         },
         {
          "type":"ListConstructor",
-         "node_id":268,
+         "node_id":275,
          "exprList":[],
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":21},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":21},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3730,13 +3830,13 @@
         },
         {
          "type":"Mutual",
-         "node_id":269,
+         "node_id":276,
          "exprList":[
           {
            "type":"Intlit",
-           "node_id":270,
+           "node_id":277,
            "int":1,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":26},
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":26},
            "source_text":"1",
            "semantics":{
             "type":"ExprSemantics",
@@ -3749,9 +3849,9 @@
           },
           {
            "type":"Intlit",
-           "node_id":271,
+           "node_id":278,
            "int":2,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":29},
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":29},
            "source_text":"2",
            "semantics":{
             "type":"ExprSemantics",
@@ -3764,9 +3864,9 @@
           },
           {
            "type":"Intlit",
-           "node_id":272,
+           "node_id":279,
            "int":3,
-           "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":32},
+           "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":32},
            "source_text":"3",
            "semantics":{
             "type":"ExprSemantics",
@@ -3778,7 +3878,7 @@
            }
           }
          ],
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":25},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":25},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3790,12 +3890,12 @@
         },
         {
          "type":"Call",
-         "node_id":273,
+         "node_id":280,
          "fn":{
           "type":"Intlit",
-          "node_id":274,
+          "node_id":281,
           "int":2,
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":36},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":36},
           "source_text":"2",
           "semantics":{
            "type":"ExprSemantics",
@@ -3808,13 +3908,13 @@
          },
          "args":{
           "type":"Arglist",
-          "node_id":275,
+          "node_id":282,
           "exprList":[
            {
             "type":"Intlit",
-            "node_id":276,
+            "node_id":283,
             "int":1,
-            "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":38},
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":38},
             "source_text":"1",
             "semantics":{
              "type":"ExprSemantics",
@@ -3827,9 +3927,9 @@
            },
            {
             "type":"Intlit",
-            "node_id":277,
+            "node_id":284,
             "int":2,
-            "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":41},
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":41},
             "source_text":"2",
             "semantics":{
              "type":"ExprSemantics",
@@ -3842,9 +3942,9 @@
            },
            {
             "type":"Intlit",
-            "node_id":278,
+            "node_id":285,
             "int":3,
-            "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":44},
+            "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":44},
             "source_text":"3",
             "semantics":{
              "type":"ExprSemantics",
@@ -3858,7 +3958,7 @@
           ],
           "coord":null
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":37},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":37},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3870,12 +3970,12 @@
         },
         {
          "type":"Call",
-         "node_id":279,
+         "node_id":286,
          "fn":{
           "type":"Ident",
-          "node_id":280,
+          "node_id":287,
           "id":"f",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":48},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":48},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"undeclared",
@@ -3890,11 +3990,11 @@
          },
          "args":{
           "type":"Arglist",
-          "node_id":281,
+          "node_id":288,
           "exprList":[],
           "coord":null
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":49},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":49},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3906,12 +4006,12 @@
         },
         {
          "type":"Call",
-         "node_id":282,
+         "node_id":289,
          "fn":{
           "type":"Ident",
-          "node_id":283,
+          "node_id":290,
           "id":"f",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":53},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":53},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"undeclared",
@@ -3926,14 +4026,14 @@
          },
          "args":{
           "type":"Arglist",
-          "node_id":284,
+          "node_id":291,
           "exprList":[
            null,
            null
           ],
           "coord":null
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":54},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":54},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3945,13 +4045,13 @@
         },
         {
          "type":"Unop",
-         "node_id":285,
+         "node_id":292,
          "op":"-",
          "operand":{
           "type":"Ident",
-          "node_id":286,
+          "node_id":293,
           "id":"i",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":60},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":60},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -3964,7 +4064,7 @@
            "escapes":[]
           }
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":59},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":59},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -3976,13 +4076,13 @@
         },
         {
          "type":"Binop",
-         "node_id":287,
+         "node_id":294,
          "op":"===",
          "left":{
           "type":"Ident",
-          "node_id":288,
+          "node_id":295,
           "id":"i",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":63},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":63},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -3997,9 +4097,9 @@
          },
          "right":{
           "type":"Ident",
-          "node_id":289,
+          "node_id":296,
           "id":"s",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":69},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":69},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -4012,7 +4112,7 @@
            "escapes":[]
           }
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":65},
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":65},
          "semantics":{
           "type":"ExprSemantics",
           "used_as":"value",
@@ -4023,7 +4123,7 @@
          }
         }
        ],
-       "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":9},
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":9},
        "semantics":{
         "type":"ExprSemantics",
         "used_as":"value",
@@ -4033,7 +4133,7 @@
         "escapes":[]
        }
       },
-      "coord":{"type":"Coordinate","file":"astjson.icn","line":46,"column":6},
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":6},
       "semantics":{
        "type":"ExprSemantics",
        "used_as":"value",
@@ -4045,20 +4145,20 @@
      },
      {
       "type":"Suspend",
-      "node_id":290,
+      "node_id":297,
       "expr":{
        "type":"Call",
-       "node_id":291,
+       "node_id":298,
        "fn":{
         "type":"Ident",
-        "node_id":292,
+        "node_id":299,
         "id":"gen",
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":12},
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":12},
         "semantics":{
          "type":"IdentSemantics",
          "scope":"global",
          "global_kind":"procedure",
-         "declaration":{"type":"NodeReference","node_id":299},
+         "declaration":{"type":"NodeReference","node_id":306},
          "used_as":"value",
          "boundedness":"unbounded",
          "needs":"value",
@@ -4068,13 +4168,13 @@
        },
        "args":{
         "type":"Arglist",
-        "node_id":293,
+        "node_id":300,
         "exprList":[
          {
           "type":"Ident",
-          "node_id":294,
+          "node_id":301,
           "id":"i",
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":16},
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":16},
           "semantics":{
            "type":"IdentSemantics",
            "scope":"local",
@@ -4090,7 +4190,7 @@
         ],
         "coord":null
        },
-       "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":15},
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":15},
        "semantics":{
         "type":"ExprSemantics",
         "used_as":"value",
@@ -4102,13 +4202,13 @@
       },
       "body":{
        "type":"Binop",
-       "node_id":295,
+       "node_id":302,
        "op":":=",
        "left":{
         "type":"Ident",
-        "node_id":296,
+        "node_id":303,
         "id":"count",
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":22},
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":22},
         "semantics":{
          "type":"IdentSemantics",
          "scope":"global",
@@ -4123,9 +4223,9 @@
        },
        "right":{
         "type":"Intlit",
-        "node_id":297,
+        "node_id":304,
         "int":1,
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":31},
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":31},
         "source_text":"1",
         "semantics":{
          "type":"ExprSemantics",
@@ -4136,7 +4236,7 @@
          "escapes":[]
         }
        },
-       "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":28},
+       "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":28},
        "semantics":{
         "type":"ExprSemantics",
         "used_as":"variable",
@@ -4146,7 +4246,7 @@
         "escapes":[]
        }
       },
-      "coord":{"type":"Coordinate","file":"astjson.icn","line":47,"column":4},
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":4},
       "semantics":{
        "type":"LoopSemantics",
        "enclosing_loop":null,
@@ -4155,7 +4255,7 @@
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[
         "suspend"
        ]
@@ -4163,27 +4263,27 @@
      },
      {
       "type":"Fail",
-      "node_id":298,
-      "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":4},
+      "node_id":305,
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":49,"column":4},
       "semantics":{
        "type":"ReturnSemantics",
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[
         "fail"
        ]
       }
      }
     ],
-    "coord":{"type":"Coordinate","file":"astjson.icn","line":49,"column":1}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":50,"column":1}
    },
-   "coord":{"type":"Coordinate","file":"astjson.icn","line":49,"column":1}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":50,"column":1}
   },
   "coord":{"type":"Coordinate","file":"astjson.icn","line":11,"column":1},
-  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":49,"column":1},
+  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":50,"column":1},
   "semantics":{
    "type":"ProcSemantics",
    "global_names":[
@@ -4228,66 +4328,66 @@
  },
  {
   "type":"ProcDecl",
-  "node_id":299,
+  "node_id":306,
   "ident":{
    "type":"Ident",
-   "node_id":300,
+   "node_id":307,
    "id":"gen",
-   "coord":{"type":"Coordinate","file":"astjson.icn","line":51,"column":11}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":11}
   },
   "paramList":[
    {
     "type":"Ident",
-    "node_id":301,
+    "node_id":308,
     "id":"a",
-    "coord":{"type":"Coordinate","file":"astjson.icn","line":51,"column":15}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":15}
    },
    {
     "type":"Ident",
-    "node_id":302,
+    "node_id":309,
     "id":"b",
-    "coord":{"type":"Coordinate","file":"astjson.icn","line":51,"column":18}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":18}
    }
   ],
   "accumulate":1,
   "localsList":[],
   "code":{
    "type":"ProcCode",
-   "node_id":303,
+   "node_id":310,
    "init":{
     "type":"Initial",
-    "node_id":304,
+    "node_id":311,
     "expr":null,
-    "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":4}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":53,"column":4}
    },
    "body":{
     "type":"ProcBody",
-    "node_id":305,
+    "node_id":312,
     "nexprList":[
      {
       "type":"Return",
-      "node_id":306,
+      "node_id":313,
       "expr":null,
-      "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":4},
+      "coord":{"type":"Coordinate","file":"astjson.icn","line":53,"column":4},
       "semantics":{
        "type":"ReturnSemantics",
        "enclosing_scan":null,
        "used_as":"value",
        "boundedness":"bounded",
        "needs":"nothing",
-       "results":"at_most_one",
+       "results":"none",
        "escapes":[
         "return"
        ]
       }
      }
     ],
-    "coord":{"type":"Coordinate","file":"astjson.icn","line":53,"column":1}
+    "coord":{"type":"Coordinate","file":"astjson.icn","line":54,"column":1}
    },
-   "coord":{"type":"Coordinate","file":"astjson.icn","line":53,"column":1}
+   "coord":{"type":"Coordinate","file":"astjson.icn","line":54,"column":1}
   },
-  "coord":{"type":"Coordinate","file":"astjson.icn","line":51,"column":1},
-  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":53,"column":1},
+  "coord":{"type":"Coordinate","file":"astjson.icn","line":52,"column":1},
+  "endcoord":{"type":"Coordinate","file":"astjson.icn","line":54,"column":1},
   "semantics":{
    "type":"ProcSemantics",
    "global_names":[],

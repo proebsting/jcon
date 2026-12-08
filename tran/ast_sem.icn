@@ -45,6 +45,11 @@
 #	results
 #		how many results the expression can produce, from what it is
 #		and what its parts are, whatever its context:
+#		    "none"	  it never produces a result: &fail, an
+#				  expression that only transfers control
+#				  (break, next, return, fail), a loop that no
+#				  break exits, and any operation that has
+#				  such an expression as an operand
 #		    "one"	  exactly one; it cannot fail, and resuming
 #				  it does nothing but fail
 #		    "at_most_one" it may fail; resuming it does nothing but
@@ -58,17 +63,25 @@
 #		is "one" and has no escapes needs no provision for failure
 #		or resumption at all.
 #		The rule is conservative, and it knows nothing of the
-#		run-time system: every call and every keyword is
-#		"any_number".  Among the operators, the comparisons, x[i],
+#		run-time system: every call is "any_number".  The keywords
+#		of the Icon language have their own results: most are "one";
+#		&fail is "none"; &errornumber, &errortext and &errorvalue are
+#		"at_most_one"; &allocated, &collections, &features, &regions
+#		and &storage are "any_number".  Any other keyword, such as a
+#		graphics keyword or one that a run-time system adds, is
+#		"any_number"; this is no judgment of which keywords are
+#		valid, which is the code generator's business.  An assignment
+#		can fail if its left operand may be a keyword (&pos := 0
+#		fails): that is, unless it is an identifier, a field, a
+#		subscript or a section.  Among the operators, the comparisons, x[i],
 #		the sections, /x, \x, ?x and @x can fail; !x, =x, <-, <->,
 #		to-by, e1 | e2 and |e are "any_number"; an augmented
 #		assignment is as its operator; the others add nothing to
 #		their operands.  An if without else, a case without default,
-#		and a limitation can fail.  A loop fails unless a break
-#		exits it, so its results are those of the operands of its
-#		breaks, and a repeat that has a break cannot fail by itself.
-#		An expression that only transfers control (break, next,
-#		return, fail) is "at_most_one": it produces no result.
+#		and a limitation can fail.  A loop's results are those of
+#		the operands of its breaks; unless it is a repeat, it can
+#		also fail.  An expression with alternatives (if, case,
+#		e1 | e2) is "none" only if all of them are.
 #		Run-time errors are not counted.
 #	escapes
 #		a list of the ways control can leave the expression other
@@ -222,6 +235,31 @@
 #		contains, in that order.  A procedure without "suspend"
 #		produces at most one result.  Failing by reaching the end of
 #		the procedure is not listed.
+#
+#  Annotations that were considered and deferred (December 2026).  None
+#  is implemented.
+#	procedure summaries
+#		whether a procedure has any create expression or any scan.
+#		A walk of the tree gives both; they would only save a code
+#		generator that walk when it lays out a frame.
+#	dereference on return
+#		"return x" and "suspend x" must dereference a parameter or
+#		local but not a global or static.  This follows from the
+#		scope of the identifier, so it may be better stated as a
+#		rule than recorded.
+#	likely callee
+#		where the function of a call is a name that this file
+#		declares as a procedure or record, that declaration and its
+#		number of parameters.  A global can be assigned to, so this
+#		is a hint for speculation, never a fact.  It would also be
+#		the way to make "results" more exact for calls.
+#	field positions
+#		for e.x, the records of this file that have a field x, and
+#		its place in each.  It is incomplete until the program is
+#		linked, which argues for leaving it to the run-time system.
+#	type inference, and liveness of locals across suspension
+#		real analyses, whose useful form depends on the design of
+#		the run-time system.
 #
 #  The phase reports these errors, and stops at the first:
 #	"x": invalid operand to invocable
@@ -715,22 +753,40 @@ procedure sem_expr(p, rv, bd, nd)
 end
 
 #  Set the results of every expression in p, and return p's own as the
-#  sum of 1 if p can fail and 2 if p may have to be resumed.
+#  sum of 1 if p can fail and 2 if p may have to be resumed, or 4 if p
+#  never produces a result.  For a list, return those of an operation
+#  with the elements as its operands, which may have other bits with 4.
 procedure sem_results(p)
     local r, c
-    static names, codes, unops, binops
+    static names, codes, unops, binops, keys
 
     initial {
-        names := ["one", "at_most_one", "any_number", "any_number"]
+        names := ["one", "at_most_one", "any_number", "any_number", "none"]
         codes := table()
         codes["one"] := 0
         codes["at_most_one"] := 1
         codes["any_number"] := 3
+        codes["none"] := 4
         #  What an operator adds to its operands.  One that is not here
         #  counts as 3.
         unops := table(3)
         every unops["+" | "-" | "~" | "*" | "." | "^"] := 0
         every unops["/" | "\\" | "?" | "@"] := 1
+        #  The keywords of the Icon language.  One that is not here, such
+        #  as a graphics keyword or one that a run-time system adds,
+        #  counts as 3.  This says nothing of which keywords are valid.
+        keys := table(3)
+        every keys["ascii" | "clock" | "cset" | "current" | "date" |
+                   "dateline" | "digits" | "dump" | "e" | "error" |
+                   "errout" | "file" | "host" | "input" | "lcase" |
+                   "letters" | "level" | "line" | "main" | "null" |
+                   "output" | "phi" | "pi" | "pos" | "progname" | "random" |
+                   "source" | "subject" | "time" | "trace" | "ucase" |
+                   "version"] := 0
+        every keys["errornumber" | "errortext" | "errorvalue"] := 1
+        keys["fail"] := 4
+        every keys["allocated" | "collections" | "features" | "regions" |
+                   "storage"] := 3
         binops := table(3)
         every binops["+" | "-" | "*" | "/" | "%" | "^" | "||" | "|||" |
                      "++" | "--" | "**" | "&" | ":=" | ":=:"] := 0
@@ -766,7 +822,7 @@ procedure sem_results(p)
         r := 0
         }
     "a_Key": {
-        r := 3                  # what a keyword does is the run-time system's
+        r := keys[p.id]
         }
     "a_Field": {
         r := sem_results(p.expr)
@@ -782,27 +838,32 @@ procedure sem_results(p)
         r := 1
         }
     "a_Alt": {
-        # it fails only if every alternative does
-        r := 1
-        every r := iand(r, sem_results(!p.eList))
-        r := ior(r, 2)
+        # it fails only if every alternative can, and it has no result
+        # only if none of them has
+        r := 5
+        every c := sem_results(!p.eList) do {
+            r := iand(r, if c = 4 then 5 else c)
+        }
+        if r ~= 5 then {
+            r := ior(iand(r, 1), 2)
+        }
         }
     "a_RepAlt": {
-        sem_results(p.expr)
-        r := 3
+        r := ior(sem_results(p.expr), 3)
         }
     "a_Case": {
         sem_results(p.expr)
         r := if /p.dflt then 1 else sem_results(p.dflt)
         every c := !p.clauseList do {
             sem_results(c.expr)
-            r := ior(r, sem_results(c.body))
+            r := sem_either(r, sem_results(c.body))
         }
         }
     "a_If": {
         sem_results(p.expr)
         r := sem_results(p.thenexpr)
-        r := ior(r, if /p.elseexpr then 1 else sem_results(p.elseexpr))
+        r := sem_either(r,
+                        if /p.elseexpr then 1 else sem_results(p.elseexpr))
         }
     "a_Sectionop": {
         r := ior(1, ior(sem_results(p.val),
@@ -815,6 +876,18 @@ procedure sem_results(p)
             c := c[1:-2]        # an augmented assignment is as its operator
         }
         r := ior(r, binops[c])
+        # an assignment to a keyword can fail (&pos := 0), and only these
+        # left operands are known not to be one
+        if (p.op == ":=:" | p.op[-2:0] == ":=") &
+           not (type(p.left) == ("a_Ident" | "a_Field" | "a_Sectionop") |
+                (type(p.left) == "a_Binop" & p.left.op == "[]")) then {
+            r := ior(r, 1)
+        }
+        if p.op == ":=:" &
+           not (type(p.right) == ("a_Ident" | "a_Field" | "a_Sectionop") |
+                (type(p.right) == "a_Binop" & p.right.op == "[]")) then {
+            r := ior(r, 1)
+        }
         }
     "a_Unop": {
         r := ior(sem_results(p.operand), unops[p.op])
@@ -832,9 +905,8 @@ procedure sem_results(p)
         every r := sem_results(!p.exprList)
         }
     "a_Call": {
-        sem_results(p.fn)
-        sem_results(p.args.exprList)
-        r := 3                  # nothing is known of what is called
+        # nothing is known of what is called
+        r := ior(3, ior(sem_results(p.fn), sem_results(p.args.exprList)))
         }
     "a_Create": {
         sem_results(p.expr)
@@ -845,26 +917,45 @@ procedure sem_results(p)
         if type(p) ~== "a_Repeat" then {
             sem_results(p.body)
         }
-        # a loop fails unless a break exits it, and then its results are
-        # those of the operand of the break; a repeat never fails by itself
-        r := if type(p) == "a_Repeat" & *p.semantics.breaks > 0 then 0 else 1
+        # a loop has no result unless a break exits it, and then its
+        # results are those of the operand of the break; a loop other
+        # than repeat can also end by failing
+        r := &null
         every c := (!p.semantics.breaks).expr do {
-            r := ior(r, if /c then 0 else codes[c.semantics.results])
+            c := if /c then 0 else codes[c.semantics.results]
+            r := if /r then c else sem_either(r, c)
+        }
+        /r := 4
+        if r ~= 4 & type(p) ~== "a_Repeat" then {
+            r := ior(r, 1)
         }
         }
     "a_Return" | "a_Break": {
         sem_results(p.expr)
-        r := 1
+        r := 4
         }
     "a_Fail" | "a_Next": {
-        r := 1
+        r := 4
         }
     default: {
         stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
         }
     }
+    # an operation has no result if one of its operands has none
+    if iand(r, 4) ~= 0 then {
+        r := 4
+    }
     p.semantics.results := names[r + 1]
     return r
+end
+
+#  Return the results of an expression whose results are those of one of
+#  two expressions, which have results a and b.
+procedure sem_either(a, b)
+    if a = 4 then {
+        return if b = 4 then 4 else ior(b, 1)
+    }
+    return if b = 4 then ior(a, 1) else ior(a, b)
 end
 
 #  Decorate loop p and make it the innermost enclosing loop.

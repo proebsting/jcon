@@ -40,6 +40,7 @@ procedure main(args)
          if move(1) ? ="x" then break break else next
    if not (\seen & /p) then
       return gen(i){s, p}
+   &pos := 1 | &fail | &features | &window
    p := create |s
    p := create (args | i | seen | count | undeclared) & @create s
    p := create every i := 1 to 2 do if i = 1 then break else next
