@@ -1,0 +1,47 @@
+global g
+procedure gen(n)
+   suspend 1 to n
+end
+procedure producer(consumer)
+   local i
+   every i := 1 to 3 do writes("p", i, "->", i @ consumer, " ")
+   return "producer done"
+end
+procedure alt(L)
+   local x
+   while x := @L[1] do { writes(x, " "); writes(@L[2] | "-", " ") }
+   write()
+end
+procedure main()
+   local c, d, i, x, consumer
+   c := create gen(3) | "last"
+   while writes(@c, " ")
+   write(*c, " ", type(c), " ", image(c)[1:14])
+   # its own copy of the locals; globals are shared
+   i := 10; g := 10
+   c := create (i +:= 1, g +:= 1, i)
+   write(@c, " ", i, " ", g)
+   # a variable result
+   x := [1, 2, 3]
+   c := create !x
+   while @c := 0
+   write(x[1], x[2], x[3])
+   c := create g
+   @c := "assigned"; write(g)
+   # transmission, both ways
+   consumer := create { x := @&main; repeat x := (writes("c", x, " ") & x * 10) @ &main }
+   @consumer
+   write(producer(consumer))
+   # p{...}
+   alt{1 to 4, !"ab"}
+   # two generators in step
+   c := create 1 to 3; d := create !"xyz"
+   while writes(@c, @d, " ")
+   write()
+   # scanning is per co-expression
+   c := create "abc" ? (move(1), &pos)
+   "hello" ? { move(3); writes(@c, " "); write(&pos, " ", &subject) }
+   write(type(&main), if &main === &current then " in main" else " elsewhere")
+   c := create (&main === &current) | "not main"
+   write(@c)
+end

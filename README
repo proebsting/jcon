@@ -58,6 +58,11 @@ brief:
     tools/ checks a change to the translator against the Icon program
     library; see tools/README.
 
+    interp/ is an interpreter for Icon, written in Icon, that walks the
+    decorated syntax tree.  A program can link it to evaluate Icon text
+    while it runs; see interp/README and the manual page
+    html/eval.md.
+
 Each JSON form has a JSON Schema in tran/, and a version and revision
 whose rule is given in tran/ast.icn.  TODO lists what was considered
 and put off.

@@ -1,0 +1,18 @@
+#  iconi.icn -- run an Icon program with the interpreter of ieval.icn
+#
+#  usage:  iconi file.icn [argument...]
+#
+#  The program is one source file; "link" declarations are ignored.
+#  ieval.icn says what else the interpreter does not do.
+
+link ieval
+
+procedure main(args)
+   local env, name, f
+
+   name := get(args) | stop("usage: iconi file.icn [argument...]")
+   env := icon_env()
+   icon_load(env, name) | stop(icon_errmsg)
+   f := ev_deref(\env.globals["main"]) | stop("iconi: no main procedure")
+   ev_invoke(f, [args], env)
+end

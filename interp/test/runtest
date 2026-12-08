@@ -1,0 +1,64 @@
+#!/bin/sh
+#
+#  runtest -- test the interpreter (run by "make test" in ..)
+#
+#  1. Programs of this directory are run by iconi and their output is
+#     compared with what icont's translation of them wrote (*.std).
+#  2. api.icn, a program that uses ieval.icn as a library, and the sample
+#     programs are run and compared with their expected output.
+#  3. Programs of the main test suite (../../test) that need nothing the
+#     interpreter lacks are run by iconi and compared with that suite's
+#     expected output.
+
+: ${MSTKSIZE:=4000000} ${COEXPSIZE:=1000000}
+export MSTKSIZE COEXPSIZE
+FAILED=""
+
+check() {	# check name: compare name.out with name.std
+    if cmp -s $1.std $1.out; then rm -f $1.out; else FAILED="$FAILED $1"; fi
+}
+
+for t in control tables coexp initial; do
+    echo $t:
+    ../iconi $t.icn >$t.out 2>&1
+    check $t
+done
+
+echo api:
+IPATH=.. icont -u -s -o api api.icn && ./api >api.out 2>&1
+check api
+rm -f api
+
+echo calc:
+../samples/calc <calc.in >calc.out 2>&1
+check calc
+echo select:
+../samples/select 'n % 2 = 0 & find("procedure")' <../samples/select.icn >select.out 2>&1
+check select
+echo tabulate:
+../samples/tabulate 1 4 'x ^ 2' 'x % 2 = 0 & "even"' '1 to x' >tabulate.out 2>&1
+check tabulate
+echo rules:
+../samples/rules >rules.out 2>&1
+check rules
+
+SUITE="args arith augment btrees center coerce collate concord cset cxprimes
+    diffwrds endetab errkwds every fncs1 gener genqueen htprep joins kross
+    large left level lexcmp map mathfunc meander mffsol mindfa nextctl
+    numeric others parse prefix primes proto queens radix random recogn
+    record right roman scan scan1 scan2 scanexit sets sieve statics strcont
+    string string1 subjpos substring suspvar table tgrlink trim wordcnt"
+echo main suite:
+for t in $SUITE; do
+    if [ -f ../../test/$t.dat ]; then in=../../test/$t.dat; else in=/dev/null; fi
+    (cd ../../test; ../interp/iconi $t.icn) <$in >suite.out 2>&1
+    cmp -s ../../test/$t.std suite.out || FAILED="$FAILED suite/$t"
+done
+rm -f suite.out
+
+if [ "x$FAILED" = "x" ]; then
+    echo "Testing successful."
+else
+    echo "Testing FAILED for: $FAILED"
+    exit 1
+fi

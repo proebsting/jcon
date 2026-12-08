@@ -1,0 +1,6 @@
+x := 6 * 7
+x + (1 to 3)
+upto('aeiou', "calculator")
+1 +
+x > 100
+every i := 1 to 3 do write(i); "done"

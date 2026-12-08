@@ -1,0 +1,25 @@
+#  calc.icn -- a calculator whose language is Icon
+#
+#  Each line of input is an Icon expression.  All of its results are
+#  written, so a generator shows everything it produces.  Variables last
+#  from one line to the next.
+#
+#	x := 6 * 7
+#	x + (1 to 3)
+#	upto('aeiou', "calculator")
+
+link ieval
+
+procedure main()
+   local env, line, tree, n
+
+   env := icon_env()
+   while line := read() do {
+      if tree := icon_compile(line) then {
+         n := 0
+         every write("   ", image(icon_eval(tree, env))) do n +:= 1
+         if n = 0 then write("   (no result)")
+         }
+      else write("   ", icon_errmsg)
+      }
+end

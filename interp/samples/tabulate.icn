@@ -1,0 +1,36 @@
+#  tabulate.icn -- tabulate functions of x that are given as text
+#
+#  usage:  tabulate from to 'expression' ...
+#
+#  Each expression is compiled once and evaluated for every x.  One that
+#  generates several results gets them all written; one that fails gets
+#  a dash.
+#
+#	tabulate 1 5 'x ^ 2' 'x % 2 = 0 & "even"' '1 to x'
+
+link ieval
+
+procedure main(args)
+   local env, lo, hi, trees, t, x, s
+
+   lo := integer(get(args)) & hi := integer(get(args)) & *args > 0 |
+      stop("usage: tabulate from to 'expression' ...")
+   trees := []
+   every s := !args do
+      put(trees, icon_compile(s)) | stop("tabulate: ", s, ": ", icon_errmsg)
+
+   writes(left("x", 6))
+   every writes(left(!args, 22))
+   write()
+   env := icon_env()
+   every x := lo to hi do {
+      icon_set(env, "x", x)
+      writes(left(x, 6))
+      every t := !trees do {
+         s := ""
+         every s ||:= icon_eval(t, env) || " "
+         writes(left(if *s = 0 then "-" else s, 22))
+         }
+      write()
+      }
+end

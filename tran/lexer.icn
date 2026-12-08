@@ -174,9 +174,10 @@ end
 
 procedure lex_error(msg)
     if \parse_tok_rec then {
-        stop("File ", lex_filename, ": ", "Line ", lex_lineno, " # ", msg)
+        front_error("File " || lex_filename || ": " || "Line " || lex_lineno ||
+                    " # " || msg)
     } else {
-        stop(msg)
+        front_error(msg)
     }
 end
 

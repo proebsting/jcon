@@ -368,6 +368,11 @@ global sem_lvalues	# set of names used with used_as "variable"
 global sem_copied	# set of names used in create expressions that are
 			# or may be local
 
+procedure semantic_error(msg, coord)
+    front_error((("File " || (\coord).file || "; Line " || coord.line) | "") ||
+                " # " || msg)
+end
+
 procedure ast_sem(parse, flagList)
     local decls, p, i, declared
 

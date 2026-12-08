@@ -1,0 +1,1140 @@
+#  ieval.icn -- an interpreter for Icon, written in Icon, for programs
+#  that want to evaluate Icon source text while they run
+#
+#  The interpreter walks the syntax tree that the Jcon translator's front
+#  end (tran/: lexer, parser, ast_sem) builds and decorates.  html/eval.md
+#  describes its use; iconi.icn runs a whole program with it.
+#
+#  THE PROCEDURES FOR A PROGRAM TO CALL
+#
+#  icon_compile(s)
+#	Parse the string s, an Icon expression (or several, separated by
+#	semicolons or newlines), and return its tree.  Fail if s is not
+#	valid, leaving the message in the global icon_errmsg.
+#  icon_env()
+#	Return a new, empty environment: the variables an expression sees.
+#  icon_set(env, name, value), icon_get(env, name)
+#	Assign to, or get the value of, a variable of the environment.
+#	icon_get fails if there is no such variable.
+#  icon_eval(tree, env)
+#	Generate the results of the expression in the environment.
+#  icon(s, env)
+#	The same for the string s, which is compiled the first time it is
+#	seen.  Without env, one environment is used for all such calls.
+#  icon_define(env, s), icon_load(env, filename)
+#	Add the procedures, records and globals that are declared in the
+#	string s, or in the file, to the environment.  Fail on an error,
+#	leaving the message in icon_errmsg.
+#  icon_allow(env, name, ...)
+#	Let expressions use the calling program's own global variables and
+#	procedures of these names.  Without this they see none of them.
+#  icon_call(env, name, arg, ...)
+#	Call the procedure of that name in the environment and generate
+#	its results.
+#
+#  Every other name in this file begins with "ev_".  Linking the file also
+#  brings in the translator's front end, whose names begin with "a_",
+#  "lex_", "parse_", "preproc_", "sem_" and "yy", and "front_error".
+#
+#  HOW IT WORKS
+#
+#  ev_eval(p, env) generates the results of node p.  Each is one of
+#
+#	a value
+#	a reference to a variable: an ev_Cell (a named variable; the cell
+#	    is the variable, and every use of the name yields the same
+#	    cell), an ev_Elem (an element of a list, table or record), an
+#	    ev_Sub (a substring of a variable), an ev_KeyRef (a keyword of
+#	    the host, such as &pos) or an ev_HostVar (a global of the
+#	    program that called icon_allow)
+#	an ev_Sig: break, next, return, fail or suspend on its way to its
+#	    owner.  It is not a result of the guest expression.
+#
+#  A node that consumes the results of a child tests each for a signal
+#  and suspends one that is not its own, resuming the child if it is
+#  itself resumed.  The owner of a break or next is its loop; of a return,
+#  fail or suspend, the invocation (ev_invoke).  A node whose result is a
+#  child's result says "suspend ev_eval(child)" and passes signals without
+#  looking.  A bounded expression is left at its first result.
+#
+#  ast_sem records, for every node, the ways control can leave it
+#  ("escapes").  If there are none, no signal can come out of the node,
+#  and ev_eval hands it to ev_evalx, which is written as plain Icon and
+#  does not look for signals.  Most nodes that are evaluated are of that
+#  kind.  ev_evalg is the general evaluator.
+#
+#  References are dereferenced as late as Icon does it: the operands of an
+#  operation and the arguments of a call after all of them have been
+#  evaluated, and the result of a procedure only if it is a local.
+#
+#  The environment is a record: the tables globals, locals and statics map
+#  a name to its cell; keys maps a variable keyword to its reference;
+#  level is &level; host, if not null, maps the names given to icon_allow
+#  to their references.  Scanning (&subject, &pos) and co-expressions are
+#  the host's own.
+#
+#  STACK SIZES
+#
+#  Icon takes the sizes of its stacks from the environment when a program
+#  starts.  The parser here runs in a co-expression, which needs COEXPSIZE
+#  to be at least 100000 (words); the procedures that compile fail, with
+#  a message that says so, if it is not.  Evaluation nests many calls for
+#  each level of the expression, so anything but a small expression also
+#  needs MSTKSIZE (default 10000) raised, or ends with "evaluation stack
+#  overflow"; 1000000 is ample for most uses.
+#
+#  WHAT IS NOT DONE
+#
+#  Refresh of a co-expression (^c) and graphics keywords stop the program.
+#  A run-time error is reported as an error in this file, not at the place
+#  in the text that was being evaluated.  Records and procedures of the
+#  evaluated text are not records and procedures of the host, so type,
+#  image, copy, sort, proc and args do not treat them properly, and r.f
+#  does not work on a record of the calling program.  "link" is ignored.
+#  String invocation finds only built-in functions.  &trace traces the
+#  interpreter itself.
+
+link ast, ast_sem, do_ops, lexer, parse, preprocessor
+
+#  Keep every procedure of the program, so that one that is named to
+#  icon_allow exists even if the program itself never calls it.
+invocable all
+
+global icon_errmsg		# the message of the last failure to compile
+
+global ev_compiler		# the co-expression that is compiling
+global ev_error_mark		# what it receives if there is an error
+
+#  ---- the procedures for a program to call
+
+procedure icon_compile(s)
+   local lines, d, e
+
+   lines := ["procedure ev_expression__(); suspend {",
+             "#line 0 \"expression\""]
+   s ? {
+      while put(lines, tab(upto('\n'))) do move(1)
+      put(lines, tab(0))
+      }
+   put(lines, "}", "end")
+   d := ev_front(create !lines)[1] | fail
+   e := d.code.body.nexprList[1].expr
+   if *e.semantics.escapes > 0 then {
+      icon_errmsg := "the expression has a " || e.semantics.escapes[1] ||
+         " that would leave it"
+      fail
+      }
+   return e
+end
+
+procedure icon_env()
+   local k
+   static keys
+   initial {
+      ev_FAILSIG := ev_Sig("fail")
+      keys := table()
+      every k := "dump" | "error" | "pos" | "progname" | "random" |
+                 "subject" | "trace" do keys[k] := ev_KeyRef(k)
+      }
+   return ev_Env(table(), table(), table(), keys, 0)
+end
+
+procedure icon_set(env, name, value)
+   if \env.locals[name] then env.locals[name].value := value
+   else env.locals[name] := ev_Cell(value, 1)
+   return value
+end
+
+procedure icon_get(env, name)
+   return (\env.locals[name]).value
+end
+
+procedure icon_eval(tree, env)
+   suspend ev_deref(ev_evalx(tree, env))
+end
+
+procedure icon(s, env)
+   local tree
+   static trees, shared
+   initial {
+      trees := table()
+      shared := icon_env()
+      }
+   tree := \trees[s] | (trees[s] := icon_compile(s)) | fail
+   /env := shared
+   suspend icon_eval(tree, env)
+end
+
+procedure icon_define(env, s)
+   local lines
+   lines := ["#line 0 \"definitions\""]
+   s ? {
+      while put(lines, tab(upto('\n'))) do move(1)
+      put(lines, tab(0))
+      }
+   return ev_declare(env, ev_front(create !lines))
+end
+
+procedure icon_load(env, filename)
+   local f
+   if not close(open(filename)) then {
+      icon_errmsg := "cannot open " || filename
+      fail
+      }
+   return ev_declare(env, ev_front(create preproc(, [filename])))
+end
+
+procedure icon_allow(env, names[])
+   return ev_allow ! push(names, env)
+end
+
+procedure icon_call(env, name, args[])
+   local f
+   f := ev_deref(\env.globals[name] | \(\env.host)[name]) |
+      stop("icon_call: no procedure ", name)
+   suspend ev_deref(ev_invoke(f, args, env))
+end
+
+#  ---- the front end
+
+#  Run the lexer, the parser and ast_sem over the lines that the
+#  co-expression produces, and return the list of decorated declarations.
+#  If there is an error, fail with the message in icon_errmsg.
+procedure ev_front(getline)
+   local c, d, decls, save
+
+   #  The parser runs in a co-expression, so that it can be abandoned at
+   #  an error.  Icon's default stack for a co-expression is far too
+   #  small for it, and overflowing it is not detected.
+   if not (integer(getenv("COEXPSIZE")) >= 100000) then {
+      icon_errmsg := "set the environment variable COEXPSIZE to 100000 or more"
+      fail
+      }
+   icon_errmsg := &null
+   /ev_error_mark := []
+   save := [front_error_hook, ev_compiler]
+   front_error_hook := ev_front_error
+   ev_compiler := &current
+   c := create yylex(getline)
+   c := create parse(c)
+   c := create ast_sem(c)
+   decls := []
+   while d := @c do
+      if d === ev_error_mark then break
+      else put(decls, d)
+   front_error_hook := save[1]
+   ev_compiler := save[2]
+   if d === ev_error_mark then fail
+   return decls
+end
+
+#  The front end calls this, in one of its co-expressions, when it finds
+#  an error.  That co-expression is abandoned.
+procedure ev_front_error(msg)
+   icon_errmsg := msg
+   ev_error_mark @ ev_compiler
+   stop("ieval: the front end was resumed after an error")
+end
+
+#  Add declarations to the globals of an environment.
+procedure ev_declare(env, decls)
+   local d, f, id
+   every d := !decls do
+      case type(d) of {
+      "a_ProcDecl":
+         env.globals[d.ident.id] := ev_Cell(ev_Proc(d.ident.id, d, table()))
+      "a_Global":
+         every id := (!d.idList).id do /env.globals[id] := ev_Cell()
+      "a_Record": {
+         f := []
+         every put(f, (!d.idlist).id)
+         env.globals[d.ident.id] := ev_Cell(ev_Ctor(d.ident.id, f))
+         }
+      }
+   return env
+end
+
+record ev_Env(globals, locals, statics, keys, level, host)
+record ev_Proc(name, decl, statics, started)	# a guest procedure
+record ev_Ctor(name, fields)			# a guest record constructor
+record ev_Rec(ctor, vals)				# a guest record
+record ev_Cell(value, islocal)
+record ev_Elem(t, k)				# the variable t[k]
+record ev_Sub(ref, i, j)				# the variable ref[i:j]
+record ev_KeyRef(name)
+record ev_HostVar(name)				# a global variable of the host
+record ev_Sig(kind, node, value)
+
+global ev_FAILSIG				# a constant: the signal for fail
+
+#  ---- variables
+
+#  Let the guest use the host program's global variables (procedures
+#  too) with these names.  Without this it sees none of them.  An
+#  identifier that is not a local or a global of the guest, and is in
+#  this list, is the host's variable: assigning to it assigns to the
+#  host's.  A name that is not a global of the host is refused.
+procedure ev_allow(env, names[])
+   local n
+   /env.host := table()
+   every n := !names do {
+      ev_hostvar(n) | stop("icon_allow: the program has no global variable ", n)
+      env.host[n] := ev_HostVar(n)
+      }
+   return env
+end
+
+#  The host's global variable with this name.  (variable() looks first
+#  at the locals of the procedure that calls it, so the call is here,
+#  where the only local has a name no global should have.)
+procedure ev_hostvar(ev_hostvar_name__)
+   return variable(ev_hostvar_name__)
+end
+
+procedure ev_deref(x)
+   case type(x) of {
+   "ev_Cell":   return x.value
+   "ev_Elem":   return x.t[x.k]
+   "ev_Sub":    return ev_deref(x.ref)[x.i:x.j]
+   "ev_KeyRef": return ev_getkey(x.name)
+   "ev_HostVar": return .ev_hostvar(x.name)
+   default:  return x
+   }
+end
+
+#  Assign v to the variable r; the result is the variable.
+procedure ev_assign(r, v)
+   local s
+   case type(r) of {
+   "ev_Cell":   r.value := v
+   "ev_Elem":   r.t[r.k] := v
+   "ev_Sub": {
+      s := string(ev_deref(r.ref)) | runerr(103, ev_deref(r.ref))
+      s[r.i:r.j] := v
+      ev_assign(r.ref, s) | fail
+      r.j := r.i + *string(v)		# as Icon: the same variable, resized
+      }
+   "ev_KeyRef": ev_setkey(r.name, v) | fail
+   "ev_HostVar": ev_hostvar(r.name) := v
+   default:  runerr(111, r)
+   }
+   return r
+end
+
+#  r <- v
+procedure ev_revassign(r, v)
+   local old
+   old := ev_deref(r)
+   r := ev_assign(r, v) | fail		# (a substring changes its bounds)
+   suspend r
+   ev_assign(r, old)
+end
+
+procedure ev_swap(a, b, reversible)
+   local x, y
+   x := ev_deref(a)
+   y := ev_deref(b)
+   ((a := ev_assign(a, y)) & (b := ev_assign(b, x))) | fail
+   if /reversible then return a
+   suspend a
+   ev_assign(a, x) & ev_assign(b, y)		# as Icon: stop if the first fails
+end
+
+procedure ev_getkey(k)
+   case k of {
+      "dump": return &dump
+      "error": return &error
+      "pos": return &pos
+      "progname": return &progname
+      "random": return &random
+      "subject": return &subject
+      "trace": return &trace
+   }
+end
+
+procedure ev_setkey(k, v)
+   case k of {
+      "dump": return &dump := v
+      "error": return &error := v
+      "pos": return &pos := v
+      "progname": return &progname := v
+      "random": return &random := v
+      "subject": return &subject := v
+      "trace": return &trace := v
+   }
+end
+
+#  What a procedure hands back for the result x of return or suspend:
+#  a local variable is dereferenced, any other variable is kept.
+procedure ev_result(x)
+   local r
+   r := x
+   while type(r) == "ev_Sub" do r := r.ref
+   return if type(r) == "ev_Cell" & \r.islocal then ev_deref(x) else x
+end
+
+#  The position that i specifies in something of length n.
+procedure ev_posn(i, n)
+   i := integer(i) | fail
+   if i <= 0 then i +:= n + 1
+   if 0 < i <= n + 1 then return i
+end
+
+#  x[k], for the reference or value a: as a variable if want is nonnull.
+procedure ev_subscript(a, k, want)
+   local c, i
+   c := ev_deref(a)
+   case type(c) of {
+   "list": {
+      c[k] | fail
+      return if \want then ev_Elem(c, k) else c[k]
+      }
+   "table":
+      return if \want then ev_Elem(c, k) else c[k]
+   "ev_Rec": {
+      k := c.ctor.fields[integer(k)]
+      member(c.vals, k) | fail
+      return if \want then ev_Elem(c.vals, k) else c.vals[k]
+      }
+   default: {
+      if /want | a === c then return c[k]
+      i := ev_posn(k, *c) | fail
+      c[i] | fail
+      return ev_Sub(a, i, i + 1)
+      }
+   }
+end
+
+#  ---- invocation
+
+procedure ev_invoke(f, args, caller)
+   local env, d, i, id, v, x
+
+   case type(f) of {
+   "ev_Proc": &null
+   "ev_Ctor": {
+      v := table()
+      every i := 1 to *f.fields do v[f.fields[i]] := args[i] | &null
+      return ev_Rec(f, v)
+      }
+   default: {
+      suspend f ! args			# a function of the host
+      fail
+      }
+   }
+
+   d := f.decl
+   env := ev_Env(caller.globals, table(), f.statics, caller.keys, caller.level + 1,
+              caller.host)
+   every i := 1 to *d.paramList do
+      env.locals[d.paramList[i].id] := ev_Cell(args[i] | &null, 1)
+   if \d.accumulate then
+      env.locals[d.paramList[-1].id].value := args[*d.paramList:0] | []
+   every x := !d.localsList do
+      if type(x) == "a_Statics" then
+         every id := (!x.idList).id do /f.statics[id] := ev_Cell()
+      else
+         every id := (!x.idList).id do /env.locals[id] := ev_Cell(, 1)
+
+   every v := ev_body(f, env) do		# only signals come out of a body
+      case v.kind of {
+         "suspend": suspend ev_result(v.value)
+         "return":  return ev_result(v.value)
+         "fail":    fail
+         default:   stop("ieval: ", v.kind, " left procedure ", f.name)
+         }
+   fail					# ran off the end
+end
+
+#  The initial clause, the first time, and then the body.  The clause is
+#  a bounded expression like a statement of the body, and what leaves it
+#  leaves the procedure; it is not tried again on a later call.
+procedure ev_body(f, env)
+   local v
+   if /f.started then {
+      f.started := 1
+      every v := ev_eval(\(\f.decl.code.init).expr, env) do
+         if type(v) == "ev_Sig" then suspend v else break
+      }
+   suspend ev_eval(f.decl.code.body, env)
+end
+
+#  ?t as a variable.  The host chooses the element, as it would for the
+#  guest; to learn which one it chose, the choice is made twice from the
+#  same state of &random: once to read the element and once to mark it.
+procedure ev_randelem(t)
+   local seed, old, mark, k
+   *t > 0 | fail
+   seed := &random
+   old := ?t
+   &random := seed
+   ?t := mark := []
+   every k := key(t) do
+      if t[k] === mark then {
+         t[k] := old
+         return ev_Elem(t, k)
+         }
+end
+
+#  ---- co-expressions
+#
+#  A guest co-expression is a co-expression of the host over the
+#  evaluation of its expression, so activation, transmission, *c, type
+#  and image are the host's.  It has its own copies of the locals, as in
+#  Icon.  Nothing can escape from a create, so the general evaluator is
+#  not needed inside it.  Refresh (^c) is not supported: the host would
+#  run the expression again, but with the copies as they then are.
+
+procedure ev_cocreate(e, env)
+   local t, k
+   t := table()
+   every k := key(env.locals) do t[k] := ev_Cell(env.locals[k].value, 1)
+   env := ev_Env(env.globals, t, env.statics, env.keys, env.level, env.host)
+   return create ev_result(ev_evalx(e, env))
+end
+
+#  The list of co-expressions that is the argument of p{e1, e2, ...}.
+procedure ev_colist(args, env)
+   local L
+   L := []
+   every put(L, ev_cocreate(!args.exprList, env))
+   return L
+end
+
+#  ---- helpers for eval
+
+#  Succeed if v is a break or next for this loop.
+procedure ev_mine(v, loop)
+   return type(v) == "ev_Sig" & (\v.node).semantics.target_loop === loop
+end
+
+#  The results of the operand of a break, which are the loop's results.
+procedure ev_brkval(b, env)
+   if \b.expr then suspend ev_eval(b.expr, env) else return &null
+end
+
+#  Generate the lists of the results of the expressions L[i:0], after
+#  acc, and the signals that come out of them.  Nothing is dereferenced.
+procedure ev_evlist(L, i, env, acc)
+   local v
+   if i > *L then return acc
+   every v := ev_eval(L[i], env) do
+      if type(v) == "ev_Sig" then suspend v
+      else suspend ev_evlist(L, i + 1, env, acc ||| [v])
+end
+
+#  (e1, e2, ..., en)
+procedure ev_mutual(L, i, env)
+   local v
+   every v := ev_eval(L[i], env) do
+      if type(v) == "ev_Sig" | i = *L then suspend v
+      else suspend ev_mutual(L, i + 1, env)
+end
+
+#  ---- eval
+
+#  force is nonnull if a variable is wanted whatever p's used_as says.
+#  eval is the general evaluator.  A node that nothing can escape from
+#  is handed to evalx, which need not look for signals.
+procedure ev_eval(p, env, force)
+   if *(\(\p).semantics).escapes = 0 then suspend ev_evalx(p, env, force)
+   else suspend ev_evalg(p, env, force)
+end
+
+#  Succeed if nothing can escape from p (which may be null).
+procedure ev_plain(p)
+   return /p | *p.semantics.escapes = 0
+end
+
+procedure ev_evargs(L, i, env, x)
+   if i > *L then return x
+   suspend 2(x[i] := ev_evalx(L[i], env), ev_evargs(L, i + 1, env, x))
+end
+
+procedure ev_mutualx(L, i, env)
+   if i = *L then suspend ev_evalx(L[i], env)
+   else suspend 2(ev_evalx(L[i], env), ev_mutualx(L, i + 1, env))
+end
+
+#  The evaluator for a node that nothing can escape from: no result is
+#  a signal.  A construct that is not here is done by evalg.
+procedure ev_evalx(p, env, force)
+   local a, b, f, x, i, args
+
+   case type(p) of {
+
+   "a_Intlit":     return p.int
+   "a_Reallit":    return p.real
+   "a_Stringlit":  return p.str
+   "a_Csetlit":    return p.str
+
+   "a_Ident":
+      case p.semantics.scope of {
+         "global":  return env.globals[p.id]
+         "static":  return env.statics[p.id]
+         "undeclared":
+            return \env.locals[p.id] | \env.globals[p.id] |
+               \(\env.host)[p.id] |
+               (env.globals[p.id] := ev_Cell(proc(p.id, 0))) |
+               (env.locals[p.id] := ev_Cell(, 1))
+         default:   return env.locals[p.id]
+         }
+
+   "a_Binop":
+      case p.op of {
+      "&":   suspend 2(ev_evalx(p.left, env), ev_evalx(p.right, env))
+      ":=":  suspend 3(a := ev_evalx(p.left, env), b := ev_evalx(p.right, env),
+                       ev_assign(a, ev_deref(b)))
+      "@":   suspend 3(a := ev_evalx(p.left, env), b := ev_evalx(p.right, env),
+                       ev_deref(a) @ ev_deref(b))
+      "@:=": suspend 3(a := ev_evalx(p.left, env), b := ev_evalx(p.right, env),
+                       ev_assign(a, ev_deref(a) @ ev_deref(b)))
+      "[]":  suspend 3(a := ev_evalx(p.left, env), b := ev_evalx(p.right, env),
+                       ev_subscript(a, ev_deref(b), if \force |
+                          p.semantics.used_as == "variable" then 1 else &null))
+      "+": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) + ev_deref(b))
+      "-": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) - ev_deref(b))
+      "*": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) * ev_deref(b))
+      "/": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) / ev_deref(b))
+      "%": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) % ev_deref(b))
+      "^": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ^ ev_deref(b))
+      "++": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ++ ev_deref(b))
+      "--": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) -- ev_deref(b))
+      "**": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ** ev_deref(b))
+      "||": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) || ev_deref(b))
+      "|||": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ||| ev_deref(b))
+      "<": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) < ev_deref(b))
+      "<=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) <= ev_deref(b))
+      "=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) = ev_deref(b))
+      ">=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) >= ev_deref(b))
+      ">": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) > ev_deref(b))
+      "~=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ~= ev_deref(b))
+      "<<": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) << ev_deref(b))
+      "<<=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) <<= ev_deref(b))
+      "==": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) == ev_deref(b))
+      ">>=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) >>= ev_deref(b))
+      ">>": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) >> ev_deref(b))
+      "~==": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ~== ev_deref(b))
+      "===": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) === ev_deref(b))
+      "~===": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_deref(a) ~=== ev_deref(b))
+      "+:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) + ev_deref(b)))
+      "-:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) - ev_deref(b)))
+      "*:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) * ev_deref(b)))
+      "/:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) / ev_deref(b)))
+      "%:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) % ev_deref(b)))
+      "^:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ^ ev_deref(b)))
+      "++:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ++ ev_deref(b)))
+      "--:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) -- ev_deref(b)))
+      "**:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ** ev_deref(b)))
+      "||:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) || ev_deref(b)))
+      "|||:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ||| ev_deref(b)))
+      "<:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) < ev_deref(b)))
+      "<=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) <= ev_deref(b)))
+      "=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) = ev_deref(b)))
+      ">=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) >= ev_deref(b)))
+      ">:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) > ev_deref(b)))
+      "~=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ~= ev_deref(b)))
+      "<<:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) << ev_deref(b)))
+      "<<=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) <<= ev_deref(b)))
+      "==:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) == ev_deref(b)))
+      ">>=:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) >>= ev_deref(b)))
+      ">>:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) >> ev_deref(b)))
+      "~==:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ~== ev_deref(b)))
+      "===:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) === ev_deref(b)))
+      "~===:=": suspend (a := ev_evalx(p.left, env), b := ev_evalx(p.right, env), ev_assign(a, ev_deref(a) ~=== ev_deref(b)))
+      default: suspend ev_evalg(p, env, force)
+      }
+
+   "a_Unop":
+      case p.op of {
+      "@": suspend @ev_deref(ev_evalx(p.operand, env))
+      "^": stop("ieval: ^ (refresh of a co-expression) is not supported")
+      "*": suspend * ev_deref(ev_evalx(p.operand, env))
+      "+": suspend + ev_deref(ev_evalx(p.operand, env))
+      "-": suspend - ev_deref(ev_evalx(p.operand, env))
+      "~": suspend ~ ev_deref(ev_evalx(p.operand, env))
+      default: suspend ev_evalg(p, env, force)
+      }
+
+   "a_Call":
+      if type(p.args) == "a_CoexpList" then
+         suspend 2(f := ev_evalx(p.fn, env), ev_invoke(ev_deref(f), [ev_colist(p.args, env)], env))
+      else
+      suspend 3(f := ev_evalx(p.fn, env),
+                x := ev_evargs(p.args.exprList, 1, env, list(*p.args.exprList)),
+                {  args := list(*x)
+                   every i := 1 to *x do args[i] := ev_deref(x[i])
+                   ev_invoke(ev_deref(f), args, env) })
+
+   "a_Create":
+      return ev_cocreate(p.expr, env)
+
+   "a_ToBy":
+      if \p.byexpr then
+         suspend 4(a := ev_evalx(p.fromexpr, env), b := ev_evalx(p.toexpr, env),
+                   x := ev_evalx(p.byexpr, env), ev_deref(a) to ev_deref(b) by ev_deref(x))
+      else
+         suspend 3(a := ev_evalx(p.fromexpr, env), b := ev_evalx(p.toexpr, env),
+                   ev_deref(a) to ev_deref(b))
+
+   "a_Mutual":
+      suspend ev_mutualx(p.exprList, 1, env)
+
+   "a_Compound": {
+      every x := p.exprList[1 to *p.exprList - 1] do ev_evalx(\x, env)
+      suspend ev_evalx(\p.exprList[-1], env)
+      }
+
+   "a_Alt":
+      suspend ev_evalx(!p.eList, env)
+
+   "a_RepAlt":
+      suspend |ev_evalx(p.expr, env)
+
+   "a_Not":
+      if ev_evalx(p.expr, env) then fail else return &null
+
+   "a_If":
+      if ev_evalx(p.expr, env) then suspend ev_evalx(p.thenexpr, env)
+      else suspend ev_evalx(\p.elseexpr, env)
+
+   "a_Limitation":
+      suspend ev_evalx(p.expr, env) \ ev_deref(ev_evalx(p.limit, env))
+
+   "a_Scan":
+      if p.op == "?" then suspend ev_deref(ev_evalx(p.expr, env)) ? ev_evalx(p.body, env)
+      else suspend ev_evalg(p, env, force)
+
+   #  A loop may have a break or next of its own inside it.
+
+   "a_Every":
+      if ev_plain(p.expr) & ev_plain(p.body) then
+         every ev_evalx(p.expr, env) do ev_evalx(\p.body, env)
+      else suspend ev_evalg(p, env, force)
+
+   "a_While":
+      if ev_plain(p.expr) & ev_plain(p.body) then
+         while ev_evalx(p.expr, env) do ev_evalx(\p.body, env)
+      else suspend ev_evalg(p, env, force)
+
+   "a_Until":
+      if ev_plain(p.expr) & ev_plain(p.body) then
+         until ev_evalx(p.expr, env) do ev_evalx(\p.body, env)
+      else suspend ev_evalg(p, env, force)
+
+   default:
+      suspend ev_evalg(p, env, force)
+   }
+end
+
+#  The general evaluator.
+procedure ev_evalg(p, env, force)
+   local v, a, b, k, n, c, f, x, s, i, j, want
+
+   want := \force | (if (\(\p).semantics).used_as == "variable" then 1 else &null)
+
+   case type(p) of {
+
+   "a_Intlit":     return p.int
+   "a_Reallit":    return p.real
+   "a_Stringlit":  return p.str
+   "a_Csetlit":    return p.str
+   "a_NoOp":       return &null
+   "null":         return &null		# an omitted expression
+
+   "a_Ident":
+      case p.semantics.scope of {
+         "global":  return env.globals[p.id]
+         "static":  return env.statics[p.id]
+         "undeclared":
+            #  a global of that name, or a built-in function, or a local
+            return \env.locals[p.id] | \env.globals[p.id] |
+               \(\env.host)[p.id] |
+               (env.globals[p.id] := ev_Cell(proc(p.id, 0))) |
+               (env.locals[p.id] := ev_Cell(, 1))
+         default:   return env.locals[p.id]
+         }
+
+   "a_Key":
+      case p.id of {
+      "fail":   fail
+      "level":  return env.level
+      "line":   return p.coord.line
+      "file":   return p.coord.file
+      "dump" | "error" | "pos" | "progname" | "random" | "subject" | "trace":
+         return env.keys[p.id]
+      "allocated": suspend &allocated
+      "ascii": suspend &ascii
+      "clock": suspend &clock
+      "collections": suspend &collections
+      "cset": suspend &cset
+      "current": suspend &current
+      "date": suspend &date
+      "dateline": suspend &dateline
+      "digits": suspend &digits
+      "e": suspend &e
+      "errornumber": suspend &errornumber
+      "errortext": suspend &errortext
+      "errorvalue": suspend &errorvalue
+      "errout": suspend &errout
+      "features": suspend &features
+      "host": suspend &host
+      "input": suspend &input
+      "lcase": suspend &lcase
+      "letters": suspend &letters
+      "main": suspend &main
+      "null": suspend &null
+      "output": suspend &output
+      "phi": suspend &phi
+      "pi": suspend &pi
+      "regions": suspend &regions
+      "source": suspend &source
+      "storage": suspend &storage
+      "time": suspend &time
+      "ucase": suspend &ucase
+      "version": suspend &version
+      default:  stop("ieval: &", p.id, " is not supported")
+      }
+
+   "a_Binop":
+      every a := ev_eval(p.left, env) do
+         if type(a) == "ev_Sig" then suspend a
+         else every b := ev_eval(p.right, env) do
+            if type(b) == "ev_Sig" then suspend b
+            else case p.op of {
+               "&":   suspend b
+               ":=":  suspend ev_assign(a, ev_deref(b))
+               "<-":  suspend ev_revassign(a, ev_deref(b))
+               ":=:": suspend ev_swap(a, b)
+               "<->": suspend ev_swap(a, b, 1)
+               "[]":  suspend ev_subscript(a, ev_deref(b), want)
+               "!":   suspend ev_invoke(ev_deref(a), ev_deref(b), env)
+               "&:=": suspend ev_assign(a, ev_deref(b))
+               "@":   suspend ev_deref(a) @ ev_deref(b)
+               "@:=": suspend ev_assign(a, ev_deref(a) @ ev_deref(b))
+               "+": suspend ev_deref(a) + ev_deref(b)
+               "-": suspend ev_deref(a) - ev_deref(b)
+               "*": suspend ev_deref(a) * ev_deref(b)
+               "/": suspend ev_deref(a) / ev_deref(b)
+               "%": suspend ev_deref(a) % ev_deref(b)
+               "^": suspend ev_deref(a) ^ ev_deref(b)
+               "++": suspend ev_deref(a) ++ ev_deref(b)
+               "--": suspend ev_deref(a) -- ev_deref(b)
+               "**": suspend ev_deref(a) ** ev_deref(b)
+               "||": suspend ev_deref(a) || ev_deref(b)
+               "|||": suspend ev_deref(a) ||| ev_deref(b)
+               "<": suspend ev_deref(a) < ev_deref(b)
+               "<=": suspend ev_deref(a) <= ev_deref(b)
+               "=": suspend ev_deref(a) = ev_deref(b)
+               ">=": suspend ev_deref(a) >= ev_deref(b)
+               ">": suspend ev_deref(a) > ev_deref(b)
+               "~=": suspend ev_deref(a) ~= ev_deref(b)
+               "<<": suspend ev_deref(a) << ev_deref(b)
+               "<<=": suspend ev_deref(a) <<= ev_deref(b)
+               "==": suspend ev_deref(a) == ev_deref(b)
+               ">>=": suspend ev_deref(a) >>= ev_deref(b)
+               ">>": suspend ev_deref(a) >> ev_deref(b)
+               "~==": suspend ev_deref(a) ~== ev_deref(b)
+               "===": suspend ev_deref(a) === ev_deref(b)
+               "~===": suspend ev_deref(a) ~=== ev_deref(b)
+               "+:=": suspend ev_assign(a, ev_deref(a) + ev_deref(b))
+               "-:=": suspend ev_assign(a, ev_deref(a) - ev_deref(b))
+               "*:=": suspend ev_assign(a, ev_deref(a) * ev_deref(b))
+               "/:=": suspend ev_assign(a, ev_deref(a) / ev_deref(b))
+               "%:=": suspend ev_assign(a, ev_deref(a) % ev_deref(b))
+               "^:=": suspend ev_assign(a, ev_deref(a) ^ ev_deref(b))
+               "++:=": suspend ev_assign(a, ev_deref(a) ++ ev_deref(b))
+               "--:=": suspend ev_assign(a, ev_deref(a) -- ev_deref(b))
+               "**:=": suspend ev_assign(a, ev_deref(a) ** ev_deref(b))
+               "||:=": suspend ev_assign(a, ev_deref(a) || ev_deref(b))
+               "|||:=": suspend ev_assign(a, ev_deref(a) ||| ev_deref(b))
+               "<:=": suspend ev_assign(a, ev_deref(a) < ev_deref(b))
+               "<=:=": suspend ev_assign(a, ev_deref(a) <= ev_deref(b))
+               "=:=": suspend ev_assign(a, ev_deref(a) = ev_deref(b))
+               ">=:=": suspend ev_assign(a, ev_deref(a) >= ev_deref(b))
+               ">:=": suspend ev_assign(a, ev_deref(a) > ev_deref(b))
+               "~=:=": suspend ev_assign(a, ev_deref(a) ~= ev_deref(b))
+               "<<:=": suspend ev_assign(a, ev_deref(a) << ev_deref(b))
+               "<<=:=": suspend ev_assign(a, ev_deref(a) <<= ev_deref(b))
+               "==:=": suspend ev_assign(a, ev_deref(a) == ev_deref(b))
+               ">>=:=": suspend ev_assign(a, ev_deref(a) >>= ev_deref(b))
+               ">>:=": suspend ev_assign(a, ev_deref(a) >> ev_deref(b))
+               "~==:=": suspend ev_assign(a, ev_deref(a) ~== ev_deref(b))
+               "===:=": suspend ev_assign(a, ev_deref(a) === ev_deref(b))
+               "~===:=": suspend ev_assign(a, ev_deref(a) ~=== ev_deref(b))
+               default: stop("ieval: operator ", p.op, " is not supported")
+               }
+
+   "a_Unop": {
+      every a := ev_eval(p.operand, env) do
+         if type(a) == "ev_Sig" then suspend a
+         else case p.op of {
+            ".":  suspend ev_deref(a)
+            "@":  suspend @ev_deref(a)
+            "^":  stop("ieval: ^ (refresh of a co-expression) is not supported")
+            "/":  if /ev_deref(a) then suspend a
+            "\\": if \ev_deref(a) then suspend a
+            "=":  suspend =ev_deref(a)
+            "?": {
+               c := ev_deref(a)
+               case type(c) of {
+                  "list" | "string":
+                     suspend ev_subscript(a, ?(0 < *c), want)
+                  "ev_Rec":
+                     suspend ev_subscript(a, ?(0 < *c.ctor.fields), want)
+                  "table":
+                     suspend if \want then ev_randelem(c) else ?c
+                  default:
+                     suspend ?c
+                  }
+               }
+            "!": {
+               c := ev_deref(a)
+               case type(c) of {
+                  "list" | "string": {
+                     i := 0
+                     while (i +:= 1) <= *(c := ev_deref(a)) do
+                        suspend ev_subscript(a, i, want)
+                     }
+                  "table":
+                     #  in the order of key(), whether variables or
+                     #  values are wanted
+                     every k := key(c) do
+                        suspend if \want then ev_Elem(c, k) else c[k]
+                  "ev_Rec":
+                     suspend ev_subscript(a, 1 to *c.ctor.fields, want)
+                  default:
+                     suspend !c
+                  }
+               }
+            "*": suspend * ev_deref(a)
+            "+": suspend + ev_deref(a)
+            "-": suspend - ev_deref(a)
+            "~": suspend ~ ev_deref(a)
+            default: stop("ieval: operator ", p.op, " is not supported")
+            }
+      }
+
+   "a_Sectionop":
+      every x := ev_evlist([p.val, p.left, p.right], 1, env, []) do
+         if type(x) == "ev_Sig" then suspend x
+         else {
+            a := x[1]
+            c := ev_deref(a)
+            i := ev_deref(x[2])
+            j := ev_deref(x[3])
+            if type(c) == "list" | a === c | /want then
+               suspend case p.op of {
+                  "[:]":  c[i:j]
+                  "[+:]": c[i+:j]
+                  "[-:]": c[i-:j]
+                  }
+            else if i := ev_posn(i, *c) then {
+               j := case p.op of {
+                  "[:]":  ev_posn(j, *c)
+                  "[+:]": i + j
+                  "[-:]": i - j
+                  } | fail
+               (1 <= j <= *c + 1) | fail
+               if i > j then i :=: j
+               if c[i:j] then suspend ev_Sub(a, i, j)
+               }
+            }
+
+   "a_Field": {
+      every a := ev_eval(p.expr, env) do
+         if type(a) == "ev_Sig" then suspend a
+         else {
+            c := ev_deref(a)
+            type(c) == "ev_Rec" & member(c.vals, p.field.id) |
+               stop("ieval: no field ", p.field.id)
+            if \want then suspend ev_Elem(c.vals, p.field.id)
+            else suspend c.vals[p.field.id]
+            }
+      }
+
+   "a_ToBy":
+      every x := ev_evlist([p.fromexpr, p.toexpr, p.byexpr], 1, env, []) do
+         if type(x) == "ev_Sig" then suspend x
+         else suspend ev_deref(x[1]) to ev_deref(x[2]) by (ev_deref(\x[3]) | 1) \ 1
+
+   "a_ListConstructor":
+      every x := ev_evlist(p.exprList, 1, env, []) do
+         if type(x) == "ev_Sig" then suspend x
+         else {
+            every i := 1 to *x do x[i] := ev_deref(x[i])
+            suspend x
+            }
+
+   "a_Call":
+      every f := ev_eval(p.fn, env) do
+         if type(f) == "ev_Sig" then suspend f
+         else if type(p.args) == "a_CoexpList" then
+            suspend ev_invoke(ev_deref(f), [ev_colist(p.args, env)], env)
+         else every x := ev_evlist(p.args.exprList, 1, env, []) do
+            if type(x) == "ev_Sig" then suspend x
+            else {
+               every i := 1 to *x do x[i] := ev_deref(x[i])	# only now, as Icon does
+               suspend ev_invoke(ev_deref(f), x, env)
+               }
+
+   "a_Mutual":
+      suspend ev_mutual(p.exprList, 1, env)
+
+   #  A bounded expression is left at its first result, which abandons
+   #  it; the signals that come before that result are passed on.
+
+   "a_Compound": {
+      every x := p.exprList[1 to *p.exprList - 1] do
+         every v := ev_eval(\x, env) do
+            if type(v) == "ev_Sig" then suspend v else break
+      suspend ev_eval(\p.exprList[-1], env)
+      }
+
+   "a_ProcBody":
+      every x := !p.nexprList do
+         every v := ev_eval(\x, env) do
+            if type(v) == "ev_Sig" then suspend v else break
+
+   "a_Alt":
+      suspend ev_eval(!p.eList, env)
+
+   "a_RepAlt":
+      repeat {
+         n := 0
+         every v := ev_eval(p.expr, env) do {
+            if type(v) ~== "ev_Sig" then n +:= 1
+            suspend v
+            }
+         if n = 0 then fail
+         }
+
+   "a_Not": {
+      every v := ev_eval(p.expr, env) do
+         if type(v) == "ev_Sig" then suspend v else fail
+      return &null
+      }
+
+   "a_If": {
+      every v := ev_eval(p.expr, env) do
+         if type(v) == "ev_Sig" then suspend v
+         else { suspend ev_eval(p.thenexpr, env); fail }
+      suspend ev_eval(\p.elseexpr, env)
+      }
+
+   "a_Case":
+      every v := ev_eval(p.expr, env) do
+         if type(v) == "ev_Sig" then suspend v
+         else {
+            v := ev_deref(v)
+            every c := !p.clauseList do
+               every x := ev_eval(c.expr, env) do
+                  if type(x) == "ev_Sig" then suspend x
+                  else if ev_deref(x) === v then {
+                     suspend ev_eval(c.body, env)
+                     fail
+                     }
+            suspend ev_eval(\p.dflt, env)
+            fail
+            }
+
+   "a_Limitation":
+      every n := ev_eval(p.limit, env) do
+         if type(n) == "ev_Sig" then suspend n
+         else {
+            n := ev_deref(n)
+            c := 0
+            if n > 0 then every v := ev_eval(p.expr, env) do {
+               if type(v) ~== "ev_Sig" then c +:= 1
+               suspend v
+               #  resumed after the nth result: stop here, without
+               #  resuming the expression
+               if c >= n then break
+               }
+            }
+
+   "a_Scan":
+      every a := ev_eval(p.expr, env) do
+         if type(a) == "ev_Sig" then suspend a
+         else if p.op == "?" then suspend ev_deref(a) ? ev_eval(p.body, env)
+         else every v := (ev_deref(a) ? ev_eval(p.body, env)) do
+            if type(v) == "ev_Sig" then suspend v
+            else suspend ev_assign(a, ev_deref(v))
+
+   #  The loops.  A break aimed at the loop ends it, and the results of
+   #  the break's operand are then the loop's.
+
+   "a_While" | "a_Until":
+      repeat {
+         k := &null			# whether the control expression succeeded
+         every v := ev_eval(p.expr, env) do
+            if ev_mine(v, p) then
+               if v.kind == "break" then { suspend ev_brkval(v.node, env); fail }
+               else break next		# next in the control expression
+            else if type(v) == "ev_Sig" then suspend v
+            else { k := 1; break }
+         if type(p) == "a_While" then { if /k then fail }
+         else if \k then fail
+         every v := ev_eval(\p.body, env) do
+            if ev_mine(v, p) then
+               if v.kind == "break" then { suspend ev_brkval(v.node, env); fail }
+               else break
+            else if type(v) == "ev_Sig" then suspend v
+            else break
+         }
+
+   "a_Repeat":
+      repeat
+         every v := ev_eval(p.expr, env) do
+            if ev_mine(v, p) then
+               if v.kind == "break" then { suspend ev_brkval(v.node, env); fail }
+               else break
+            else if type(v) == "ev_Sig" then suspend v
+            else break
+
+   "a_Every" | "a_Suspend": {
+      #  (ast_sem marked the operand of suspend as used for its value
+      #  when this was written; Icon suspends a variable as it returns one)
+      every v := ev_eval(p.expr, env, if type(p) == "a_Suspend" then 1 else &null) do {
+         if ev_mine(v, p) then {		# a break in the control expression
+            suspend ev_brkval(v.node, env)
+            fail
+            }
+         if type(v) == "ev_Sig" then { suspend v; next }
+         if type(p) == "a_Suspend" then
+            suspend ev_Sig("suspend", , v)	# ... and here the guest is resumed
+         every b := ev_eval(\p.body, env) do
+            if ev_mine(b, p) then
+               if b.kind == "break" then { suspend ev_brkval(b.node, env); fail }
+               else break
+            else if type(b) == "ev_Sig" then suspend b
+            else break
+         }
+      }
+
+   #  The nodes that send a signal.
+
+   "a_Return": {
+      every v := ev_eval(p.expr, env) do
+         if type(v) == "ev_Sig" then suspend v
+         else { suspend ev_Sig("return", , v); fail }
+      suspend ev_FAILSIG			# return e, where e fails
+      }
+
+   "a_Fail":
+      suspend ev_FAILSIG
+
+   "a_Break":
+      suspend ev_Sig("break", p)
+
+   "a_Next":
+      #  in the control expression of every or suspend, next just fails
+      if not (p.semantics.within == "control" &
+              type(p.semantics.target_loop) == ("a_Every" | "a_Suspend")) then
+         suspend ev_Sig("next", p)
+
+   default:
+      stop("ieval: ", type(p), " is not supported")
+   }
+end
+

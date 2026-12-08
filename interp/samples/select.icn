@@ -1,0 +1,30 @@
+#  select.icn -- write the lines of standard input for which an Icon
+#  expression succeeds
+#
+#  usage:  select 'expression'
+#
+#  The expression sees two variables: "line", the text of the line, and
+#  "n", its number.  The line is also the subject of scanning, so the
+#  string-analysis functions can be used directly.
+#
+#	select 'find("procedure")'
+#	select '*line > 72'
+#	select 'n % 2 = 0 & not match("#")'
+
+link ieval
+
+procedure main(args)
+   local env, tree, line, n
+
+   tree := icon_compile(args[1]) |
+      stop("select: ", \icon_errmsg | "usage: select 'expression'")
+   env := icon_env()
+   n := 0
+   while line := read() do {
+      icon_set(env, "line", line)
+      icon_set(env, "n", n +:= 1)
+      # the expression is evaluated inside this scan, so it sees the line
+      # as &subject
+      line ? if icon_eval(tree, env) then write(line)
+      }
+end

@@ -1,0 +1,7 @@
+tea     2 at  40 =    90
+rice   12 at  30 =   288
+salt   10 at   5 =    40
+   note: rice: bulk
+   note: salt: bulk
+bulk orders: 2
+secret is &null to the rules

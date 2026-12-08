@@ -1,0 +1,23 @@
+procedure r()
+   initial return "from initial"
+   return "from body"
+end
+procedure f()
+   initial fail
+   return "from body"
+end
+procedure s()
+   initial { suspend "i1" | "i2"; write("  after suspend in initial") }
+   suspend "b1" | "b2"
+end
+procedure n()
+   static k
+   initial { k := 0; if k = 0 then return "early" ; k := 99 }
+   return k +:= 1
+end
+procedure main()
+   write(r()); write(r())
+   write(f() | "failed"); write(f() | "failed")
+   every write(s()); every write(s())
+   write(n()); write(n()); write(n())
+end

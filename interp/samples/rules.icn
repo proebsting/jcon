@@ -1,0 +1,54 @@
+#  rules.icn -- let the user of a program supply some of its logic
+#
+#  usage:  rules [file]
+#
+#  The program prices a list of orders.  How a price is adjusted is not
+#  in the program: it is read as Icon text (from the file, or the text
+#  below) when the program runs.  That text may
+#
+#     define procedures, which the program then calls by name;
+#     call the program's own procedure "discount", and read and assign
+#     its global variable "log", because the program allows those two
+#     names.  It can see no other part of the program.
+
+link ieval
+
+global log		# what the rules did, for the report
+global secret		# the rules cannot see this
+
+procedure discount(price, percent)
+   return price - price * percent / 100
+end
+
+procedure main(args)
+   local env, text, f, order
+
+   text := "procedure adjust(item, qty, price)\n_
+               if qty >= 10 then {\n_
+                  put(log, item || \": bulk\")\n_
+                  price := discount(price, 20)\n_
+                  }\n_
+               if item == \"tea\" then price +:= 5\n_
+               return price * qty\n_
+            end\n"
+   if f := open(args[1]) then {
+      text := ""
+      while text ||:= read(f) || "\n"
+      close(f)
+      }
+
+   log := []
+   secret := "not for the rules"
+   env := icon_env()
+   icon_allow(env, "discount", "log")
+   icon_define(env, text) | stop("rules: ", icon_errmsg)
+
+   every order := ["tea", 2, 40] | ["rice", 12, 30] | ["salt", 10, 5] do
+      write(left(order[1], 6), right(order[2], 3), " at ", right(order[3], 3),
+            " = ", right(icon_call ! ([env, "adjust"] ||| order), 5))
+   every write("   note: ", !log)
+
+   # an expression can ask about the result, too
+   write("bulk orders: ", icon("*log", env))
+   write("secret is ", image(icon("secret", env)), " to the rules")
+end

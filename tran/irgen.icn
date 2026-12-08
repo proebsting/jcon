@@ -1551,11 +1551,6 @@ procedure ir_make_sentinel(L)
     return L
 end
 
-procedure semantic_error(msg, coord)
-    writes(&errout, "File ", (\coord).file, "; Line ", coord.line)
-    stop(" # ", msg)
-end
-
 procedure ir_max_st(st, t)
     st.tmp <:= t.tmp
     st.lab <:= t.lab

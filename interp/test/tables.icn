@@ -1,0 +1,19 @@
+procedure main()
+   local t, i, k, L
+   t := table()
+   every i := 1 to 20 do t[i] := i
+   &random := 7
+   every 1 to 8 do writes(?t, " ")
+   write()
+   &random := 7
+   every 1 to 8 do ?t +:= 1000
+   L := sort(t)
+   every i := !L do if i[2] > 1000 then writes(i[1], ":", i[2], " ")
+   write()
+   every !t *:= 2
+   every writes(!t, " ")
+   write()
+   t := table(); t["only"] := 1; ?t := "set"; write(t["only"])
+   t := table(); write(?t | "empty table fails")
+   write(&random)
+end

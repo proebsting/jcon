@@ -1,0 +1,10 @@
+*.u1
+*.u2
+iconi
+samples/calc
+samples/select
+samples/tabulate
+samples/rules
+test/*.out
+test/api
+iconi.icx

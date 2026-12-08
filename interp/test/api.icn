@@ -1,0 +1,21 @@
+link ieval
+global hits
+procedure main()
+   local env, e, t
+   env := icon_env()
+   every writes(icon("(1 to 3) || !\"ab\""), " "); write()
+   write(icon("1 +") | ("error: " || icon_errmsg))
+   write(icon("x := 1; return x") | ("error: " || icon_errmsg))
+   write(icon("every i := 1 to 3 do if i = 2 then break; i"))
+   icon_set(env, "s", "hello"); write(icon("reverse(s) || *s", env))
+   icon("t := 7", env); write(icon_get(env, "t"), " ", icon_get(env, "nope") | "no such variable")
+   icon_define(env, "procedure sq(n)\n   return n * n\nend\nprocedure upto3()\n   suspend 1 to 3\nend") | write(icon_errmsg)
+   every writes(icon("sq(upto3())", env), " "); write()
+   every writes(icon_call(env, "upto3"), " "); write(icon_call(env, "sq", 12))
+   write(icon_define(env, "procedure bad(\n") | ("error: " || icon_errmsg))
+   write(icon_define(env, "procedure b()\n   break\nend") | ("error: " || icon_errmsg))
+   hits := 0; icon_allow(env, "hits"); every icon("hits +:= 1 to 4", env); write(hits)
+   e := icon_compile("x +:= 1")
+   icon_set(env, "x", 0); every 1 to 5 do icon_eval(e, env); write(icon_get(env, "x"))
+   write(icon("&subject", env) == "" & "host scanning state is its own")
+end

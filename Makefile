@@ -21,6 +21,7 @@ build:
 	cd html; $(MAKE)
 	cd tran; $(MAKE)
 	cd jcon; $(MAKE)
+	cd interp; $(MAKE)
 
 jj:
 	cd tran; $(MAKE) jj
@@ -28,6 +29,7 @@ jj:
 
 test:	build
 	cd test; $(MAKE)
+	cd interp; $(MAKE) test
 
 
 install:
@@ -39,6 +41,7 @@ clean:
 	rm -f */.#*
 	cd html;  $(MAKE) clean
 	cd tran;  $(MAKE) clean
+	cd interp; $(MAKE) clean
 	cd jcon;  $(MAKE) clean
 	cd test;  $(MAKE) clean
 	cd gtest; $(MAKE) clean

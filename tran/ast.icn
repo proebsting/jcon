@@ -9,6 +9,18 @@
 #		The parser numbers nodes from 1 in source order, parents
 #		before children.
 
+#  An error in the source program, found by the lexer, the parser or
+#  ast_sem.  The translator writes the message and stops.  A program
+#  that uses these phases as a library (see interp/) may set
+#  front_error_hook to a procedure: it is called with the message in
+#  place of stopping, and it must not return.
+global front_error_hook
+
+procedure front_error(msg)
+    (\front_error_hook)(msg)
+    stop(msg)
+end
+
 record a_NoOp(coord, ir, semantics, node_id)
 record a_Field(expr, field, coord, ir, semantics, node_id)
 record a_Scan(op, expr, body, coord, ir, semantics, node_id)
