@@ -2549,6 +2549,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2569,6 +2583,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -2641,6 +2657,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2664,6 +2694,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -2717,6 +2749,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2738,6 +2784,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -2809,6 +2857,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2832,6 +2894,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -2908,6 +2972,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2932,6 +3010,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -2985,6 +3065,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -3006,6 +3100,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false
@@ -3062,6 +3158,20 @@
      ],
      "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"none\": it never produces a result (&fail; break, next, return and fail, which only transfer control; a loop that no break exits; any operation with such an operand). \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call is \"any_number\". The keywords of the Icon language have their own results: most are \"one\"; &fail is \"none\"; &errornumber, &errortext and &errorvalue are \"at_most_one\"; &allocated, &collections, &features, &regions and &storage are \"any_number\". Any other keyword (a graphics keyword, or one that a run-time system adds) is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An assignment can fail unless its left operand is an identifier, a field, a subscript or a section, because an assignment to a keyword can fail. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks; unless it is a repeat, it can also fail. An expression with alternatives (if, case, e1 | e2) is \"none\" only if all of them are. Run-time errors are not counted."
     },
+    "yields": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if a result of the expression can be a variable, \"value\" if it never is. The other half of used_as: only where both are \"variable\" is there a variable to keep, and where used_as is \"value\" and yields is \"variable\" there is one to dereference. From the form of the expression alone. These can yield a variable: an identifier, a field, a subscript, a call, an assignment of any kind, !x, ?x and @x; /x, \\x and a section if their first operand can; and an expression whose result is a part's result, if the part can. Of the keywords of the Icon language only &dump, &error, &pos, &progname, &random, &subject and &trace are variables; a keyword that is not of the language may be one. Everything else is \"value\", and so is an expression that has no result."
+    },
+    "reachable": {
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "\"no\" if the expression can never be evaluated, because what must come before it never lets control through; otherwise \"yes\". Not reached: in a procedure body or compound expression, what follows an expression that never completes; among the operands of an operation or the arguments of a call, what follows one that never completes or whose results are \"none\"; the then branch, the clauses of a case, and the body of a while, every or suspend, if the control expression never completes or its results are \"none\"; the else branch and the body of an until, if it never completes; an alternative after one that never completes; and everything inside an expression that is not reached. An expression never completes if it neither produces a result nor fails where it stands: break, next, return, fail; a repeat that no break exits; another loop that no break exits and whose control expression never completes; a compound expression containing such an expression; an if whose control expression never completes or whose two branches both never complete; another operation whose first operand never completes. This differs from having no result: what follows &fail in a compound expression is reached. Conservative: \"yes\" does not promise that the expression can be evaluated."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -3084,6 +3194,8 @@
     "boundedness",
     "needs",
     "results",
+    "yields",
+    "reachable",
     "escapes"
    ],
    "additionalProperties": false

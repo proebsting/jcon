@@ -47,6 +47,7 @@ procedure main(args)
    p := [@p, s @ p, [], (1, 2, 3), 2(1, 2, 3), f(), f(,), -i, i === s]
    suspend gen(i) do count := 1
    fail
+   count := 0
 end
 
 procedure gen(a, b[])

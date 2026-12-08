@@ -8,7 +8,7 @@
 #  expression node is filled in.  The code generators rely on it.
 #
 #  Every expression gets one of the records below.  All of them have these
-#  five fields, which come last in the record:
+#  seven fields, which come last in the record:
 #	used_as
 #		"variable" if the expression may be used as a variable (for
 #		example, assigned to, or returned from a procedure); "value"
@@ -83,6 +83,51 @@
 #		also fail.  An expression with alternatives (if, case,
 #		e1 | e2) is "none" only if all of them are.
 #		Run-time errors are not counted.
+#	yields
+#		"variable" if a result of the expression can be a variable,
+#		and "value" if it never is.  This is the other half of
+#		used_as, which says whether the context may want a variable:
+#		only where both are "variable" is there a variable to keep,
+#		and where used_as is "value" and yields is "variable" there
+#		is one to dereference.
+#		The rule is from the form of the expression alone.  These
+#		can yield a variable: an identifier, a field, a subscript,
+#		a call, an assignment of any kind, !x, ?x and @x; /x, \x and
+#		a section if their first operand can; and an expression
+#		whose result is a part's result, if the part can.  Of the
+#		keywords of the Icon language only &dump, &error, &pos,
+#		&progname, &random, &subject and &trace are variables; any
+#		other keyword that is not of the language may be one.
+#		Everything else is "value", and so is an expression that has
+#		no result.
+#	reachable
+#		"no" if the expression can never be evaluated, and otherwise
+#		"yes".  An expression is not reached if what must come
+#		before it never lets control through:
+#		    in a procedure body or a compound expression, what
+#		    follows an expression that never completes;
+#		    among the operands of an operation or the arguments of
+#		    a call, what follows one that never completes or whose
+#		    results are "none";
+#		    the then branch, the clauses of a case, and the body of
+#		    a while, every or suspend, if the control expression
+#		    never completes or its results are "none"; the else
+#		    branch and the body of an until, if it never completes;
+#		    an alternative that follows one that never completes.
+#		Everything inside an expression that is not reached is not
+#		reached.
+#		An expression never completes if it neither produces a
+#		result nor fails where it stands: break, next, return and
+#		fail; a repeat that no break exits; another loop that no
+#		break exits and whose control expression never completes;
+#		a compound expression with such an expression in it; an if
+#		whose control expression never completes or whose two
+#		branches both never complete; and another operation whose
+#		first operand never completes.  This is not the same as
+#		having no result: &fail has none, but what follows it in a
+#		compound expression is reached.
+#		The rule is conservative: "yes" does not promise that the
+#		expression can be evaluated.
 #	escapes
 #		a list of the ways control can leave the expression other
 #		than by its producing a result or failing, in this order:
@@ -205,7 +250,7 @@
 #	"create e", but there is no a_Create node to carry the names.
 #	Each field is a list with one element for each argument, in order:
 #	the list of names that sem_Create would have for that argument.
-#	The record does not have the five common fields, because an
+#	The record does not have the seven common fields, because an
 #	argument list is not an expression.
 #
 #  every other expression:  sem_Expr(...)
@@ -285,19 +330,19 @@
 #  order.  The wording and the rules are those of the Icon translator.
 #  The code generators report the other semantic errors.
 
-record sem_Expr(used_as, boundedness, needs, results, escapes)
+record sem_Expr(used_as, boundedness, needs, results, yields, reachable, escapes)
 record sem_Ident(scope, global_kind, declaration, used_as, boundedness,
-                 needs, results, escapes)
+                 needs, results, yields, reachable, escapes)
 record sem_Scan(enclosing_scan, used_as, boundedness, needs, results,
-                escapes)
+                yields, reachable, escapes)
 record sem_Loop(enclosing_loop, breaks, enclosing_scan, used_as, boundedness,
-                needs, results, escapes)
+                needs, results, yields, reachable, escapes)
 record sem_Exit(target_loop, break_number, within, enclosing_scan, used_as,
-                boundedness, needs, results, escapes)
+                boundedness, needs, results, yields, reachable, escapes)
 record sem_Return(enclosing_scan, used_as, boundedness, needs, results,
-                  escapes)
+                  yields, reachable, escapes)
 record sem_Create(local_names, undeclared_names, used_as, boundedness, needs,
-                  results, escapes)
+                  results, yields, reachable, escapes)
 record sem_CoexpList(local_names, undeclared_names)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables, names_in_creates, escapes)
@@ -444,6 +489,8 @@ procedure sem_proc(p)
                       sort(sem_lvalues), sort(sem_copied),
                       sem_escape_list(sem_escapes(p.code)))
     sem_results(p.code)
+    sem_yields(p.code)
+    sem_reach(p.code)
 end
 
 #  Set the escapes of every expression in p, and return what escapes p.
@@ -956,6 +1003,284 @@ procedure sem_either(a, b)
         return if b = 4 then 4 else ior(b, 1)
     }
     return if b = 4 then ior(a, 1) else ior(a, b)
+end
+
+#  Set the yields of every expression in p.
+procedure sem_yields(p)
+    local x, s, v
+    static valuekeys, valueops
+
+    initial {
+        #  the keywords of the Icon language that are not variables
+        valuekeys := set()
+        every insert(valuekeys, "allocated" | "ascii" | "clock" |
+                     "collections" | "cset" | "current" | "date" |
+                     "dateline" | "digits" | "e" | "errornumber" |
+                     "errortext" | "errorvalue" | "errout" | "fail" |
+                     "features" | "file" | "host" | "input" | "lcase" |
+                     "letters" | "level" | "line" | "main" | "null" |
+                     "output" | "phi" | "pi" | "regions" | "source" |
+                     "storage" | "time" | "ucase" | "version")
+        #  the binary operators whose result is never a variable
+        valueops := set()
+        every insert(valueops, "+" | "-" | "*" | "/" | "%" | "^" | "||" |
+                     "|||" | "++" | "--" | "**" | "<" | "<=" | "=" | ">=" |
+                     ">" | "~=" | "<<" | "<<=" | "==" | ">>=" | ">>" |
+                     "~==" | "===" | "~===")
+    }
+
+    if type(p) == "list" then {
+        every sem_yields(!p)
+        return
+    }
+    if not match("record a_", image(p)) then {
+        return
+    }
+    every x := !p do {
+        if type(x) == "list" | match("record a_", image(x)) then {
+            sem_yields(x)
+        }
+    }
+    s := \p.semantics | return
+    if type(s) == "sem_CoexpList" then {
+        return
+    }
+    v := &null
+    case type(p) of {
+    "a_Ident" | "a_Field" | "a_Call": {
+        v := 1
+        }
+    "a_Key": {
+        if not member(valuekeys, p.id) then v := 1
+        }
+    "a_Sectionop": {
+        v := sem_var(p.val)
+        }
+    "a_Unop": {
+        if p.op == ("/" | "\\") then {
+            v := sem_var(p.operand)
+        } else if not (p.op == ("+" | "-" | "~" | "*" | "." | "^" | "=")) then {
+            v := 1              # !x, ?x, @x, and any other
+        }
+        }
+    "a_Binop": {
+        if p.op == "&" then {
+            v := sem_var(p.right)
+        } else if not member(valueops, p.op) then {
+            v := 1              # assignments, x[i], and any other
+        }
+        }
+    "a_Scan": {
+        v := if p.op == "?" then sem_var(p.body) else 1
+        }
+    "a_Limitation" | "a_RepAlt": {
+        v := sem_var(p.expr)
+        }
+    "a_Alt": {
+        v := sem_var(!p.eList)
+        }
+    "a_If": {
+        v := sem_var(p.thenexpr | p.elseexpr)
+        }
+    "a_Case": {
+        v := sem_var((!p.clauseList).body | p.dflt)
+        }
+    "a_Compound" | "a_Mutual": {
+        v := sem_var(p.exprList[-1])
+        }
+    "a_Every" | "a_While" | "a_Until" | "a_Repeat" | "a_Suspend": {
+        v := sem_var((!s.breaks).expr)
+        }
+    }
+    # with no result there is no variable
+    if s.results == "none" then {
+        v := &null
+    }
+    s.yields := if \v then "variable" else "value"
+    return
+end
+
+#  Succeed if expression x, which has been through sem_yields, can yield
+#  a variable.
+procedure sem_var(x)
+    if (\x).semantics.yields == "variable" then {
+        return 1
+    }
+end
+
+#  Set the reachable of every expression in p.  dead is nonnull if p is
+#  not reached.  Return nonnull if p never completes: it neither produces
+#  a result nor fails where it stands.
+procedure sem_reach(p, dead)
+    local nc, c, t, i
+
+    case type(p) of {
+    "null": {
+        return
+        }
+    "a_ProcCode": {
+        sem_reach(p.init, dead)
+        sem_reach(p.body, dead)
+        return
+        }
+    "a_Initial": {
+        sem_reach(p.expr, dead)
+        return
+        }
+    "a_ProcBody": {
+        sem_reach_stmts(p.nexprList, dead)
+        return
+        }
+    }
+    p.semantics.reachable := if /dead then "yes" else "no"
+    nc := &null
+    case type(p) of {
+    "a_NoOp" | "a_Ident" | "a_Key" |
+    "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
+        }
+    "a_Field" | "a_Not" | "a_RepAlt": {
+        nc := sem_reach(p.expr, dead)
+        }
+    "a_Unop": {
+        nc := sem_reach(p.operand, dead)
+        }
+    "a_Create": {
+        sem_reach(p.expr, dead)
+        }
+    "a_Return" | "a_Break": {
+        sem_reach(p.expr, dead)
+        nc := 1
+        }
+    "a_Fail" | "a_Next": {
+        nc := 1
+        }
+    "a_Binop": {
+        nc := sem_reach_ops([p.left, p.right], dead)
+        }
+    "a_Mutual" | "a_ListConstructor": {
+        nc := sem_reach_ops(p.exprList, dead)
+        }
+    "a_ToBy": {
+        nc := sem_reach_ops([p.fromexpr, p.toexpr, p.byexpr], dead)
+        }
+    "a_Sectionop": {
+        nc := sem_reach_ops([p.val, p.left, p.right], dead)
+        }
+    "a_Limitation": {
+        nc := sem_reach_ops([p.limit, p.expr], dead)        # limit first
+        }
+    "a_Scan": {
+        nc := sem_reach_ops([p.expr, p.body], dead)
+        }
+    "a_Call": {
+        if type(p.args) == "a_CoexpList" then {
+            nc := sem_reach(p.fn, dead)
+            if \nc | sem_none(p.fn) then {
+                dead := 1
+            }
+            every sem_reach(!p.args.exprList, dead)
+        } else {
+            nc := sem_reach_ops([p.fn] ||| p.args.exprList, dead)
+        }
+        }
+    "a_Alt": {
+        every i := 1 to *p.eList do {
+            c := sem_reach(p.eList[i], dead)
+            if i = 1 then {
+                nc := c
+            }
+            if \c then {
+                dead := 1
+            }
+        }
+        }
+    "a_Compound": {
+        nc := sem_reach_stmts(p.exprList, dead)
+        }
+    "a_If": {
+        nc := sem_reach(p.expr, dead)
+        if \nc then {
+            dead := 1
+        }
+        t := sem_reach(p.thenexpr, if sem_none(p.expr) then 1 else dead)
+        c := sem_reach(p.elseexpr, dead)
+        if \t & \c then {
+            nc := 1
+        }
+        }
+    "a_Case": {
+        nc := sem_reach(p.expr, dead)
+        if \nc | sem_none(p.expr) then {
+            dead := 1
+        }
+        every c := !p.clauseList do {
+            sem_reach(c.expr, dead)
+            sem_reach(c.body, dead)
+        }
+        sem_reach(p.dflt, dead)
+        }
+    "a_While" | "a_Until" | "a_Every" | "a_Suspend": {
+        nc := sem_reach(p.expr, dead)
+        if \nc | (type(p) ~== "a_Until" & sem_none(p.expr)) then {
+            dead := 1
+        }
+        sem_reach(p.body, dead)
+        # a break makes the loop complete
+        if *p.semantics.breaks > 0 then {
+            nc := &null
+        }
+        }
+    "a_Repeat": {
+        sem_reach(p.expr, dead)
+        if *p.semantics.breaks = 0 then {
+            nc := 1
+        }
+        }
+    default: {
+        stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
+        }
+    }
+    return nc
+end
+
+#  Set the reachable of the operands in list L of one operation, which
+#  are evaluated in order, each only if the one before it had a result.
+#  Return nonnull if the operation never completes.
+procedure sem_reach_ops(L, dead)
+    local nc, c, i
+
+    every i := 1 to *L do {
+        c := sem_reach(L[i], dead)
+        if i = 1 then {
+            nc := c
+        }
+        if \c | sem_none(L[i]) then {
+            dead := 1
+        }
+    }
+    return nc
+end
+
+#  Set the reachable of the expressions in list L, which are evaluated in
+#  order whatever their outcomes.  Return nonnull if one of them never
+#  completes.
+procedure sem_reach_stmts(L, dead)
+    local nc, i
+
+    every i := 1 to *L do {
+        if \sem_reach(L[i], dead) then {
+            nc := dead := 1
+        }
+    }
+    return nc
+end
+
+#  Succeed if expression x, which has been through sem_results, never
+#  produces a result.
+procedure sem_none(x)
+    if (\x).semantics.results == "none" then {
+        return 1
+    }
 end
 
 #  Decorate loop p and make it the innermost enclosing loop.
