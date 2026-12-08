@@ -1306,7 +1306,8 @@ procedure ir(p, st, inuse, target)
 
     rval := "rval"
     bounded := "always bounded"
-    if type(\p.semantics) ~== "sem_Proc" then {
+    if \p.semantics &
+       not (type(p.semantics) == ("sem_Proc" | "sem_CoexpList")) then {
         if p.semantics.used_as == "variable" then {
             rval := &null
         }

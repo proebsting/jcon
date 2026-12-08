@@ -804,6 +804,10 @@
     "coord": {
      "type": "null",
      "description": "always null; the Call has the position"
+    },
+    "semantics": {
+     "$ref": "#/$defs/CoexpListSemantics",
+     "description": "present only in a decorated tree"
     }
    },
    "required": [
@@ -2077,7 +2081,7 @@
      "$ref": "#/$defs/Coordinate"
     },
     "semantics": {
-     "$ref": "#/$defs/ExprSemantics",
+     "$ref": "#/$defs/CreateSemantics",
      "description": "present only in a decorated tree"
     }
    },
@@ -2889,6 +2893,100 @@
     "used_as",
     "boundedness",
     "escapes"
+   ],
+   "additionalProperties": false
+  },
+  "CreateSemantics": {
+   "description": "Semantic information of a create expression.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CreateSemantics"
+    },
+    "local_names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names of the procedure's parameters and locals that the expression refers to, anywhere inside it. A co-expression has its own copies of these, made when it is created; they are the only variables of the procedure that it needs a copy of. Statics and globals are shared, not copied, and are not listed."
+    },
+    "undeclared_names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names with scope \"undeclared\" that the expression refers to. Each is copied too if it turns out at link time to be a local."
+    },
+    "used_as": {
+     "enum": [
+      "variable",
+      "value"
+     ],
+     "description": "\"variable\" if the expression may be used as a variable (assigned to, passed by reference, returned from a procedure); \"value\" if only its value is needed. The rule is conservative: a procedure argument that is not a plain identifier counts as a possible variable."
+    },
+    "boundedness": {
+     "enum": [
+      "bounded",
+      "unbounded"
+     ],
+     "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
+    },
+    "escapes": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "break",
+       "fail",
+       "next",
+       "return",
+       "suspend"
+      ]
+     },
+     "description": "the ways control can leave the expression other than by its producing a result or failing, in this order. \"break\": it has a break that exits a loop outside it. \"fail\", \"return\", \"suspend\": it has one of those. \"next\": it has a next for a loop outside it. A break or next counts only against expressions inside its target loop. Nothing escapes a create expression. With \"suspend\" control leaves the procedure and may come back; with the others it does not. Not recorded, because the tree cannot show them: a run-time error, a call of stop, exit or runerr, and the activation of a co-expression."
+    }
+   },
+   "required": [
+    "type",
+    "local_names",
+    "undeclared_names",
+    "used_as",
+    "boundedness",
+    "escapes"
+   ],
+   "additionalProperties": false
+  },
+  "CoexpListSemantics": {
+   "description": "Semantic information of the arguments of p{e1, e2, ...}. Each argument is made into a co-expression as if written \"create e\", but there is no Create node to carry the names it copies; they are here. It lacks used_as, boundedness and escapes because an argument list is not an expression.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CoexpListSemantics"
+    },
+    "local_names": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "one element for each argument, in order: what the local_names of CreateSemantics would be for that argument"
+    },
+    "undeclared_names": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "one element for each argument, in order: what the undeclared_names of CreateSemantics would be for that argument"
+    }
+   },
+   "required": [
+    "type",
+    "local_names",
+    "undeclared_names"
    ],
    "additionalProperties": false
   },

@@ -22,6 +22,18 @@ exit status 1
 --- e := write{1, return}
 File semerrtmp.icn; Line 3 # invalid context for return or fail
 exit status 1
+--- while e do { e := create break; next }
+File semerrtmp.icn; Line 3 # invalid context for break
+exit status 1
+--- while e do e := create next
+File semerrtmp.icn; Line 3 # invalid context for next
+exit status 1
+--- while e do write{1, break}
+File semerrtmp.icn; Line 3 # invalid context for break
+exit status 1
+--- while e do { e := create break; next } (jcont -b)
+File semerrtmp.icn; Line 3 # invalid context for break
+exit status 1
 --- break (jcont -b)
 File semerrtmp.icn; Line 3 # invalid context for break
 exit status 1
@@ -31,13 +43,13 @@ exit status 1
 --- e := create suspend 1 (jcont -b)
 File semerrtmp.icn; Line 3 # invalid context for suspend
 exit status 1
---- while e do { e := create break; next }
+--- while e do { e := create while e do break; next }
 exit status 0
 --- e := create 1; return e
 exit status 0
 --- repeat while e do break break
 exit status 0
---- while e do { e := create break; next } (jcont -b)
+--- while e do { e := create while e do break; next } (jcont -b)
 exit status 0
 --- procedure main(a, a);end;
 File semerrtmp.icn; Line 1 # "a": redeclared identifier
@@ -92,6 +104,8 @@ exit status 1
 --- procedure main();&bogus;end;
 File semerrtmp.icn; Line 2 # "bogus": invalid keyword
 exit status 1
+--- while e do { e := create while e do break; next }
+exit status 0
 --- global p, g, g;procedure p(g);end;global p, g;record r(p, g);
 exit status 0
 --- procedure write(x);local p;end;procedure p(write);end; (jcont -b)

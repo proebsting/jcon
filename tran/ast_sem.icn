@@ -123,6 +123,30 @@
 #	enclosing_scan
 #		as for a_Scan
 #
+#  a_Create:
+#  sem_Create(local_names, undeclared_names, used_as, boundedness, escapes)
+#	local_names
+#		sorted names of the parameters and locals of the procedure
+#		that the expression refers to, anywhere inside it.  A
+#		co-expression has its own copies of these, made when it is
+#		created, so what it does to them is not seen outside and the
+#		other way round; and they are the only ones of the
+#		procedure's variables that it needs a copy of.  Statics and
+#		globals are not listed: they are shared, not copied.
+#	undeclared_names
+#		sorted names with scope "undeclared" that the expression
+#		refers to.  Each is copied too if it turns out at link time
+#		to be a local.
+#
+#  a_CoexpList, the arguments of p{e1, e2, ...}:
+#  sem_CoexpList(local_names, undeclared_names)
+#	Each argument is made into a co-expression as if it were written
+#	"create e", but there is no a_Create node to carry the names.
+#	Each field is a list with one element for each argument, in order:
+#	the list of names that sem_Create would have for that argument.
+#	The record does not have the three common fields, because an
+#	argument list is not an expression.
+#
 #  every other expression:  sem_Expr(used_as, boundedness, escapes)
 #
 #  a_ProcDecl:
@@ -154,7 +178,9 @@
 #		record is allowed, as is one that repeats another.  Whether
 #		two files of a program declare the same name is not known
 #		until the program is linked.)
-#	invalid context for break	(or next) there is no loop to exit
+#	invalid context for break	(or next) there is no loop to exit;
+#		a loop outside an enclosing create expression, or outside
+#		an argument of p{...}, does not count
 #	invalid context for return or fail
 #	invalid context for suspend	it is inside a create expression
 #  Redeclarations are looked for first, over the whole file in source
@@ -170,6 +196,8 @@ record sem_Loop(enclosing_loop, breaks, enclosing_scan, used_as, boundedness,
 record sem_Exit(target_loop, break_number, within, enclosing_scan, used_as,
                 boundedness, escapes)
 record sem_Return(enclosing_scan, used_as, boundedness, escapes)
+record sem_Create(local_names, undeclared_names, used_as, boundedness, escapes)
+record sem_CoexpList(local_names, undeclared_names)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables, escapes)
 
@@ -185,7 +213,9 @@ global sem_loops	# stack of [loop node, rv, bd, number of scans outside
 			# it, part being decorated ("control" or "body")]
 			# for the enclosing loops
 global sem_scans	# stack of the enclosing a_Scan nodes
-global sem_creates	# number of enclosing create expressions
+global sem_creates	# stack of [set of local names, set of undeclared
+			# names] referred to in the enclosing create
+			# expressions
 global sem_used		# table: scope -> set of names used with that scope
 global sem_lvalues	# set of names used with used_as "variable"
 
@@ -302,7 +332,7 @@ procedure sem_proc(p)
     sem_lvalues := set()
     sem_loops := []
     sem_scans := []
-    sem_creates := 0
+    sem_creates := []
 
     sem_expr(p.code, "rval", "bounded")
 
@@ -342,6 +372,9 @@ procedure sem_escapes(p)
         "a_Suspend": insert(e.kinds, "suspend")
         # nothing in a create expression can leave it
         "a_Create":  e := sem_escaping(set(), set(), set())
+        # nor can anything leave an argument of p{...}, and the argument
+        # list is not an expression
+        "a_CoexpList":  return sem_escaping(set(), set(), set())
     }
     # a break or next of this loop does not leave it
     delete(e.breaks, p)
@@ -392,6 +425,10 @@ procedure sem_expr(p, rv, bd)
             scope := "undeclared"
         }
         insert(\sem_used[scope], p.id)
+        case scope of {
+            "parameter" | "local":  every insert((!sem_creates)[1], p.id)
+            "undeclared":           every insert((!sem_creates)[2], p.id)
+        }
         if /rv then {
             insert(sem_lvalues, p.id)
         }
@@ -507,9 +544,17 @@ procedure sem_expr(p, rv, bd)
         sem_expr(p.fn, "rval")
         if type(p.args) == "a_CoexpList" then {
             # f{e1, e2} is f([create e1, create e2])
-            sem_creates +:= 1
-            every sem_expr(!p.args.exprList, &null)
-            sem_creates -:= 1
+            p.args.semantics := sem_CoexpList([], [])
+            saved_loops := sem_loops
+            every c := !p.args.exprList do {
+                put(sem_creates, [set(), set()])
+                sem_loops := []
+                sem_expr(c, &null)
+                c := pull(sem_creates)
+                put(p.args.semantics.local_names, sort(c[1]))
+                put(p.args.semantics.undeclared_names, sort(c[2]))
+            }
+            sem_loops := saved_loops
         } else {
             every c := !p.args.exprList do {
                 sem_expr(c, if type(c) == "a_Ident" then "rval" else &null)
@@ -517,10 +562,15 @@ procedure sem_expr(p, rv, bd)
         }
         }
     "a_Create": {
-        p.semantics := sem_Expr(use, bnd)
-        sem_creates +:= 1
+        # the loops outside a create expression cannot be exited or
+        # continued from inside it
+        put(sem_creates, [set(), set()])
+        saved_loops := sem_loops
+        sem_loops := []
         sem_expr(p.expr, &null)
-        sem_creates -:= 1
+        sem_loops := saved_loops
+        c := pull(sem_creates)
+        p.semantics := sem_Create(sort(c[1]), sort(c[2]), use, bnd)
         }
     "a_Every": {
         sem_enter_loop(p, rv, bd)
@@ -543,7 +593,7 @@ procedure sem_expr(p, rv, bd)
         pull(sem_loops)
         }
     "a_Suspend": {
-        sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
+        *sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
         sem_enter_loop(p, rv, bd)
         sem_expr(p.expr, "rval")
         sem_loops[-1][5] := "body"
@@ -551,13 +601,13 @@ procedure sem_expr(p, rv, bd)
         pull(sem_loops)
         }
     "a_Return": {
-        sem_creates = 0 |
+        *sem_creates = 0 |
             semantic_error("invalid context for return or fail", p.coord)
         p.semantics := sem_Return(scan, use, bnd)
         sem_expr(p.expr, &null, bounded)
         }
     "a_Fail": {
-        sem_creates = 0 |
+        *sem_creates = 0 |
             semantic_error("invalid context for return or fail", p.coord)
         p.semantics := sem_Return(scan, use, bnd)
         }

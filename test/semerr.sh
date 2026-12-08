@@ -37,15 +37,20 @@ try 'e := create fail'
 try 'e := create suspend 1'
 try 'e := create { e := create 1; return }'
 try 'e := write{1, return}'
+# a create expression cannot exit or continue a loop outside it
+try 'while e do { e := create break; next }'
+try 'while e do e := create next'
+try 'while e do write{1, break}'
+try 'while e do { e := create break; next }' -b
 # the ucode generator relies on the same checks
 try 'break' -b
 try 'e := create return' -b
 try 'e := create suspend 1' -b
 # these are valid
-try 'while e do { e := create break; next }'
+try 'while e do { e := create while e do break; next }'
 try 'e := create 1; return e'
 try 'repeat while e do break break'
-try 'while e do { e := create break; next }' -b
+try 'while e do { e := create while e do break; next }' -b
 # redeclarations
 tryprog 'procedure main(a, a)' 'end'
 tryprog 'procedure main()' 'local a, a' 'end'
@@ -67,6 +72,7 @@ tryprog 'invocable all, "foo", "-":1' 'procedure main()' 'end'
 tryprog 'procedure main()' 'write(&bogus)' 'end'
 tryprog 'procedure main()' '&bogus' 'end'
 # these are valid
+try 'while e do { e := create while e do break; next }'
 tryprog 'global p, g, g' 'procedure p(g)' 'end' 'global p, g' 'record r(p, g)'
 tryprog 'procedure write(x)' 'local p' 'end' 'procedure p(write)' 'end' -b
 ) >semerr.out
