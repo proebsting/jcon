@@ -48,7 +48,7 @@ expression, and the intermediate representation from which code is
 generated can both be written as JSON and read back,
 and the intermediate representation no longer presumes the Jcon
 run-time system.
-The `README` file of the distribution describes them.
+The `README.md` file of the distribution describes them.
 An interpreter written in Icon uses the same front end to let a program
 [evaluate Icon text while it runs](eval.md).
 

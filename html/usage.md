@@ -55,7 +55,7 @@ The JSON files are meant for other tools, including other
 implementations of Icon, that use Jcon's translator as a front end.
 Their forms are described by the schemas
 `tran/jcon-ast.schema.json` and
-`tran/jcon-ir.schema.json` and by the `README`
+`tran/jcon-ir.schema.json` and by the `README.md`
 file of the distribution.
 
 The following options are mainly for debugging Jcon:
