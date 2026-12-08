@@ -3,7 +3,7 @@
 > **Status:** this interpreter is a proof of concept.  It shows that the
 > decorated syntax tree is enough to run Icon directly, and it works on
 > the programs it is tested with, but it is not being developed further;
-> see [What it does not do](#what-it-does-not-do) for what it does not do.
+> see [What it does not do](#what-it-does-not-do) below.
 
 This directory holds an interpreter for Icon that is itself an Icon
 program.  It walks the syntax tree that the Jcon translator's front end
