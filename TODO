@@ -35,3 +35,13 @@ Deferred December 2026; option 3 was the recommendation.
 
 Annotations of the syntax tree that were considered and deferred are
 listed in the header of tran/ast_sem.icn.
+
+Use "results" to avoid indirect jumps in the IR.  An unbounded if, case,
+alternation or loop gets a label temporary; each branch (or the operand of
+each break) stores its resume label there with MoveLabel, and the
+construct is resumed by an IndirectGoto through it.  irgen.icn does this
+even where the branch has nothing to resume.  A branch whose results are
+"one", "at_most_one" or "none" could send resumption straight to failure,
+and a construct all of whose branches are like that would need no
+temporary and no indirect jump.  This would change the code Jcon
+generates, so it needs the library comparison.  Noted December 2026.
