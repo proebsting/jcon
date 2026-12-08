@@ -2767,6 +2767,18 @@
      "$ref": "#/$defs/NodeReference",
      "description": "the loop that is exited or continued. It is the innermost enclosing loop, except that the operand of a break belongs to whatever encloses the loop that break exits: in \"break break\" the second break targets the next loop out."
     },
+    "break_number": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "for a Break, its place in the target loop's \"breaks\", counting from 1 (so the loop's breaks[break_number - 1] is this node); null for a Next. It can serve as the tag by which the loop tells which break was taken."
+    },
     "within": {
      "enum": [
       "control",
@@ -2816,6 +2828,7 @@
    "required": [
     "type",
     "target_loop",
+    "break_number",
     "within",
     "enclosing_scan",
     "used_as",

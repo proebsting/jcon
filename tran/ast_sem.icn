@@ -91,13 +91,18 @@
 #		as for a_Scan
 #
 #  a_Break, a_Next:
-#  sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness, escapes)
+#  sem_Exit(target_loop, break_number, within, enclosing_scan, used_as,
+#	    boundedness, escapes)
 #	target_loop
 #		the node of the loop that is exited or continued.  This is
 #		the innermost enclosing loop, except that the operand of a
 #		break belongs to whatever encloses the loop the break exits,
 #		so in "break break" the second break targets the next loop
 #		out.
+#	break_number
+#		for a break, its place in the target loop's list of breaks,
+#		counting from 1; null for a next.  It can serve as the tag
+#		by which the loop tells which break was taken.
 #	within
 #		the part of the target loop that the node lies in: "control"
 #		for the expression that drives the loop (the one after every,
@@ -162,8 +167,8 @@ record sem_Ident(scope, global_kind, declaration, used_as, boundedness,
 record sem_Scan(enclosing_scan, used_as, boundedness, escapes)
 record sem_Loop(enclosing_loop, breaks, enclosing_scan, used_as, boundedness,
                 escapes)
-record sem_Exit(target_loop, within, enclosing_scan, used_as, boundedness,
-                escapes)
+record sem_Exit(target_loop, break_number, within, enclosing_scan, used_as,
+                boundedness, escapes)
 record sem_Return(enclosing_scan, used_as, boundedness, escapes)
 record sem_Proc(global_names, undeclared_names,
                 names_used_as_variables, escapes)
@@ -557,15 +562,16 @@ procedure sem_expr(p, rv, bd)
         p.semantics := sem_Return(scan, use, bnd)
         }
     "a_Next": {
-        p.semantics := sem_Exit(sem_loops[-1][1], sem_loops[-1][5],
+        p.semantics := sem_Exit(sem_loops[-1][1], &null, sem_loops[-1][5],
                                 scan, use, bnd) |
             semantic_error("invalid context for next", p.coord)
         }
     "a_Break": {
         c := sem_loops[-1] |
             semantic_error("invalid context for break", p.coord)
-        p.semantics := sem_Exit(c[1], c[5], scan, use, bnd)
         put(c[1].semantics.breaks, p)
+        p.semantics := sem_Exit(c[1], *c[1].semantics.breaks, c[5],
+                                scan, use, bnd)
         # the operand of break is evaluated in place of the loop it exits
         saved_loops := sem_loops
         saved_scans := sem_scans
