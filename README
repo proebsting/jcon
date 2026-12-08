@@ -145,6 +145,13 @@ The rules for sites:
     produced a result.  Each execution of the invoking instruction begins
     the site afresh.
 
+    A keyword is resumed with ir_ResumeSite unless the Icon language
+    says it has no further result: of its keywords only &allocated,
+    &collections, &features, &regions and &storage are generators.  A
+    keyword that is not of the language, such as a graphics keyword or
+    one that a run-time system adds, is treated as a generator; resuming
+    one that is not simply fails.
+
     An invocation with no site, or with a site that is in no
     ir_ResumeSite, is never resumed.  After optimization about half of
     all sites are like that.

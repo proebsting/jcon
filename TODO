@@ -18,21 +18,6 @@ Better List implementation, a la v9.
 
 Review documentation and bring up to date.
 
-Make the IR's treatment of keywords independent of the Jcon runtime.
-irgen.icn calls bc_key_generator, which comes from the Jcon keyword table
-in interfacegen.icn, to decide whether resuming a keyword re-enters it
-(ResumeSite) or just fails.  That puts Jcon's answer into IR that other
-runtimes are meant to use.  The choices:
-    1.  Leave it.
-    2.  Have irgen use the "results" that ast_sem records for the keyword.
-	Standard keywords come out the same; graphics keywords and unknown
-	ones get a ResumeSite they may not need, so Jcon's code for programs
-	that use them gets slightly larger.
-    3.  As 2, and have lower.icn consult the Jcon table to turn the unused
-	ResumeSite of a non-generator keyword back into a jump to failure,
-	so that Jcon's output does not change.
-Deferred December 2026; option 3 was the recommendation.
-
 Annotations of the syntax tree that were considered and deferred are
 listed in the header of tran/ast_sem.icn.
 

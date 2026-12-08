@@ -1260,7 +1260,10 @@ procedure ir_a_Key(p, st, inuse, target, bounded, rval)
             ir_Key(ir_coord(p.coord), target, ir_key(p.id), p.ir.failure, closure),
             ir_Goto(ir_coord(p.coord), p.ir.success)
 	    ])
-	if bc_key_generator(p.id) then {
+        #  Only a keyword of the Icon language that is known to have no
+        #  further result fails when resumed.  Any other, such as a graphics
+        #  keyword or one that a run-time system adds, may be a generator.
+	if p.semantics.results == "any_number" then {
             suspend ir_chunk(p.ir.resume, [
                 ir_ResumeSite(ir_coord(p.coord), target, closure, p.ir.failure),
                 ir_Goto(ir_coord(p.coord), p.ir.success)
@@ -1614,6 +1617,12 @@ end
 #  it is bounded if bounded is nonnull, and only its value is needed.
 procedure ir_synth(p, bounded)
     p.semantics := sem_Expr("value", if /bounded then "unbounded" else "bounded")
+    if type(p) == "a_Key" then
+        p.semantics.results := case p.id of {
+            "null":  "one"
+            "fail":  "none"
+            default: "any_number"
+            }
     return p
 end
 

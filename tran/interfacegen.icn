@@ -86,17 +86,6 @@ procedure keywords()
     write("\t}")
     write("\treturn t[name]")
     write("end")
-    write("procedure bc_key_generator(name)")
-    write("\tstatic t")
-    write("\tinitial {")
-    write("\t\tt := set()")
-    every i := \!keys do {
-	if \i[4] then
-	    write("\t\tinsert(t, ", image(\i[3]|i[1]), ")")
-    }
-    write("\t}")
-    write("\treturn member(t, name)")
-    write("end")
 end
 
 procedure operators()
