@@ -18,7 +18,7 @@ DEST = /must/specify/DEST/to/install
 
 
 build:
-	cd html; $(MAKE)
+	cd doc;  $(MAKE)
 	cd tran; $(MAKE)
 	cd jcon; $(MAKE)
 	cd interp; $(MAKE)
@@ -39,7 +39,7 @@ install:
 
 clean:
 	rm -f */.#*
-	cd html;  $(MAKE) clean
+	cd doc;   $(MAKE) clean
 	cd tran;  $(MAKE) clean
 	cd interp; $(MAKE) clean
 	cd jcon;  $(MAKE) clean

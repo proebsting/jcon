@@ -17,7 +17,7 @@ procedure main()
 end
 ```
 
-The manual page [html/eval.md](../html/eval.md) describes
+The manual page [doc/eval.md](../doc/eval.md) describes
 that: compiling a string to a tree, environments and their variables,
 defining procedures in the text, and letting the text use chosen globals
 of the program.  The header of `ieval.icn` lists the procedures.

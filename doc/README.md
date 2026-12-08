@@ -1,4 +1,4 @@
-# jcon/html — Jcon documentation directory
+# jcon/doc — Jcon documentation directory
 
 The documentation is written in Markdown, one page to a file, and can be
 read as it is.  [index.md](index.md) is the starting point; it lists the

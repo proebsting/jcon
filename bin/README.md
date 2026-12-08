@@ -2,7 +2,7 @@
 
 This directory holds everything needed to compile programs using Jcon.
 After building, all other directories can be discarded — although you
-may wish to keep the `html` directory, which contains documentation.
+may wish to keep the `doc` directory, which contains documentation.
 
 For more information about Jcon, see <http://www.cs.arizona.edu/icon/jcon/>.
 

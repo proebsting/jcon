@@ -12,8 +12,8 @@ written in Icon was added; [Changes of 2026](#changes-of-2026-a-front-end-that-o
 below describes that work.
 The graphics facilities have not been revisited.
 
-The documentation is in the `html` directory, written in Markdown;
-start at [html/index.md](html/index.md).  The Jcon website is
+The documentation is in the `doc` directory, written in Markdown;
+start at [doc/index.md](doc/index.md).  The Jcon website is
 <http://www.cs.arizona.edu/icon/jcon/>.
 
 Jcon can be freely redistributed; see the [COPYRIGHT](COPYRIGHT) file.
@@ -49,8 +49,8 @@ There are no configuration options.
 When the build completes, the `bin` directory contains everything
 needed to run Jcon.  It can be used in place or copied elsewhere.
 The rest of the Jcon distribution can be deleted if no longer wanted,
-although you may wish to save the `html` (documentation) directory.
-[html/install.md](html/install.md) has the details.
+although you may wish to save the `doc` (documentation) directory.
+[doc/install.md](doc/install.md) has the details.
 
 
 ## Changes of 2026: a front end that other systems can use
@@ -79,7 +79,7 @@ work; in brief:
 - `interp/` is an interpreter for Icon, written in Icon, that walks the
   decorated syntax tree.  A program can link it to evaluate Icon text
   while it runs; see [interp/README.md](interp/README.md) and the manual page
-  [html/eval.md](html/eval.md).
+  [doc/eval.md](doc/eval.md).
 
 Each JSON form has a JSON Schema in `tran/`, and a version and revision
 whose rule is given in `tran/ast.icn`.  [TODO](TODO) lists what was

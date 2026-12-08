@@ -26,7 +26,7 @@ elif command -v cmark-gfm >/dev/null 2>&1; then
 elif python3 -c 'import markdown' >/dev/null 2>&1; then
     convert() { python3 -m markdown -x tables -x fenced_code; }
 else
-    echo "html: no Markdown converter (pandoc, cmark-gfm or Python's" \
+    echo "doc: no Markdown converter (pandoc, cmark-gfm or Python's" \
 	"markdown); read the .md files"
     exit 0
 fi

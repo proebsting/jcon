@@ -44,7 +44,7 @@ There are no configuration options.
 When the build completes, the `bin` directory contains
 everything needed to run Jcon.
 It can be used in place or copied elsewhere.
-The `html` directory, which contains documentation,
+The `doc` directory, which contains documentation,
 is also worth keeping.
 The rest of the Jcon distribution can be deleted if no longer wanted.
 
@@ -58,7 +58,7 @@ make jj
 
 ## Documentation
 
-The documentation is written in Markdown, in the `html` directory,
+The documentation is written in Markdown, in the `doc` directory,
 and can be read as it is; `index.md` is the starting point.
 If a Markdown converter is installed (`pandoc`, `cmark-gfm`, or the
 `markdown` module of Python), `make` also writes each page as
@@ -98,7 +98,7 @@ The subdirectories within the Jcon tree are as follows:
 | `jcon` | source code for the run-time system |
 | `interp` | an interpreter for Icon written in Icon, for programs that evaluate Icon text as they run (see [Evaluating Icon Text at Run Time](eval.md)) |
 | `tools` | scripts that check a change to the translator against the Icon program library |
-| `html` | the documentation pages |
+| `doc` | the documentation pages |
 | `test` | automated test collection for validating Jcon |
 | `gtest` | manually run test collection for graphics |
 | `demo` | demonstration programs utilizing graphics |

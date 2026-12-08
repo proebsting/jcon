@@ -2,7 +2,7 @@
 #  that want to evaluate Icon source text while they run
 #
 #  The interpreter walks the syntax tree that the Jcon translator's front
-#  end (tran/: lexer, parser, ast_sem) builds and decorates.  html/eval.md
+#  end (tran/: lexer, parser, ast_sem) builds and decorates.  doc/eval.md
 #  describes its use; iconi.icn runs a whole program with it.
 #
 #  THE PROCEDURES FOR A PROGRAM TO CALL
