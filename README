@@ -1,10 +1,14 @@
 JCON 2.2+git README
 September 10, 1999
 September 5, 2014
+December 8, 2026
 
 
 This is Jcon, a Java implementation of the Icon programming language.
-This code is not actively maintained, but you are welcome to explore.
+It was written in 1997-1999.  In 2026 its translator was reworked so
+that the front end can serve other systems, and an Icon interpreter
+written in Icon was added; "CHANGES OF 2026" below describes that work.
+The graphics facilities have not been revisited.
 
 The documentation is in the html directory, written in Markdown;
 start at html/index.md.  The Jcon website is
@@ -24,7 +28,11 @@ QUICK INSTALLATION SUMMARY
 Jcon requires:
     A Unix system with a POSIX shell (/bin/sh)
     Version 9 of Icon  (www.cs.arizona.edu/icon/current)
-    Java 6 or newer  (possibly Java 5)
+    Java 8 or newer
+
+The work of 2026 was tested with Icon 9.5.25a and Java 27 on macOS,
+using the automated test suite; older versions of Java were not tried
+again.
 
 The icont, javac, java, and jar programs must be in the search path.
 Go to the top level of the Jcon distribution and type "make".
