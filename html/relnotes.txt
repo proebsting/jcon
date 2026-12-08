@@ -26,6 +26,10 @@ the last public release of version 2.1 in 1999.
      is now an error, as it is in Icon.
 <LI> <CODE>next</CODE> in the control expression of <CODE>every</CODE>
      or <CODE>suspend</CODE> fails that expression, as it does in Icon.
+<LI> A variable that a procedure suspends stays a variable, as one
+     that it returns does: with <CODE>suspend t[k]</CODE> in
+     <CODE>p</CODE>, <CODE>every p() := 0</CODE> assigns to the elements.
+     (A local variable is still dereferenced.)
 <LI> A real literal keeps all of its digits,
      and a literal continued over several lines is read correctly.
 <LI> The JVM options <CODE>-noverify</CODE> and <CODE>-verify</CODE>,

@@ -67,7 +67,9 @@ that the Icon translator reports are now reported by ast_sem, with
 Icon's wording: break or next outside a loop (or inside a create but
 aimed at a loop outside it), redeclarations, an invalid keyword.  next
 in the control expression of every or suspend fails that expression, as
-in Icon (test/nextctl.icn).  A real literal keeps all its digits.
+in Icon (test/nextctl.icn).  A real literal keeps all its digits.  A
+variable that a procedure suspends stays a variable, as one that it
+returns does (test/suspvar.icn).
 
 
 THE SYNTAX TREE

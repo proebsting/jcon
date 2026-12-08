@@ -1,0 +1,52 @@
+#  suspvar.icn -- a suspended result stays a variable, as a returned one does
+#  (unless it is a local, which is dereferenced)
+
+global tbl, g, L
+record pt(x, y)
+procedure elem(k)
+   suspend tbl[k | "other"]
+end
+procedure gv()
+   suspend g
+end
+procedure sv()
+   static s
+   initial s := 10
+   suspend s
+   write("static is ", s)
+end
+procedure lv()
+   local x
+   x := "local"
+   suspend x | x[1:3]
+end
+procedure each()
+   suspend !L
+end
+procedure fld(r)
+   suspend r.x | r.y
+end
+procedure both()
+   suspend g | tbl["z"] do write("  resumed")
+end
+procedure pos()
+   "abcdef" ? { tab(3); suspend &pos }
+end
+procedure cond(c)
+   suspend if \c then g else L[1]
+end
+procedure main()
+   local r
+   tbl := table(0); every elem("a") +:= 5; write(tbl["a"], " ", tbl["other"])
+   g := 1; every gv() := 7; write(g)
+   every sv() := 20
+   every write(image(lv()))
+   write(lv() || "!")
+   L := [1, 2, 3]; every each() *:= 10; every writes(!L, " "); write()
+   r := pt(1, 2); every fld(r) +:= 100; write(r.x, " ", r.y)
+   every both() := "b"; write(g, " ", tbl["z"])
+   write(pos())
+   cond(1) := "c1"; cond() := "c2"; write(g, " ", L[1])
+   every write(gv() | elem("a"))
+   write(*[gv(), elem("q")])
+end

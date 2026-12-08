@@ -11,7 +11,8 @@
 #  seven fields, which come last in the record:
 #	used_as
 #		"variable" if the expression may be used as a variable (for
-#		example, assigned to, or returned from a procedure); "value"
+#		example, assigned to, or returned or suspended from a
+#		procedure); "value"
 #		if only its value is needed.  The rule is conservative: any
 #		procedure argument that is not a plain identifier counts as
 #		a possible variable.
@@ -756,7 +757,8 @@ procedure sem_expr(p, rv, bd, nd)
     "a_Suspend": {
         *sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
         sem_enter_loop(p, rv, bd, nd)
-        sem_expr(p.expr, "rval")
+        #  a suspended result may be a variable, as a returned one may
+        sem_expr(p.expr, &null)
         sem_loops[-1][5] := "body"
         sem_expr(p.body, &null, bounded, "nothing")
         pull(sem_loops)

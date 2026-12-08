@@ -4687,7 +4687,7 @@
        "coord":{"type":"Coordinate","file":"astjson.icn","line":48,"column":15},
        "semantics":{
         "type":"ExprSemantics",
-        "used_as":"value",
+        "used_as":"variable",
         "boundedness":"unbounded",
         "needs":"value",
         "results":"any_number",
