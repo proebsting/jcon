@@ -6,7 +6,8 @@ September 5, 2014
 This is Jcon, a Java implementation of the Icon programming language.
 This code is not actively maintained, but you are welcome to explore.
 
-For detailed documentation visit the Jcon website:
+The documentation is in the html directory, written in Markdown;
+start at html/index.md.  The Jcon website is
     http://www.cs.arizona.edu/icon/jcon/
 
 Jcon can be freely redistributed; see the COPYRIGHT file.
