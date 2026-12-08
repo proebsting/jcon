@@ -2532,6 +2532,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2550,6 +2566,8 @@
     "type",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2605,6 +2623,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2626,6 +2660,8 @@
     "declaration",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2662,6 +2698,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2681,6 +2733,8 @@
     "enclosing_scan",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2735,6 +2789,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2756,6 +2826,8 @@
     "enclosing_scan",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2815,6 +2887,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2837,6 +2925,8 @@
     "enclosing_scan",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2873,6 +2963,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2892,6 +2998,8 @@
     "enclosing_scan",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -2931,6 +3039,22 @@
      ],
      "description": "\"bounded\" if the expression can produce at most one result here because nothing can resume it; \"unbounded\" if it may be resumed for more results."
     },
+    "needs": {
+     "enum": [
+      "nothing",
+      "success",
+      "value"
+     ],
+     "description": "how much of the expression's outcome its context uses. \"nothing\": neither its result nor whether it succeeds (a statement of a procedure body, an initial clause, an expression of a compound expression other than the last, the body of a loop). \"success\": whether it succeeds, but not its result (the control expression of an if, while, until or every, the operand of not, the left operand of &, an expression of (e1, e2, ...) other than the last). \"value\": its result, as a value or, where used_as says so, as a variable. A part whose result is the expression's result needs what the expression needs; the operand of a break needs what its loop needs. An expression that needs \"nothing\" is always bounded. used_as is of no interest unless needs is \"value\"."
+    },
+    "results": {
+     "enum": [
+      "one",
+      "at_most_one",
+      "any_number"
+     ],
+     "description": "how many results the expression can produce, from what it is and what its parts are, whatever its context. \"one\": exactly one; it cannot fail, and resuming it does nothing but fail. \"at_most_one\": it may fail; resuming it does nothing but fail. \"any_number\": it may have to be resumed, because it may produce another result or has an effect to undo (<-, <->, and =e). Conservative, and independent of the run-time system: every call and every keyword is \"any_number\". The comparisons, x[i], the sections, /x, \\x, ?x and @x can fail; !x, =x, <-, <->, to-by, e1 | e2 and |e are \"any_number\"; an augmented assignment is as its operator; other operators add nothing to their operands. An if without else, a case without default and a limitation can fail. A loop's results are those of the operands of its breaks, and it can fail unless it is a repeat with a break. break, next, return and fail are \"at_most_one\": they produce no result. Run-time errors are not counted."
+    },
     "escapes": {
      "type": "array",
      "items": {
@@ -2951,6 +3075,8 @@
     "undeclared_names",
     "used_as",
     "boundedness",
+    "needs",
+    "results",
     "escapes"
    ],
    "additionalProperties": false
@@ -3016,7 +3142,14 @@
      "items": {
       "type": "string"
      },
-     "description": "sorted names it refers to with used_as \"variable\""
+     "description": "sorted names it refers to with used_as \"variable\". A parameter or local that is not here is never assigned to, passed where it could be assigned to, or returned as a variable"
+    },
+    "names_in_creates": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "sorted names of the parameters, locals and undeclared names that it refers to inside a create expression or an argument of p{...}. A parameter or local that is not here is never copied for a co-expression"
     },
     "escapes": {
      "type": "array",
@@ -3035,6 +3168,7 @@
     "global_names",
     "undeclared_names",
     "names_used_as_variables",
+    "names_in_creates",
     "escapes"
    ],
    "additionalProperties": false
