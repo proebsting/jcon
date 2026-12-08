@@ -41,6 +41,15 @@ directly comparable because the two programs have different capabilities.
 The common function of generating ucode files from Icon source code
 accounts for about 3,500 lines in Jcon and about 9,000 lines in Version 9.
 
+<P> In 2026 the front end of the translator was reworked so that
+other systems can use it.
+The syntax tree, decorated with what the language defines about each
+expression, and the intermediate representation from which code is
+generated can both be written as JSON and read back,
+and the intermediate representation no longer presumes the Jcon
+run-time system.
+The <CODE>README</CODE> file of the distribution describes them.
+
 <P> The Jcon runtime system comprises 18,000 lines of Java code.
 The corresponding portion of Version 9, counting only the Unix code,
 is over 50,000 lines of C code.

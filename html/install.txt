@@ -75,6 +75,9 @@ nongraphical tests and experiments.
 	<TD>source code for the translator</TD></TR>
 <TR><TD><CODE>jcon</CODE></TD>
 	<TD>source code for the run-time system</TD></TR>
+<TR><TD><CODE>tools</CODE></TD>
+	<TD>scripts that check a change to the translator against
+	    the Icon program library</TD></TR>
 <TR><TD><CODE>html</CODE></TD>
 	<TD>files for building documentation pages</TD></TR>
 <TR><TD><CODE>test</CODE></TD>

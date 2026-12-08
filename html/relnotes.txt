@@ -11,6 +11,28 @@ the last public release of version 2.1 in 1999.
 <LI> Some minor bugs have been fixed.
 </UL>
 
+<P> Changes of 2026:
+
+<UL>
+<LI> The syntax tree and the intermediate representation can be written
+     as JSON and read back
+     (<CODE>-a</CODE>, <CODE>-A</CODE> and <CODE>-i</CODE>;
+     see <A HREF=usage.htm>Usage</A>).
+<LI> Errors that the Icon translator reports are reported with its
+     wording: <CODE>break</CODE> or <CODE>next</CODE> outside a loop,
+     redeclarations, and invalid keywords.
+     A <CODE>break</CODE> or <CODE>next</CODE> inside a
+     <CODE>create</CODE> that is aimed at a loop outside it
+     is now an error, as it is in Icon.
+<LI> <CODE>next</CODE> in the control expression of <CODE>every</CODE>
+     or <CODE>suspend</CODE> fails that expression, as it does in Icon.
+<LI> A real literal keeps all of its digits,
+     and a literal continued over several lines is read correctly.
+<LI> The JVM options <CODE>-noverify</CODE> and <CODE>-verify</CODE>,
+     which current versions of Java reject or warn about,
+     are no longer used.
+</UL>
+
 <H3>Tested Platforms</H3>
 
 <P> Jcon has been successfully tested on:
@@ -19,6 +41,9 @@ the last public release of version 2.1 in 1999.
 	<BR>Ubuntu 12.04.5 LTS / Java 1.7.0_05
 	<BR>Ubuntu 12.04.4 LTS / Java 1.6.0_26
 </BLOCKQUOTE>
+
+<P> The changes of 2026 were tested only with the automated test suite
+(not the graphics tests) on macOS 26 / Java 27, with Icon 9.5.25a.
 
 <P> We would be interested to learn of either successes or failures
 on other platforms.
