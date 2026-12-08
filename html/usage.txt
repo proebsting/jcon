@@ -49,6 +49,14 @@ It translates, links, and executes a single source file.
 	<BR>A <CODE>.json</CODE> file written by <CODE>-a</CODE> or
 	<CODE>-A</CODE> can later be given to <I>jcont</I> in place of the
 	<CODE>.icn</CODE> file it came from.</TD></TR>
+<TR><TD WIDTH=50 VALIGN=TOP><CODE>-i</CODE></TD><TD>
+	write the intermediate representation of each source file as JSON
+	to <VAR>file</VAR><CODE>.json</CODE>, after optimizing it unless
+	<CODE>-P</CODE> is given; implies <CODE>-c</CODE>
+	<BR>(The format is described in <CODE>tran/ir_json.icn</CODE> and
+	by the JSON Schema <CODE>tran/jcon-ir.schema.json</CODE>.)
+	<BR>Such a file can also be given to <I>jcont</I> in place of the
+	<CODE>.icn</CODE> file it came from.</TD></TR>
 <TR><TD WIDTH=50 VALIGN=TOP><CODE>-b</CODE></TD><TD>
 	generate backwards-compatible <CODE>.u1</CODE> and <CODE>.u2</CODE>
 	files; implies <CODE>-c</CODE></TD></TR>

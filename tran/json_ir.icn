@@ -1,0 +1,197 @@
+#  json_ir.icn -- read the intermediate representation from JSON.
+#
+#  json_ir begins a pipeline in place of everything up to ast2ir or optim:
+#
+#	json_ir [FILE] : optim -O : bc_File ...
+#
+#  It reads the document that ir_json wrote (see ir_json.icn for the
+#  format) from FILE or standard input and produces the IR.  The optimizer
+#  leaves alone the procedures that were optimized before they were
+#  written.
+#
+#  A document of another version is refused.  One of a later revision is
+#  read, and the members that this reader does not know are ignored.
+#
+#  The JSON parser is the one in json_ast.icn.
+
+global json_ir_newer		# nonnull if the document's revision is later
+global json_ir_names		# table: record type -> table: field name -> index
+global json_ir_labels		# table: label value -> ir_Label
+global json_ir_local		# table: "kind name" -> the Tmp, TmpLabel or
+				# Site of that name in the current function
+
+procedure json_ir(dummy, args)
+    local f, text, doc, n, d
+
+    json_reader := "json_ir"
+    json_fname := args[1] | "standard input"
+    f := open(\args[1]) | (/args[1] & &input) |
+        stop("ERROR: json_ir: cannot open ", args[1])
+    text := ""
+    while text ||:= reads(f, 65536)
+    close(&input ~=== f)
+
+    text ? {
+        doc := json_parse()
+        json_space()
+        pos(0) | json_syntax("text follows the document")
+    }
+    text := &null
+    type(doc) == "table" | json_error("the document is not an object")
+    doc["format"] === "jcon-ir" |
+        json_error("the document's format is not \"jcon-ir\"")
+    doc["version"] === ir_format_version() |
+        json_error("unsupported version " || image(doc["version"]))
+    n := 0
+    if \doc["revision"] then {
+        n := (type(doc["revision"]) == "integer" & doc["revision"]) |
+            json_error("the document's revision is not an integer")
+    }
+    json_ir_newer := if n > ir_format_revision() then 1 else &null
+    type(doc["declarations"]) == "list" |
+        json_error("there is no \"declarations\" array")
+    preproc_main_filename := doc["source_file"]
+
+    json_ir_names := table()
+    json_ir_make_labels(doc)
+    every d := !doc["declarations"] do {
+        type(d) == "table" | json_error("a declaration is not an object")
+        json_ir_local := table()
+        suspend json_ir_build(d)
+    }
+end
+
+#  Make the labels of the document.  The Jcon code generator lays out code
+#  in an order that depends on the serial numbers of the label records, so
+#  each label is given the serial number it had when it was written, where
+#  that is recorded and still possible.
+procedure json_ir_make_labels(doc)
+    local found, L, v, r, s, want
+
+    found := table()
+    json_ir_find_labels(doc["declarations"], found)
+    L := sort(found, 2)			# by serial number; null sorts first
+    json_ir_labels := table()
+    every v := !L do {
+        want := v[2]
+        r := ir_Label(v[1])
+        if \want then {
+            # records made and dropped here only use up serial numbers
+            while ir_serial(r) < want do {
+                r := ir_Label(v[1])
+            }
+        }
+        json_ir_labels[v[1]] := r
+    }
+end
+
+#  Put in table found the serial number, or null, of each Label in v.
+procedure json_ir_find_labels(v, found)
+    local s, n
+
+    case type(v) of {
+        "list": every json_ir_find_labels(!v, found)
+        "table": {
+            if v["type"] === "Label" then {
+                s := v["value"]
+                type(s) == "string" |
+                    json_error("a \"Label\" has no \"value\" string")
+                if not member(found, s) then {
+                    n := &null
+                    if type(v["serial"]) == "integer" then {
+                        n := v["serial"]
+                    }
+                    insert(found, s, n)
+                }
+            } else {
+                every json_ir_find_labels(!v, found)
+            }
+        }
+    }
+end
+
+#  Return the IR for parsed JSON value v.
+procedure json_ir_build(v)
+    local L, t, r, names, k, i, who
+
+    case type(v) of {
+        "list": {
+            L := []
+            every put(L, json_ir_build(!v))
+            return L
+        }
+        "table": {
+        }
+        default: {
+            return v
+        }
+    }
+
+    t := v["type"]
+    type(t) == "string" | json_error("an object has no \"type\" string")
+    case t of {
+        "Label": {
+            return \json_ir_labels[v["value"]] |
+                json_error("a \"Label\" has no \"value\" string")
+        }
+        "Tmp" | "TmpLabel": {
+            type(v["name"]) == "string" |
+                json_error("a " || image(t) || " has no \"name\" string")
+            who := t || " " || v["name"]
+        }
+        "Site": {
+            type(v["id"]) == "string" |
+                json_error("a \"Site\" has no \"id\" string")
+            who := t || " " || v["id"]
+        }
+    }
+    if r := \json_ir_local[\who] then {
+        return r
+    }
+
+    r := json_ir_new(t)
+    names := json_ir_names[type(r)]
+    every k := key(v) do {
+        if k == "type" then {
+            next
+        }
+        if not (i := \names[k]) then {
+            if \json_ir_newer then {
+                next
+            }
+            json_error("a " || image(t) || " has no member " || image(k))
+        }
+        r[i] := json_ir_build(v[k])
+    }
+    json_ir_local[\who] := r
+
+    case t of {
+        "CsetLit": {
+            r.val := cset(r.val) | json_error("a \"CsetLit\" has no \"val\" string")
+        }
+        "Function": {
+            r.lvalset := set(r.lvalset) |
+                json_error("a \"Function\" has no \"lvalset\" array")
+            r.nonlocalSet := set(r.nonlocalSet) |
+                json_error("a \"Function\" has no \"nonlocalSet\" array")
+        }
+    }
+    return r
+end
+
+#  Return a new, empty record for JSON type t.
+procedure json_ir_new(t)
+    local cons, r, names, i
+
+    cons := proc("ir_" || t) | proc("ir_" || map(t[1], &ucase, &lcase) || t[2:0]) |
+        json_error("unknown type " || image(t))
+    r := cons()
+    match("record ir_", image(r)) | json_error("unknown type " || image(t))
+    if /json_ir_names[type(r)] then {
+        names := table()
+        i := 0
+        every names[name(!r) ? (tab(upto('.')) & move(1) & tab(0))] := (i +:= 1)
+        json_ir_names[type(r)] := names
+    }
+    return r
+end

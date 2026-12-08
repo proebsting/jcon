@@ -461,7 +461,8 @@ procedure optim(irgen, flagList)
 		suspend p
 	}
         "ir_Function" : {
-            if match("-O", !flagList) then {
+            # a procedure read by json_ir may have been optimized already
+            if match("-O", !flagList) & /p.optimized then {
 	        T := table()
 	        every i := !p.codeList do {
 		    T[i.label] := i.insnList

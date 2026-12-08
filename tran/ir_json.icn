@@ -1,0 +1,154 @@
+#  ir_json.icn -- write the intermediate representation as JSON.
+#
+#  ir_json is a filter for the pipeline, after ast2ir or optim:
+#
+#	... : ast2ir : optim -O : ir_json [-out:FILE] : ...
+#
+#  It writes the IR that passes through it as one JSON document, to FILE
+#  or to standard output, and passes the IR on unchanged.  json_ir (see
+#  json_ir.icn) reads such a document back.
+#
+#  The document:
+#
+#	{"format":"jcon-ir","version":1,"revision":0,
+#	 "source_file":"name.icn",
+#	 "declarations":[ ... ]}
+#
+#  "version" and "revision" follow the rule given in ast.icn for the syntax
+#  tree, with ir_format_version and ir_format_revision of ir.icn.
+#
+#  Each record of ir.icn is an object.  Its "type" is the record's name
+#  without "ir_" and with a capital first letter ("Call", "Goto", "Tmp",
+#  "Chunk", "Operator", "Coordinate"), and its other members are the
+#  record's fields, by name.  The declarations are of type "Global",
+#  "Record", "Invocable", "Link" and "Function".  The code of a Function is
+#  "codeList", an array of Chunk objects, each a "label" and an "insnList"
+#  of instructions; execution begins at the chunk labeled "codeStart".
+#  ir.icn says what the instructions mean.
+#
+#  Values:
+#	a null field	null
+#	integer		number, of any magnitude
+#	string, cset	string; a character outside ASCII's printable range
+#			is written as \u00XX, XX being the character's code
+#	list		array
+#	set		array of the members, sorted
+#  A flag such as "accumulate", "all" or "optimized" is 1 or null.  The
+#  "val" of a RealLit is the text of the literal, a string.
+#
+#  A Label is identified by its "value", a name that is unique in the
+#  document.  A Tmp or TmpLabel is identified by its "name" and a Site by
+#  its "id", within one Function.  A Label also has a "serial", which is
+#  the Jcon translator's own number for it.  The order in which Jcon lays
+#  out the code it generates depends on that number, and json_ir uses it to
+#  make Jcon generate exactly the class files it would have without the
+#  JSON step.  It means nothing else: other readers should ignore it, and
+#  a writer of new IR may leave it out.
+#
+#  The text has a line for each declaration, chunk and instruction.
+
+global ir_json_names		# table: record type -> list of field names
+
+procedure ir_json(irgen, flagList)
+    local k, p, fname, f, text, n
+
+    every k := !\flagList do k ? {
+        if ="-out:" then {
+            fname := tab(0)
+        } else {
+            stop("ERROR: ir_json: unrecognized option ", k)
+        }
+    }
+    remove(\fname)
+    ir_json_names := table()
+
+    # the text is written only when all of it is known to be good
+    text := []
+    n := 0
+    while p := @irgen do {
+        put(text, if (n +:= 1) = 1 then ir_json_header() else ",")
+        put(text, "\n" || ir_json_value(p))
+        suspend p
+    }
+    if n = 0 then {
+        put(text, ir_json_header())
+    }
+    put(text, "\n]}\n")
+    f := if \fname then open(fname, "w") else &output
+    \f | stop("ERROR: ir_json: cannot write ", fname)
+    every writes(f, !text)
+    close(&output ~=== f)
+end
+
+procedure ir_json_header()
+    return "{\"format\":\"jcon-ir\",\"version\":" || ir_format_version() ||
+           ",\"revision\":" || ir_format_revision() || ",\"source_file\":" ||
+           ir_json_value(preproc_main_filename) || ",\"declarations\":["
+end
+
+#  Return x as JSON text.
+procedure ir_json_value(x)
+    local s, sep, names, i, t, nl
+
+    case type(x) of {
+        "null":     return "null"
+        "integer":  return string(x)
+        "string":   return ast_json_string(x)
+        "cset":     return ast_json_string(string(x))
+        "set":      return ir_json_value(sort(x))
+        "list": {
+            # the chunks of a function and the instructions of a chunk
+            # each start a line
+            nl := if type(x[1]) == "ir_chunk" then "\n " else
+                  if match("record ir_", image(x[1])) &
+                     not (type(x[1]) == ("ir_Tmp" | "ir_TmpLabel")) then "\n  " else ""
+            s := "["
+            sep := ""
+            every i := !x do {
+                s ||:= sep || nl || ir_json_value(i)
+                sep := ","
+            }
+            return s || "]"
+        }
+    }
+    names := ir_json_fields(x) |
+        stop("ERROR: ir_json: unexpected value in IR: ", image(x))
+    t := type(x)[4:0]
+    s := "{\"type\":" || ast_json_string(map(t[1], &lcase, &ucase) || t[2:0])
+    every i := 1 to *x do {
+        s ||:= "," || ast_json_string(names[i]) || ":" || ir_json_value(x[i])
+    }
+    if type(x) == "ir_Label" then {
+        s ||:= ",\"serial\":" || ir_serial(x)
+    }
+    return s || "}"
+end
+
+#  Return the field names of record x; fail if x is not an IR record.
+procedure ir_json_fields(x)
+    local names, t
+
+    t := type(x)
+    if names := \ir_json_names[t] then {
+        return names
+    }
+    if not match("record ir_", image(x)) then {
+        fail
+    }
+    names := []
+    every put(names, name(!x) ? (tab(upto('.')) & move(1) & tab(0)))
+    ir_json_names[t] := names
+    return names
+end
+
+#  Return the serial number of record x.
+procedure ir_serial(x)
+    local n
+
+    image(x) ? {
+        while tab(upto('_')) & move(1) do {
+            n := integer(tab(many(&digits))) & ="("
+        }
+    }
+    return \n
+end

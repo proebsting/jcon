@@ -1,0 +1,1941 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Jcon intermediate representation",
+ "description": "The intermediate representation of one Icon source file, as written by \"jcont -i\" or the ir_json phase of the Jcon translator and read by json_ir. Each procedure is a set of labeled chunks of instructions. tran/ir.icn defines the records, tran/ir_json.icn the JSON form and the rule for version and revision, and the README the invocation sites. This file is maintained by hand.",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "jcon-ir"
+  },
+  "version": {
+   "const": 1,
+   "description": "raised when a reader of the earlier version could misread a document"
+  },
+  "revision": {
+   "const": 0,
+   "description": "raised when members are added that a reader may ignore"
+  },
+  "source_file": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "the name of the source file"
+  },
+  "declarations": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/declaration"
+   },
+   "description": "the declarations in source order"
+  }
+ },
+ "required": [
+  "format",
+  "version",
+  "source_file",
+  "declarations"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "Coordinate": {
+   "description": "A place in the source.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Coordinate"
+    },
+    "file": {
+     "type": "string",
+     "description": "the file name"
+    },
+    "line": {
+     "type": "integer",
+     "description": "counted from 1"
+    },
+    "column": {
+     "type": "integer",
+     "description": "counted from 1"
+    }
+   },
+   "required": [
+    "type",
+    "file",
+    "line",
+    "column"
+   ],
+   "additionalProperties": false
+  },
+  "Tmp": {
+   "description": "A temporary that holds a value. It belongs to one activation of the procedure.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Tmp"
+    },
+    "name": {
+     "type": "string",
+     "description": "unique within the Function"
+    }
+   },
+   "required": [
+    "type",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "TmpLabel": {
+   "description": "A temporary that holds a label, for IndirectGoto.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "TmpLabel"
+    },
+    "name": {
+     "type": "string",
+     "description": "unique within the Function"
+    }
+   },
+   "required": [
+    "type",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Label": {
+   "description": "The label of a chunk.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Label"
+    },
+    "value": {
+     "type": "string",
+     "description": "the label's name, unique within the document"
+    },
+    "serial": {
+     "type": "integer",
+     "description": "the Jcon translator's own number for the label, which only json_ir uses (see tran/ir_json.icn); other readers should ignore it and other writers may omit it"
+    }
+   },
+   "required": [
+    "type",
+    "value"
+   ],
+   "additionalProperties": false
+  },
+  "Site": {
+   "description": "The name of an invocation that may be resumed. It is in exactly one Call, OpFunction or Key and in at most one ResumeSite, and it is not a value.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Site"
+    },
+    "id": {
+     "type": "string",
+     "description": "unique within the Function"
+    },
+    "tmp": {
+     "$ref": "#/$defs/Tmp",
+     "description": "a temporary reserved for the code generator while the site may be resumed; a code generator may ignore it"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "tmp"
+   ],
+   "additionalProperties": false
+  },
+  "Operator": {
+   "description": "An operator of the language.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Operator"
+    },
+    "name": {
+     "type": "string",
+     "description": "the operator as written, such as \"+\" or \":=\"; \"...\" is to-by, and sectioning is \"[:]\", \"[+:]\" or \"[-:]\""
+    },
+    "arity": {
+     "type": "integer",
+     "description": "the number of operands"
+    },
+    "rval": {
+     "enum": [
+      "rval",
+      null
+     ],
+     "description": "\"rval\" if only the value of the result is needed; null if the result may be used as a variable"
+    }
+   },
+   "required": [
+    "type",
+    "name",
+    "arity",
+    "rval"
+   ],
+   "additionalProperties": false
+  },
+  "Chunk": {
+   "description": "A labeled sequence of instructions. Control enters at the first and leaves by a transfer; it does not run on into another chunk.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Chunk"
+    },
+    "label": {
+     "$ref": "#/$defs/Label",
+     "description": "the chunk's label"
+    },
+    "insnList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/instruction"
+     },
+     "description": "the instructions"
+    }
+   },
+   "required": [
+    "type",
+    "label",
+    "insnList"
+   ],
+   "additionalProperties": false
+  },
+  "Global": {
+   "description": "A global declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Global"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "nameList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names declared"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "nameList"
+   ],
+   "additionalProperties": false
+  },
+  "Record": {
+   "description": "A record declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Record"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "name": {
+     "type": "string",
+     "description": "the record type's name"
+    },
+    "fieldList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the field names in order"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "name",
+    "fieldList"
+   ],
+   "additionalProperties": false
+  },
+  "Invocable": {
+   "description": "An invocable declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Invocable"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "nameList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names given as strings"
+    },
+    "all": {
+     "enum": [
+      1,
+      null
+     ],
+     "description": "1 for \"invocable all\""
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "nameList",
+    "all"
+   ],
+   "additionalProperties": false
+  },
+  "Link": {
+   "description": "A link declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Link"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "nameList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the file names"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "nameList"
+   ],
+   "additionalProperties": false
+  },
+  "Function": {
+   "description": "A procedure.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Function"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "name": {
+     "type": "string",
+     "description": "the procedure's name"
+    },
+    "paramList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the parameter names in order"
+    },
+    "accumulate": {
+     "enum": [
+      1,
+      null
+     ],
+     "description": "1 if the last parameter takes the remaining arguments as a list"
+    },
+    "localList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names declared local"
+    },
+    "staticList": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names declared static"
+    },
+    "codeList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Chunk"
+     },
+     "description": "the code"
+    },
+    "codeStart": {
+     "$ref": "#/$defs/Label",
+     "description": "the label of the chunk where execution begins"
+    },
+    "lvalset": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names the procedure may use as variables, sorted"
+    },
+    "nonlocalSet": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the names it uses but does not declare, sorted"
+    },
+    "optimized": {
+     "enum": [
+      1,
+      null
+     ],
+     "description": "1 if the optimizer has been applied"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "name",
+    "paramList",
+    "accumulate",
+    "localList",
+    "staticList",
+    "codeList",
+    "codeStart",
+    "lvalset",
+    "nonlocalSet",
+    "optimized"
+   ],
+   "additionalProperties": false
+  },
+  "Var": {
+   "description": "Put the variable called name in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Var"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "name": {
+     "type": "string",
+     "description": "an identifier of the program"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Key": {
+   "description": "Put the value of the keyword &name in lhs. Some keywords are generators.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Key"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "name": {
+     "type": "string",
+     "description": "the keyword without the \"&\""
+    },
+    "failLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where control goes if there is no result; null if that cannot happen or control just goes on"
+    },
+    "site": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Site"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "names this invocation if it may be resumed; null if it cannot be"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "name",
+    "failLabel",
+    "site"
+   ],
+   "additionalProperties": false
+  },
+  "IntLit": {
+   "description": "Put an integer in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "IntLit"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "val": {
+     "type": "integer",
+     "description": "the value, of any magnitude"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "val"
+   ],
+   "additionalProperties": false
+  },
+  "RealLit": {
+   "description": "Put a real number in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RealLit"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "val": {
+     "type": "string",
+     "description": "the number as text"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "val"
+   ],
+   "additionalProperties": false
+  },
+  "StrLit": {
+   "description": "Put a string in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "StrLit"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "len": {
+     "type": "integer",
+     "description": "the number of characters"
+    },
+    "val": {
+     "type": "string",
+     "description": "the characters"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "len",
+    "val"
+   ],
+   "additionalProperties": false
+  },
+  "CsetLit": {
+   "description": "Put a cset in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CsetLit"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "len": {
+     "type": "integer",
+     "description": "the number of characters"
+    },
+    "val": {
+     "type": "string",
+     "description": "the members, in order"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "len",
+    "val"
+   ],
+   "additionalProperties": false
+  },
+  "Move": {
+   "description": "Copy rhs to lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Move"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "rhs": {
+     "$ref": "#/$defs/Tmp",
+     "description": "the source"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "rhs"
+   ],
+   "additionalProperties": false
+  },
+  "MoveLabel": {
+   "description": "Put a label in a label temporary.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "MoveLabel"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "$ref": "#/$defs/TmpLabel",
+     "description": "the label temporary"
+    },
+    "label": {
+     "$ref": "#/$defs/Label",
+     "description": "the label"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Deref": {
+   "description": "Put the value of the variable or value in value into lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Deref"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "value": {
+     "$ref": "#/$defs/Tmp",
+     "description": "the source"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "value"
+   ],
+   "additionalProperties": false
+  },
+  "Assign": {
+   "description": "Assign value to the variable in target.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Assign"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "target": {
+     "$ref": "#/$defs/Tmp",
+     "description": "holds a variable"
+    },
+    "value": {
+     "$ref": "#/$defs/Tmp",
+     "description": "the value to assign"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "target",
+    "value"
+   ],
+   "additionalProperties": false
+  },
+  "MakeList": {
+   "description": "Put a new list of the values in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "MakeList"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "valueList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Tmp"
+     },
+     "description": "the elements"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "valueList"
+   ],
+   "additionalProperties": false
+  },
+  "Field": {
+   "description": "Put the field of the record in expr in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Field"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "expr": {
+     "$ref": "#/$defs/Tmp",
+     "description": "holds a record"
+    },
+    "field": {
+     "type": "string",
+     "description": "the field name"
+    },
+    "failLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where control goes if there is no result; null if that cannot happen or control just goes on"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "expr",
+    "field",
+    "failLabel"
+   ],
+   "additionalProperties": false
+  },
+  "OpFunction": {
+   "description": "Apply an operator and put the result in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "OpFunction"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "fn": {
+     "$ref": "#/$defs/Operator",
+     "description": "the operator"
+    },
+    "argList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Tmp"
+     },
+     "description": "the operands"
+    },
+    "failLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where control goes if there is no result; null if that cannot happen or control just goes on"
+    },
+    "site": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Site"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "names this invocation if it may be resumed; null if it cannot be"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "fn",
+    "argList",
+    "failLabel",
+    "site"
+   ],
+   "additionalProperties": false
+  },
+  "Call": {
+   "description": "Call the procedure or function in fn and put the result in lhs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Call"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "fn": {
+     "$ref": "#/$defs/Tmp",
+     "description": "what to call"
+    },
+    "argList": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Tmp"
+     },
+     "description": "the arguments"
+    },
+    "failLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where control goes if there is no result; null if that cannot happen or control just goes on"
+    },
+    "site": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Site"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "names this invocation if it may be resumed; null if it cannot be"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "fn",
+    "argList",
+    "failLabel",
+    "site"
+   ],
+   "additionalProperties": false
+  },
+  "ResumeSite": {
+   "description": "Put the next result of the invocation named by site in lhs. It is reached only after that invocation has produced a result, and it has the invocation's failLabel where the invocation has one.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ResumeSite"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "site": {
+     "$ref": "#/$defs/Site",
+     "description": "the invocation to resume"
+    },
+    "failLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where control goes if there is no result; null if that cannot happen or control just goes on"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "site",
+    "failLabel"
+   ],
+   "additionalProperties": false
+  },
+  "EnterInit": {
+   "description": "If this is the procedure's first call, go to startLabel to run its initial clause; otherwise go on.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "EnterInit"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "startLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "the code of the initial clause"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "startLabel"
+   ],
+   "additionalProperties": false
+  },
+  "Goto": {
+   "description": "Go to a label.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Goto"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "targetLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "the destination"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "targetLabel"
+   ],
+   "additionalProperties": false
+  },
+  "IndirectGoto": {
+   "description": "Go to the label that a label temporary holds.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "IndirectGoto"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "targetTmpLabel": {
+     "$ref": "#/$defs/TmpLabel",
+     "description": "holds the destination"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "targetTmpLabel"
+   ],
+   "additionalProperties": false
+  },
+  "Succeed": {
+   "description": "Leave the procedure with expr as its result. With a resumeLabel this is a suspension: if the procedure is resumed, control continues there. Without one the procedure returns.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Succeed"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "expr": {
+     "$ref": "#/$defs/Tmp",
+     "description": "the result"
+    },
+    "resumeLabel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Label"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where to continue if resumed; null for a return"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "expr",
+    "resumeLabel"
+   ],
+   "additionalProperties": false
+  },
+  "Fail": {
+   "description": "Leave the procedure without a result.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Fail"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    }
+   },
+   "required": [
+    "type",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "Create": {
+   "description": "Put a new co-expression in lhs. Its code begins at coexpLabel and runs with its own copies of the procedure's local variables.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Create"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "lhs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Tmp"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where the result goes; null if it is not wanted"
+    },
+    "coexpLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "where the co-expression's code begins"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "lhs",
+    "coexpLabel"
+   ],
+   "additionalProperties": false
+  },
+  "CoRet": {
+   "description": "In a co-expression: produce value as its next result. When it is activated again, control continues at resumeLabel.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CoRet"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "value": {
+     "$ref": "#/$defs/Tmp",
+     "description": "the result"
+    },
+    "resumeLabel": {
+     "$ref": "#/$defs/Label",
+     "description": "where to continue"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "value",
+    "resumeLabel"
+   ],
+   "additionalProperties": false
+  },
+  "CoFail": {
+   "description": "In a co-expression: it has no more results.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CoFail"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    }
+   },
+   "required": [
+    "type",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "ScanSwap": {
+   "description": "Exchange the values of &subject and &pos with those saved in two temporaries.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "ScanSwap"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    },
+    "subject": {
+     "$ref": "#/$defs/Tmp",
+     "description": "holds a saved &subject"
+    },
+    "pos": {
+     "$ref": "#/$defs/Tmp",
+     "description": "holds a saved &pos"
+    }
+   },
+   "required": [
+    "type",
+    "coord",
+    "subject",
+    "pos"
+   ],
+   "additionalProperties": false
+  },
+  "Unreachable": {
+   "description": "Control never gets here.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Unreachable"
+    },
+    "coord": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Coordinate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "where in the source the instruction or declaration comes from"
+    }
+   },
+   "required": [
+    "type",
+    "coord"
+   ],
+   "additionalProperties": false
+  },
+  "instruction": {
+   "description": "Any instruction.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "Var",
+      "Key",
+      "IntLit",
+      "RealLit",
+      "StrLit",
+      "CsetLit",
+      "Move",
+      "MoveLabel",
+      "Deref",
+      "Assign",
+      "MakeList",
+      "Field",
+      "OpFunction",
+      "Call",
+      "ResumeSite",
+      "EnterInit",
+      "Goto",
+      "IndirectGoto",
+      "Succeed",
+      "Fail",
+      "Create",
+      "CoRet",
+      "CoFail",
+      "ScanSwap",
+      "Unreachable"
+     ]
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Var"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Var"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Key"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Key"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "IntLit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/IntLit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "RealLit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/RealLit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "StrLit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/StrLit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "CsetLit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/CsetLit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Move"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Move"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "MoveLabel"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/MoveLabel"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Deref"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Deref"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Assign"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Assign"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "MakeList"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/MakeList"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Field"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Field"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "OpFunction"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/OpFunction"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Call"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Call"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ResumeSite"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ResumeSite"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "EnterInit"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/EnterInit"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Goto"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Goto"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "IndirectGoto"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/IndirectGoto"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Succeed"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Succeed"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Fail"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Fail"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Create"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Create"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "CoRet"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/CoRet"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "CoFail"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/CoFail"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ScanSwap"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/ScanSwap"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Unreachable"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Unreachable"
+     }
+    }
+   ]
+  },
+  "declaration": {
+   "description": "Any top-level declaration.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "Global",
+      "Record",
+      "Invocable",
+      "Link",
+      "Function"
+     ]
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Global"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Global"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Record"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Record"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Invocable"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Invocable"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Link"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Link"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "Function"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/Function"
+     }
+    }
+   ]
+  }
+ }
+}

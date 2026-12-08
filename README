@@ -92,7 +92,24 @@ with a site puts its closure in the site's tmp and then moves it to lhs,
 and ir_ResumeSite becomes ir_ResumeValue on that tmp.  The class files
 are, byte for byte, what they were before the change.
 
-To look at the IR of a file, replace bc_File in the pipeline:
+The IR can be written as JSON and read back:
+
+    jcont -i f.icn	writes the IR of f.icn, optimized, to f.json
+    jcont -P -i f.icn	writes it without optimizing it
+    jcont f.json	builds the program from that file
+
+The translator phases are ir_json and json_ir.  tran/ir_json.icn
+describes the form, which has a version and a revision as the syntax
+tree's does, and tran/jcon-ir.schema.json is a JSON Schema for it.
+Building from the JSON gives the class files that building from the
+source gives.  A document from another program need not have come from
+the Jcon front end; it has to obey the rules above.
+
+tools/ has scripts that check the translator against the Icon program
+library; see tools/README.
+
+To look at the IR of a file as text or as a graph, replace bc_File in
+the pipeline:
 
     jtran preproc f.icn : yylex : parse : ast_sem : ast2ir : optim -O : \
 	symbolic_File		(text)

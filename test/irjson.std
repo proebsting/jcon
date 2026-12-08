@@ -1,0 +1,20 @@
+optimized IR: the program built from it runs
+unoptimized IR: the program built from it runs
+opt.json: ok
+unopt.json: ok
+opt: unchanged by reading and writing
+unopt: unchanged by reading and writing
+opt: not optimized twice
+another version:
+unsupported version 2
+an unknown member:
+a "Goto" has no member "extra"
+an unknown member, to the schema:
+document.declarations[0].codeList[4].insnList[1] has unexpected member "extra"
+a later revision: the unknown member is ignored
+an unknown instruction:
+unknown type "Gotoo"
+a syntax tree:
+the document's format is not "jcon-ir"
+ucode from IR:
+-b and -i need Icon source or a syntax tree

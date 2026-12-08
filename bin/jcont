@@ -2,10 +2,11 @@
 #
 #  jcont -- compile Icon program
 #
-#  usage:  jcont [-abcdhjrstuvAEJPS] [-f flags] [-o exe] file... [-x [args]]
+#  usage:  jcont [-abcdhijrstuvAEJPS] [-f flags] [-o exe] file... [-x [args]]
 #
 #     file:	filename.icn 	Icon source code to translate and link
-#         	filename.json	syntax tree from -a or -A to translate and link
+#         	filename.json	syntax tree from -a or -A, or intermediate
+#         			representation from -i, to translate and link
 #         	filename.zip	translated Icon code to link in
 #         	filename.class	Java class file to include in output file
 #
@@ -15,6 +16,8 @@
 #     -c	compile only: don't produce an executable
 #     -f d	enable debugging features (tracing, error conversion)
 #     -h	print this usage message and exit
+#     -i	write intermediate representation as JSON to filename.json;
+#		implies -c
 #     -j	produce .jar file instead of executable script
 #     -o exe	specify output file for executable
 #     -r	bundle runtime system into output file
@@ -128,13 +131,14 @@ NOEXECUTE=exit
 
 # process options, changing default values set above
 
-while getopts "abcdjrstuvAEJPSo:f:" c 2>/dev/null; do
+while getopts "abcdijrstuvAEJPSo:f:" c 2>/dev/null; do
     case $c in
 	a)	TARGET="ast"; NOLINK="exit";;
 	A)	TARGET="ast"; NOLINK="exit"; ASTSEM=": ast_sem";;
 	b)	TARGET="ucode"; NOLINK="exit";;
 	c)	NOLINK="exit";;
 	d)	TDIR=./jtmp; NODELETE=":";;
+	i)	TARGET="ir"; NOLINK="exit";;
 	f)	TFLAGS="$TFLAGS -f$OPTARG";;
 	j)	XTYPE=.jar;;
 	r)	LINKRTS=$JRTS; RTSREF=;;
@@ -248,16 +252,30 @@ for FNAME in $IFILES; do
     case " $JFILES" in
 	*" $FNAME "*)
 	    $ANNOUNCE 1>&2 $FNAME.json:
-	    FRONT="json_ast $FNAME.json"
 	    case $TARGET in
 		ppsrc | ast)
 		    echo 1>&2 "$FNAME.json: -a, -A, and -E need Icon source"
 		    exit 1;;
 	    esac
+	    # the file says whether it is a syntax tree or the IR
+	    if head -c 100 $FNAME.json | grep '"format":"jcon-ir"' >/dev/null
+	    then
+		case $TARGET in
+		    ucode | ir)
+			echo 1>&2 "$FNAME.json: -b and -i need Icon source" \
+			    "or a syntax tree"
+			exit 1;;
+		esac
+		TOIR="json_ir $FNAME.json"
+	    else
+		TOIR="json_ast $FNAME.json : ast_sem : ast2ir $TFLAGS"
+	    fi
+	    FRONT="json_ast $FNAME.json"
 	    ;;
 	*)
 	    $ANNOUNCE 1>&2 $FNAME.icn:
 	    FRONT="preproc $FNAME.icn : yylex : parse"
+	    TOIR="$FRONT : ast_sem : ast2ir $TFLAGS"
 	    ;;
     esac
     rm -f $TDIR/*.class
@@ -271,8 +289,11 @@ for FNAME in $IFILES; do
 	ast)
 	    $JTRAN $FRONT $ASTSEM : ast_json -pretty -out:$FNAME.json
 	    ;;
+	ir)
+	    $JTRAN $TOIR : optim $OFLAG : ir_json -out:$FNAME.json
+	    ;;
 	bytecode)
-	    if $JTRAN $FRONT : ast_sem : ast2ir $TFLAGS : \
+	    if $JTRAN $TOIR : \
 		optim $OFLAG : \
 		bc_File $TFLAGS -class:l\$${FNAME##*/} -dir:$TDIR/; then
 		# bundle .class files (and linkage info) into .zip file

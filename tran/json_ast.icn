@@ -29,6 +29,8 @@
 record json_NodeReference(node_id)
 
 global json_fname		# name of the file being read, for messages
+global json_reader		# name of the reading phase, for messages;
+				# json_ast if null
 global json_newer		# nonnull if the document's revision is later
 				# than this reader's
 global json_names		# table: record type -> table: field name -> index
@@ -40,6 +42,7 @@ global json_fixups		# [record, field index] pairs that hold
 procedure json_ast(dummy, args)
     local f, text, doc, decls, p, r, n
 
+    json_reader := "json_ast"
     json_fname := args[1] | "standard input"
     f := open(\args[1]) | (/args[1] & &input) |
         stop("ERROR: json_ast: cannot open ", args[1])
@@ -298,5 +301,5 @@ procedure json_syntax(msg)
 end
 
 procedure json_error(msg)
-    stop("ERROR: json_ast: ", json_fname, ": ", msg)
+    stop("ERROR: ", \json_reader | "json_ast", ": ", json_fname, ": ", msg)
 end

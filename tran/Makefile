@@ -30,6 +30,8 @@ PARSESRC = \
 
 IRGENSRC = \
 	ir.icn \
+	ir_json.icn \
+	json_ir.icn \
 	irgen.icn
 
 CODEGENSRC = \
