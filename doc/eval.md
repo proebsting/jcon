@@ -1,5 +1,10 @@
 # Evaluating Icon Text at Run Time
 
+> **Status:** this interpreter is a proof of concept.  It shows that the
+> decorated syntax tree is enough to run Icon directly, and it works on
+> the programs it is tested with, but it is not being developed further;
+> see [Limitations](#limitations) for what it does not do.
+
 The `interp` directory of the distribution holds an
 interpreter for Icon that is itself written in Icon.
 A program that links it can take Icon source text that it meets while

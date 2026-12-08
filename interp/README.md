@@ -1,5 +1,10 @@
 # An Icon interpreter written in Icon
 
+> **Status:** this interpreter is a proof of concept.  It shows that the
+> decorated syntax tree is enough to run Icon directly, and it works on
+> the programs it is tested with, but it is not being developed further;
+> see [What it does not do](#what-it-does-not-do) for what it does not do.
+
 This directory holds an interpreter for Icon that is itself an Icon
 program.  It walks the syntax tree that the Jcon translator's front end
 (`../tran`: lexer, parser, `ast_sem`) builds and decorates.  It is built
