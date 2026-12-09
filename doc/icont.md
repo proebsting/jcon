@@ -131,7 +131,7 @@ These affected Jcon itself, not only its ucode.
 
 ### Oddities of icont that the ucode now copies
 
-`icont` does some things that the language does not call for.
+`icont` does some things that one would not expect.
 Since the aim is the same ucode, `jcont -b` now does them too.
 Jcon's own code generator does not do the first of them; see
 [Language Differences](diffs.md).

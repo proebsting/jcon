@@ -19,8 +19,9 @@ than Version 9.
 ## Empty Braces and Parentheses
 
 Version 9 of Icon takes `{}` and `()` for an omitted expression,
-which leads to some results the language does not call for.
-Jcon gives each the null value, as the book says:
+so that they vanish where an omitted expression has a meaning of its
+own.  Jcon treats each as an expression whose value is null.
+The book does not discuss these cases.
 
 | Expression | Version 9 | Jcon |
 |------------|-----------|------|
