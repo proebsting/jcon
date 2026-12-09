@@ -14,6 +14,11 @@
 #	classes-plain, classes-sem, ucode1, ucode2
 #		code generated from the tree that was read is the code
 #		generated directly
+#		(ucode1 is expected to fail for a file with a cset literal
+#		whose characters are not written in order, or with a call
+#		of {} or (): icont's ucode depends there on how the source
+#		was written, which the parser notes but the tree does not
+#		hold.  The code does the same thing either way.)
 #  IR (ir_json, json_ir):
 #	ir-roundtrip, irP-roundtrip
 #		the optimized and the unoptimized IR are unchanged by

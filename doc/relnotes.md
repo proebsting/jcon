@@ -39,6 +39,9 @@ Changes of 2026:
   upper-case escapes such as `"\N"` were not recognized.
   The preprocessor now behaves as that of `icont` does, and writes the
   same text with `-E`.
+- `{}` and `()` are taken for an omitted expression, as Icon takes
+  them: `[{}]` is an empty list and `else {}` is no `else` at all
+  (a dubious policy; see [Language Differences](diffs.md)).
 - The JVM options `-noverify` and `-verify`,
   which current versions of Java reject or warn about,
   are no longer used.

@@ -29,9 +29,9 @@ All of this was done with Icon 9.5.25a.
 | The same files: accepted or rejected | the same for all 956 (949 accepted, 7 rejected) |
 | The same files: ucode | identical `.u1` and `.u2` for all 949 |
 | The preprocessor's error messages for the 7 rejected files, which are the tests of the preprocessor | identical |
-| 24,000 files made up at random (see below) | no difference; 6,710 were accepted by both |
+| 51,500 files made up at random (see below) | one difference, since removed (the character 255, below) |
 | The class files Jcon generates for the same 956 files, before and after the changes | identical for 955; the other has `++2` in it (see below) |
-| 52 small programs, one for each difference that was found | in the test suite; see below |
+| 55 small programs, one for each difference that was found | in the test suite; see below |
 
 The files made up at random were of five kinds: programs generated from
 the grammar, the same with preprocessor directives among them,
@@ -46,7 +46,7 @@ the grammar and its actions, the lexical analyzer, the preprocessor,
 the symbol tables and the code generator of `icont`
 against their counterparts in `tran/`.
 Most of the differences below were found that way;
-the random files found four more.
+the random files found five more.
 
 The preprocessor (`tran/preprocessor.icn`) and the lexical analyzer
 (`tran/lexer.icn`) are now written to follow those of `icont`
@@ -133,13 +133,14 @@ These affected Jcon itself, not only its ucode.
 
 `icont` does some things that one would not expect.
 Since the aim is the same ucode, `jcont -b` now does them too.
-Jcon's own code generator does not do the first of them; see
-[Language Differences](diffs.md).
 
 - **`{}` and `()` are taken for an omitted expression.**
   So `if e1 then e2 else {}` has no `else` clause, and fails when `e1`
   fails; `[{}]` is an empty list; `f({})` passes no argument; and
   `{}(a,b)` is `(a,b)`.
+  This is a dubious policy, but Jcon now follows it for the code it
+  generates for Java as well, so that a program behaves alike under
+  both systems; see [Language Differences](diffs.md).
 - **`||x` and `|||x`** are one repeated alternation, not two or three.
 - **A comment that starts a line with `#line`** must go on to give
   a line number: `#linear search` at the left margin is an error.
@@ -147,6 +148,8 @@ Jcon's own code generator does not do the first of them; see
   preprocessor to be part of a string, and defined names in it
   are replaced.
 - **A NUL character** ends its line, and the next line is joined to it.
+- **The character with code 255** ends the whole file, if it is the
+  first of a line or comes straight after a name.
 
 
 ## Differences that remain

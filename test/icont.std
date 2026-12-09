@@ -1,3 +1,6 @@
+byte-255-name: same (identical ucode)
+byte-255-plain: same (identical ucode)
+byte-255: same (identical ucode)
 const-order: same (identical ucode)
 const-text: same (identical ucode)
 cont-eof: same (both reject)

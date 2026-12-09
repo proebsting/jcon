@@ -1,0 +1,6 @@
+# See byte-255.icn: elsewhere the character is an ordinary one, in a
+# literal or a comment, and an error outside them.
+procedure main()
+   write("aÿb")   # ÿ
+   write(*'ÿ')
+end

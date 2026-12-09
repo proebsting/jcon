@@ -18,20 +18,28 @@ than Version 9.
 
 ## Empty Braces and Parentheses
 
-Version 9 of Icon takes `{}` and `()` for an omitted expression,
-so that they vanish where an omitted expression has a meaning of its
-own.  Jcon treats each as an expression whose value is null.
-The book does not discuss these cases.
+Version 9 of Icon cannot tell the expressions `{}` and `()` from an
+expression that was left out, so that they vanish in the places where
+leaving an expression out has a meaning of its own.
+This is a dubious policy: a reader would expect each to be an
+expression whose value is null, and nothing in the book suggests
+otherwise.
+Jcon follows Version 9 all the same, so that a program behaves alike
+under both:
 
-| Expression | Version 9 | Jcon |
-|------------|-----------|------|
+| Expression | Version 9 and Jcon | What one would expect |
+|------------|--------------------|-----------------------|
 | `if e1 then e2 else {}`, when `e1` fails | fails | produces `&null` |
 | `*[{}]` | 0 | 1 |
 | `f({})` | passes no argument | passes `&null` |
 | `{}(a,b)` | produces `b` | is an error |
+| `{}()` | fails | is an error |
 
-The ucode that `jcont -b` writes behaves as Version 9 does;
-see [Agreement with icont](icont.md).
+This is not a difference; it is recorded here because it was once one,
+and because the choice may be regretted.
+Elsewhere `{}` and `()` produce the null value.
+The parser does this in four places, which are marked in
+`tran/parse.icn`; the test `emptyexp` checks it.
 
 ## Files
 

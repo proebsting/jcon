@@ -8,6 +8,8 @@ global parse_note       # Facts about nodes that the tree does not hold, and
                         #   a_Csetlit:  the characters as written, in order
                         #   a_Compound: where its first semicolon is
                         #   the list of an a_CoexpList: where its commas are
+                        #   a_Mutual, a_Key: the arguments, if it was
+                        #       written as a call of {} or ()
 
 procedure parse(lex)
     local d
@@ -19,6 +21,37 @@ procedure parse(lex)
     every d := parse_program() do {
         parse_number(d)
         suspend d
+    }
+end
+
+#  A DUBIOUS POLICY, adopted to agree with icont.
+#
+#  icont cannot tell the expressions {} and () from an expression that
+#  was left out, and so they vanish in the places where leaving an
+#  expression out means something:
+#	if e1 then e2 else {}	has no else clause, and fails if e1 fails
+#	[{}]			is the empty list
+#	f({})			passes no argument
+#	{}(e1, ..., en)		is (e1, ..., en); and {}() fails
+#  A reader would expect each of them to be an expression whose value is
+#  null: a list of one element, an argument, a call of the null value
+#  (which is an error).  The parser nevertheless builds what icont
+#  builds, so that a program behaves the same whichever system runs it.
+#  The four places are marked "dubious" below; to give {} and () their
+#  natural meaning, remove what is marked.  (The ucode generator has its
+#  own knowledge of this, in u_empty, for the places where the vanishing
+#  changes the code but not the result.)
+#
+#  parse_empty(p) succeeds if p is what icont takes for an omitted
+#  expression: one that is omitted, or is () or {}, or one of those in
+#  parentheses or braces.
+procedure parse_empty(p)
+    return case type(p) of {
+        "null":       &null
+        "a_Mutual":   *p.exprList = 0 |
+                      (*p.exprList = 1 & /parse_note[p] &
+                       parse_empty(p.exprList[1]))
+        "a_Compound": *p.exprList = 1 & parse_empty(p.exprList[1])
     }
 end
 
@@ -307,6 +340,8 @@ procedure parse_expr11()
         parse_eat_token()
         e := parse_exprlist()
         parse_match_token(lex_RBRACK)
+        if *e = 1 & parse_empty(e[1]) then	# dubious: [{}] is []
+            e := []
         return a_ListConstructor(e, coord)
         }
     lex_AND :   # AND ( FAIL  |  IDENT )
@@ -387,6 +422,14 @@ procedure parse_expr11suffix(lhs)
         parse_eat_token()
         l := parse_exprlist()
         parse_match_token(lex_RPAREN)
+        if *l = 1 & parse_empty(l[1]) then	# dubious: f({}) is f()
+            l := []
+        if parse_empty(lhs) then {		# dubious: {}(a,b) is (a,b)
+            #  The note tells the ucode generator what this was.
+            x := if *l = 0 then a_Key("fail", coord) else a_Mutual(l, coord)
+            parse_note[x] := l
+            return x
+        }
         return a_Call(lhs, a_Arglist(l), coord)
         }
     lex_DOT :   # DOT  IDENT 
@@ -641,6 +684,8 @@ procedure parse_do_if()
     if parse_tok_rec === lex_ELSE then {
         parse_eat_token()
         elseparse_expr := parse_expr()
+        if parse_empty(elseparse_expr) then	# dubious: else {} is no else
+            elseparse_expr := &null
     }
     return a_If(ex, theparse_nexpr, elseparse_expr, coord)
 end

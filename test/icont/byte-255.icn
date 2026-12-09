@@ -1,0 +1,7 @@
+# A character with code 255 at the start of a line, or straight after a
+# name, ends the input for icont: the rest of this file is not read.
+# (A slip with signed characters in its preprocessor.)  Jcon read on.
+procedure main()
+   write(1)
+end
+ÿ this is not read (((

@@ -1,0 +1,46 @@
+#  emptyexp.icn -- {} and () where an expression may be omitted
+#
+#  Icon takes {} and () for an expression that was left out, so that
+#  they vanish where leaving one out has a meaning.  That is a dubious
+#  thing to do, but Jcon does the same, to agree with Icon.
+#  (See "Empty Braces and Parentheses" in doc/diffs.md.)
+
+procedure main()
+   local x
+
+   # "else {}" is no else clause: the if fails
+   write(image(if 1 = 2 then 3 else {}) | "failed")
+   write(image(if 1 = 2 then 3 else ()) | "failed")
+   write(image(if 1 = 2 then 3 else ({})) | "failed")
+   write(image(if 1 = 2 then 3 else {;}) | "failed")
+   write(image(if 1 = 2 then 3 else &null) | "failed")
+   x := 7
+   x := if 1 = 2 then 3 else {}
+   write(image(x))
+
+   # [{}] is an empty list
+   write(*[{}], " ", *[()], " ", *[({})], " ", *[{},{}], " ", *[&null], " ",
+      *[{;}])
+
+   # f({}) passes no argument
+   args({})
+   args(())
+   args({}, {})
+   args(&null)
+   args({;})
+
+   # {}(a,b) is (a,b), and {}() fails
+   write(image({}(1, 2)) | "failed")
+   write(image(()(3, 4, 5)) | "failed")
+   write(image({}(6)) | "failed")
+   write(image({}()) | "failed")
+   write(image(()({})) | "failed")
+   every write(image({}(1 to 2, 8 | 9)))
+
+   # elsewhere they are the null value
+   write(image({}), " ", image(()), " ", image({} | 1), " ", image(\() | "failed"))
+end
+
+procedure args(a[])
+   write(*a)
+end

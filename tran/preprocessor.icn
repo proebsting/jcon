@@ -37,6 +37,7 @@ global preproc_cur		# the current file
 global preproc_ifdepth		# depth of $if nesting
 global preproc_out		# what the line being processed turns into
 global preproc_path		# list of directories to search
+global preproc_eof		# non-null once a character has ended the input
 
 record preproc_file(name, lno, lines, ifdepth)
 
@@ -104,12 +105,15 @@ procedure preprocessor(fname, predefined_syms)
     preproc_ifdepth := 0
     preproc_path := preproc_compute_path(fname)
     preproc_out := []
+    preproc_eof := &null
     preproc_open(fname) | stop("ERROR:  Could not open file ", image(fname))
 
     held := ""			# text of a line cut short by a NUL character
     repeat {
         while out := get(preproc_out) do
             suspend out
+        if \preproc_eof then
+            break
         if line := get(preproc_cur.lines) then {
             preproc_cur.lno +:= 1
             line ? {
@@ -123,7 +127,9 @@ procedure preprocessor(fname, predefined_syms)
                     #  follows it, and the line break, are lost.
                     held ||:= preproc_expand(out, 1)
                 else {
-                    put(preproc_out, held || preproc_expand(line, 1))
+                    held ||:= preproc_expand(line, 1)
+                    if /preproc_eof | *held > 0 then
+                        put(preproc_out, held)
                     held := ""
                 }
             }
@@ -458,8 +464,13 @@ end
 #  in comments and in quoted literals are left alone; but, as in icont,
 #  the second line of a literal that is continued is not known to be one.
 #  top is given for a source line, in which a comment may appear.
+#
+#  Also as in icont, where a slip with signed characters does it: the
+#  character with code 255 ends the whole input, if it comes first in
+#  the text or straight after a name.  preproc_eof is set then, and what
+#  came before the character is returned.
 procedure preproc_expand(s, top)
-    local out, id, c, q
+    local out, id, c, q, fresh
     static idstart, idchars, special
     initial {
         idstart := &letters ++ '_'
@@ -467,11 +478,19 @@ procedure preproc_expand(s, top)
         special := idstart ++ &digits ++ '#"\''
     }
 
-    if *preproc_defs = 0 then
+    if *preproc_defs = 0 & not upto('\xFF', s) then
         return s
     out := ""
+    fresh := 1
     s ? {
         while not pos(0) do {
+            if \preproc_eof then
+                break
+            if \fresh & match("\xFF") then {
+                preproc_eof := 1
+                break
+            }
+            fresh := &null
             out ||:= tab(upto(special) | 0)
             c := move(1) | break
             if any(idstart, c) then {
@@ -483,6 +502,7 @@ procedure preproc_expand(s, top)
                     out ||:= preproc_expand(preproc_defs[id])
                     delete(preproc_inuse, id)
                 }
+                fresh := 1
             }
             else if any(&digits, c) then {
                 #  a numeric literal: its letters are not names

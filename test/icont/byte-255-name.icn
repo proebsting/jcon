@@ -1,0 +1,4 @@
+# See byte-255.icn: here the character follows a name.
+global aÿ
+$define a b
+this is not read (((

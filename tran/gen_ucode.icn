@@ -169,14 +169,22 @@ procedure u_iloc(p)
     }
 end
 
-#  Succeeds if p is what icont takes for an omitted expression: one that
-#  is omitted, or is () or {}, or one of those in parentheses or braces.
+#  Succeeds if p is what icont takes for an omitted expression; see the
+#  note on this in parse.icn.  The parser has dealt with the places where
+#  that changes what a program does.  It is used here for the places
+#  where it changes only the code: icont generates nothing for a loop
+#  body or an initial clause that is {} or ().
 procedure u_empty(p)
-    return case type(p) of {
-        "null":       &null
-        "a_Mutual":   *p.exprList = 0 | (*p.exprList = 1 & u_empty(p.exprList[1]))
-        "a_Compound": *p.exprList = 1 & u_empty(p.exprList[1])
-    }
+    return parse_empty(p)
+end
+
+#  Generate what icont does for {}(e1,...,en) or ()(e1,...,en), which the
+#  parser has turned into the node p and noted.  L is the arguments.
+procedure u_gen_nocall(s, p, L)
+    put(s, u_pushn1())
+    every u_gen(s, !L)
+    u_coord(s, p.coord)
+    put(s, u_invoke(*L))
 end
 
 # record a_NoOp( )
@@ -264,7 +272,7 @@ end
 procedure u_gen_a_Call(s, p)
     local L, i, commas
 
-    #  as in icont, ()(a,b) and {}(a,b) are the same as (a,b)
+    #  as in icont, (){e} and {}{e} do not evaluate a function
     if u_empty(p.fn) then {
         put(s, u_pushn1())
     } else {
@@ -285,10 +293,6 @@ procedure u_gen_a_Call(s, p)
         put(s, u_llist(*L))
         u_coord(s, p)
         put(s, u_invoke(1))
-    } else if *p.args.exprList = 1 & u_empty(p.args.exprList[1]) then {
-        #  as in icont, f({}) and f(()) are f()
-        u_coord(s, p)
-        put(s, u_invoke(0))
     } else {
         u_gen(s, p.args)
         u_coord(s, p)
@@ -529,8 +533,7 @@ end
 procedure u_gen_a_If(s, p)
     local elselab, endlab
 
-    #  as in icont, "else {}" and "else ()" are no else clause at all
-    if not u_empty(p.elseexpr) then {
+    if \p.elseexpr then {
         elselab := @u_nextlab
         endlab := @u_nextlab
         put(s, u_mark(elselab))
@@ -982,7 +985,9 @@ end
 
 # record a_Mutual( exprList )
 procedure u_gen_a_Mutual(s, p)
-    if *p.exprList = 0 then {
+    if \parse_note[p] then {
+        u_gen_nocall(s, p, parse_note[p])
+    } else if *p.exprList = 0 then {
         put(s, u_pnull())
     } else if *p.exprList = 1 then {
         u_gen(s, p.exprList[1])
@@ -1018,21 +1023,17 @@ end
 # record a_ListConstructor( exprList )
 procedure u_gen_a_ListConstructor(s, p)
     put(s, u_pnull())
-    if *p.exprList = 1 & u_empty(p.exprList[1]) then {
-        #  as in icont, [{}] and [()] are []
-        u_coord(s, p)
-        put(s, u_llist(0))
-    } else {
-        every u_gen(s, !p.exprList)
-        u_coord(s, p)
-        put(s, u_llist(*p.exprList))
-    }
+    every u_gen(s, !p.exprList)
+    u_coord(s, p)
+    put(s, u_llist(*p.exprList))
 end
 
 # record a_Key( id )
 procedure u_gen_a_Key(s, p)
     member(u_keywords(), p.id) |
         semantic_error(image(p.id) || ": invalid keyword", p.coord)
+    if \parse_note[p] then
+        return u_gen_nocall(s, p, parse_note[p])
     u_coord(s, p)
     put(s, u_keywd(p.id))
 end
@@ -1099,6 +1100,7 @@ procedure u_gen_File(parse, flagList)
         u_u2 := open(outfile || ".u2", "w") | stop("ERROR: ", outfile)
     }
 
+    /parse_note := table()      # a tree read from JSON has no notes
     u_lastfile := &null
     u_lastline := u_lastcolm := 0
     g := []
