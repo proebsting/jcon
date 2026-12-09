@@ -143,6 +143,9 @@ procedure json_build(v)
 
     case t of {
         "Csetlit": {
+            #  keep the characters as written, as the parser does
+            /parse_note := table()
+            parse_note[r] := r.str
             r.str := cset(r.str)
         }
         "Intlit": {

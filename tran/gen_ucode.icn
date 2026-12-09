@@ -270,7 +270,7 @@ end
 
 # record a_Call( fn args )
 procedure u_gen_a_Call(s, p)
-    local L, i, commas
+    local L, i, commas, loc
 
     #  as in icont, (){e} and {}{e} do not evaluate a function
     if u_empty(p.fn) then {
@@ -286,8 +286,9 @@ procedure u_gen_a_Call(s, p)
         every i := 1 to *L do {
             #  icont places the first create at its expression, and each
             #  of the others at the comma before it
-            u_gen_a_Create(s, a_Create(L[i]),
-                           if i = 1 then u_iloc(L[i]) else commas[i-1])
+            #  (a tree read from JSON has no note of the commas)
+            loc := if i = 1 then u_iloc(L[i]) else (commas[i-1] | u_iloc(L[i]))
+            u_gen_a_Create(s, a_Create(L[i]), loc)
         }
         u_coord(s, p)
         put(s, u_llist(*L))

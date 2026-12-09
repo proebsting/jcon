@@ -56,7 +56,10 @@
 #	list		array
 #	&null		null
 #	string		string
-#	cset		string of its members in sorted order
+#	cset		string of its members in sorted order; but the
+#			value of a cset literal ("str" of a Csetlit) is
+#			its characters in the order they were written,
+#			repeats included
 #	integer		number, however large; see "source_text" for the
 #			original
 #	real		number
@@ -73,7 +76,10 @@
 #  its expansion.
 #
 #  String and cset literals have had their escapes processed and integer
-#  literals their radix applied.  Each literal's "source_text" field holds
+#  literals their radix applied.  (A cset literal keeps the order of its
+#  characters because the ucode generator, like icont, writes a cset
+#  constant as it was written; a reader that wants the cset need only
+#  take the string for a set of characters.)  Each literal's "source_text" field holds
 #  the literal exactly as written in the source, including any quotes.
 
 global ast_json_file		# output file
@@ -194,7 +200,11 @@ procedure ast_json_value(x, nl, insem)
             next
         }
         s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||
-               ast_json_value(x[i], inner, insem)
+               if i = 1 & type(x) == "a_Csetlit" then
+                   #  the characters as written, which the parser noted
+                   ast_json_string(\(\parse_note)[x] | string(x[i]))
+               else
+                   ast_json_value(x[i], inner, insem)
     }
     return s || (\nl | "") || "}"
 end

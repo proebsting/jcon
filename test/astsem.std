@@ -419,7 +419,7 @@
         "right":{
          "type":"Csetlit",
          "node_id":46,
-         "str":"'abc",
+         "str":"cba'a",
          "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":51},
          "source_text":"'cba\\'a'",
          "semantics":{
