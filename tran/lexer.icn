@@ -4,6 +4,10 @@
 #  (src/common/yylex.h in the Icon distribution) rule for rule, so that
 #  the two read the same tokens from the same text.  The notes marked
 #  "as in icont" say where that gives behavior one might not expect.
+#
+#  The original lexical analyzer was written by Denise Todd.  It was
+#  largely replaced in 2026 by this one, to make it agree with icont;
+#  the original is in the history of this file.
 
 global lex_lineno, lex_filename
 global lex_quoted_src	# source text of the literal last read by lex_quoted

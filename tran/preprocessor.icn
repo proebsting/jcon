@@ -6,6 +6,10 @@
 #  includes behavior one might not expect; the notes marked "as in icont"
 #  say where.
 #
+#  The original preprocessor was written by Bob Alexander.  It was
+#  largely replaced in 2026 by this one, to make it agree with icont;
+#  the original is in the history of this file.
+#
 #  preproc(dummy, [fname, flags...]) generates the preprocessed lines of
 #  a file.  The flag "-icon" predefines the symbols that icont predefines
 #  on this system, in place of the ones that describe Jcon.

@@ -209,6 +209,41 @@ None of them is known to be an error.
   after the change to cset literals, which did not touch the
   preprocessor.
   `tools/README.md` says how to run both.
+- **One version, one system.**
+  Everything was compared with Icon 9.5.25a on macOS.
+  At least one thing that was copied depends on the system: that the
+  character 255 ends a file follows from characters being signed in C
+  there.  An `icont` built where they are unsigned would presumably
+  not do it, and Jcon now always does.
+- **Predefined symbols depend on what runs the translator.**
+  `jcont -b` predefines what follows from the `&features` of the Icon
+  system that runs the translator.  When that is Jcon itself (the
+  translator built with `make jj`), the features are Jcon's, and an
+  `$ifdef` could choose differently than `icont` would.
+- **What was copied applies to all of Jcon.**
+  The preprocessor, the lexical analyzer and the parser are shared, so
+  the code generated for Java also follows `icont` in its oddities:
+  a comment at the left margin that starts with `#line` must give a
+  number, a NUL joins lines, `{}` vanishes, and so on.
+  A program that Jcon once accepted, or ran one way, may now behave
+  differently, though only as Icon always treated it.
+- **The limits of the evidence.**
+  The random files come from a generator written for this work, whose
+  grammar holds what its author thought to try; the library is real
+  code, but mostly conventional code.
+  Translating several files with one command was not tested beyond
+  the one difference noted above, nor were the other options of
+  `icont` that affect ucode.
+- **Speed.**  The preprocessor and the lexical analyzer are new, and
+  the time the translator takes was not compared before and after.
+- **The preprocessor and the lexical analyzer were rewritten.**
+  The originals, by Bob Alexander and Denise Todd, did the same job in
+  their own way, and differed from `icont` in dozens of small matters;
+  about four fifths of each was replaced by code that follows the C
+  source of `icont` procedure for procedure.
+  What the old code did that neither the test suite nor the library
+  exercises is, by that fact, untested in the new.
+  The undocumented `$ITRACE` directive is gone.
 - **The differences that remain**, listed above, are choices and could
   be made otherwise: above all the real literal out of range, which
   Jcon rejects and `icont` accepts.

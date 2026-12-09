@@ -74,6 +74,9 @@ a small collection of graphics demonstration programs.
 
 Denise Todd contributed to the Jcon translator.
 Bob Alexander wrote the preprocessor.
+(The preprocessor and the lexical analyzer that they wrote were
+largely replaced in 2026, to make the translator
+[agree with icont](icont.md).)
 Ralph Griswold offered useful advice and helped test early versions.
 Some small portions of the runtime system are derived from Version 9 of Icon.
 The GIF encoder is from Jef Poskanzer
