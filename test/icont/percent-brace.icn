@@ -1,0 +1,6 @@
+# "%{" is the operator % and a brace.  Jcon took it for a token of its
+# own and rejected the program; the same for "%$(".
+procedure main()
+   a := b%{c}
+   d := e%$(f$)
+end

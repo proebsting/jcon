@@ -1,0 +1,5 @@
+# For the same reason {}(a,b) and ()(a,b) are (a,b).
+procedure main()
+   write({}(1,2))
+   write(()(3,4))
+end

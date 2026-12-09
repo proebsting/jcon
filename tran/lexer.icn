@@ -1,268 +1,296 @@
 #  lexer.icn -- routines that do lexical analysis.
+#
+#  This follows the lexical analyzer of the Icon translator
+#  (src/common/yylex.h in the Icon distribution) rule for rule, so that
+#  the two read the same tokens from the same text.  The notes marked
+#  "as in icont" say where that gives behavior one might not expect.
 
-global lex_newline, lex_lineno, lex_coord_pos, lex_filename
+global lex_lineno, lex_filename
 global lex_quoted_src	# source text of the literal last read by lex_quoted
+global lex_getline	# co-expression that supplies the lines
+global lex_plain	# non-null if the line has no tab or backspace
 record lex_coordinate(file, line, column)
 record lex_TOK(sym, str, coord, src)	# src: source text (literals only)
 
+#  Generate the tokens of the lines that getline produces, with the
+#  semicolons that the ends of lines imply, and an end-of-file token last.
 procedure yylex(getline)
-    local last_pos, t, ptok
-    static last_token
+    local t, newline, semi, lastend
 
     initial {
         initialize()
     }
 
-    lex_newline := &null
+    lex_getline := getline
     lex_lineno := 0
     lex_filename := "<<stdin>>"
 
     "" ? {
-        every t := lex_yylex0(getline) do {
-            if \lex_newline then {
-                lex_newline := &null
-                if member(lex_ender_set,\last_token) &
-                   member(lex_beginner_set,\t) then {
-                    lex_SEMICOL.coord := lex_coordinate(lex_filename,
-                                                        lex_lineno-1,
-                                                        last_pos)
-                    suspend lex_SEMICOL
-                    last_token := lex_SEMICOL
-                }
+        repeat {
+            newline := lex_skip() | break
+            t := lex_token()
+            if \newline & \lastend & member(lex_beginner_set, t) then {
+                lex_SEMICOL.coord := semi
+                suspend lex_SEMICOL
             }
-            t.coord := lex_coordinate(lex_filename, lex_lineno, lex_coord_pos)
-            last_pos := &pos
             suspend t
-            last_token := t
+            lastend := if member(lex_ender_set, t) then 1 else &null
+            #  where a semicolon goes if one is put after this token
+            semi := lex_coordinate(lex_filename, lex_lineno,
+                if t === (lex_STRINGLIT | lex_CSETLIT | lex_RBRACE |
+                          lex_RBRACK | lex_RPAREN) then lex_column(&pos - 1)
+                else if match("\n") then 0
+                else lex_column(&pos))
         }
-        ptok := lex_EOFX
-        ptok.str := "end-of-file"	# used in diagnostics
-        ptok.coord := lex_coordinate(lex_filename, lex_lineno, lex_coord_pos)
-        last_pos := &pos
-        suspend ptok
+        t := lex_EOFX
+        t.str := "end-of-file"		# used in diagnostics
+        t.coord := lex_coordinate(lex_filename, lex_lineno, 0)
+        suspend t
     }
 end
 
+#  Skip white space and comments, reading lines as needed, and act on
+#  #line comments.  Returns non-null if a line ended on the way; fails at
+#  the end of the input.
+procedure lex_skip()
+    local newline
 
-procedure lex_yylex0(getline)
-    local sym, str, op, ptok
-    static let_und, let_und_dig, let_dig
+    repeat {
+        tab(many(' \t\v\f\r'))
+        if pos(0) | ="\n" then {
+            lex_nextline() | fail
+            newline := 1
+            if ="#line" then
+                lex_line_comment()
+        }
+        else if match("#") then
+            tab(-1)
+        else
+            return newline
+    }
+end
+
+#  Act on a comment that starts a line with "#line".  As in icont, any
+#  such comment must go on to give a line number, even if it was only
+#  meant as a remark.
+procedure lex_line_comment()
+    tab(many(' \t'))
+    lex_lineno := integer(tab(many(&digits))) | {
+        tab(-1)
+        lex_error("no line number in #line directive")
+        return
+    }
+    tab(many(' \t'))
+    if not match("\n") then {
+        if ="\"" & lex_filename := tab(upto('"\n')) & ="\"" then
+            &null
+        else {
+            tab(-1)
+            lex_error("'\"' missing from file name in #line directive")
+        }
+    }
+    tab(-1)
+    return
+end
+
+#  Make the next line the subject.
+procedure lex_nextline()
+    &subject := (@lex_getline || "\n") | fail
+    lex_lineno +:= 1
+    lex_plain := if upto('\t\b') then &null else 1
+    return
+end
+
+#  The column of position p of the subject, counting from 1, with tab
+#  stops every 8 columns.
+procedure lex_column(p)
+    local col, c
+
+    if \lex_plain then
+        return p
+    col := 0
+    every c := !&subject[1:p+1] do
+        case c of {
+            "\t":    col := col + 8 - col % 8
+            "\b":    col := 0 < col - 1
+            default: col +:= 1
+        }
+    return col
+end
+
+#  Scan one token, which starts at the current position.
+procedure lex_token()
+    local t, str, coord
+    static let_und, let_und_dig
 
     initial {
         let_und := &letters ++ '_'
         let_und_dig := &letters ++ '_' ++ &digits
-        let_dig := &letters ++ &digits
     }
 
-    repeat {
-        if pos(1) then {
-            lex_newline := 1
-            if ="#line " then {
-                tab(upto(&digits)) &
-                lex_lineno := integer(tab(many(&digits))) &
-                tab(upto('"')) &
-                move(1) &
-                lex_filename := tab(upto('"'))
-                tab(0)
-            }
+    coord := lex_coordinate(lex_filename, lex_lineno, lex_column(&pos))
+    if str := tab(many(let_und)) then {
+        str ||:= tab(many(let_und_dig))
+        if not (t := do_reserveds(str)) then {
+            t := lex_IDENT
+            t.str := str
         }
-
-        # skip whitespace
-        tab(many(' \t\f\r'))
-        lex_coord_pos := &pos
-
-        # check if EOL
-        if pos(0) then {
-            &subject := lex_nextline(getline) | fail
-            next
-        }
-
-        # check if comment
-        if ="#" then {
-            tab(0)
-            next
-        }
-
-        # check if identifier
-        if str := tab(many(let_und)) then {
-            str ||:= tab(many(let_und_dig))
-        
-            # check if reserved word
-            if ptok := do_reserveds(str) then {
-                suspend ptok
-                next
-            }
-            ptok := lex_IDENT
-            ptok.str := str
-            suspend ptok
-            next
-        }
-
-        # check if int lit  (digit or radix)
-        # check if digit
-        if str := tab(many(&digits)) then {
-            sym := lex_INTLIT
-            if str ||:= =("r"|"R") then { # radix
-                str ||:= tab(many(let_dig))
-                if not integer(str) then {  # validates digits vs base
-                    lex_error("invalid integer literal")
-                }
-                ptok := sym
-                ptok.str := ptok.src := str
-                suspend ptok
-                next
-            }
-
-            # check if real lit
-            if str ||:= ="." then {
-                str ||:= tab(many(&digits))
-                sym := lex_REALLIT
-            }
-
-            if str ||:= =("e"|"E") then { # exponent lit
-                str ||:= =("+"|"-")
-                str ||:= tab(many(&digits)) | lex_error("invalid real literal")
-                sym := lex_REALLIT
-            }
-            ptok := sym
-            ptok.str := ptok.src := str
-            suspend ptok
-            next
-        }
-
-        # the following special cases ".123" as a real.
-        if str <- ="." & str ||:= tab(many(&digits)) then {
-            sym := lex_REALLIT
-            if str ||:= =("e"|"E") then { # exponent lit
-                str ||:= =("+"|"-")
-                str ||:= tab(many(&digits)) | lex_error("invalid real literal")
-            }
-            ptok := sym
-            ptok.str := ptok.src := str
-            suspend ptok
-            next
-        }
-
-        # check if op
-        if op := do_ops() then {
-            suspend op
-            next
-        }
-
-        # check if string lit
-        if str := lex_quoted("\"", getline) then {
-            ptok := lex_STRINGLIT
-            ptok.str := str
-            ptok.src := lex_quoted_src
-            suspend ptok
-            next
-        }
-
-        # check if cset
-        if str := lex_quoted("'", getline) then {
-            ptok := lex_CSETLIT
-            ptok.str := str
-            ptok.src := lex_quoted_src
-            suspend ptok
-            next
-        }
-
-        # default
-        lex_error("invalid character: " || image(&subject[&pos]))
     }
+    else if any(&digits) | (="." & any(&digits) & move(-1)) then
+        t := lex_number()
+    else if t := do_ops() then
+        &null
+    else if str := lex_quoted("\"") then {
+        t := lex_STRINGLIT
+        t.str := str
+        t.src := lex_quoted_src
+    }
+    else if str := lex_quoted("'") then {
+        t := lex_CSETLIT
+        t.str := str
+        t.src := lex_quoted_src
+    }
+    else
+        lex_error("invalid character")
+    t.coord := coord
+    return t
+end
+
+#  Scan a numeric literal.
+procedure lex_number()
+    local t, start, r, c
+    static let_dig
+    initial let_dig := &letters ++ &digits
+
+    start := &pos
+    t := lex_INTLIT
+    if tab(many(&digits)) then {
+        if tab(any('rR')) then {
+            r := integer(&subject[start:&pos-1]) % 4294967296
+            if r < 2 | r > 36 then
+                lex_error("invalid radix for integer literal")
+            (c := tab(any(let_dig)) & lex_digit(c) < r) |
+                lex_error("invalid integer literal")
+            while c := tab(any(let_dig)) do
+                if lex_digit(c) >= r then
+                    lex_error("invalid digit in integer literal")
+        }
+        else if ="." then {
+            t := lex_REALLIT
+            tab(many(&digits))
+        }
+    }
+    else {				# a real literal that starts with "."
+        t := lex_REALLIT
+        move(1)
+        tab(many(&digits))
+    }
+    if /r & tab(any('eE')) then {
+        t := lex_REALLIT
+        tab(any('+-'))
+        tab(many(&digits)) | lex_error("invalid real literal")
+    }
+    t.str := t.src := &subject[start:&pos]
+    return t
+end
+
+#  The value of a digit of a radix literal.
+procedure lex_digit(c)
+    return integer(c) | (iand(ord(c), 31) + 9)
 end
 
 procedure lex_error(msg)
-    if \parse_tok_rec then {
-        front_error("File " || lex_filename || ": " || "Line " || lex_lineno ||
-                    " # " || msg)
-    } else {
-        front_error(msg)
-    }
+    front_error("File " || lex_filename || "; Line " || lex_lineno ||
+                " # " || msg)
 end
 
-procedure lex_nextline(getline)
-    local s
+#  The next character of a quoted literal, which may be the newline that
+#  ends a line; then the literal goes on with the following line.  Adds
+#  the text passed to lex_quoted_src.  Fails at the end of the input.
+procedure lex_getc()
+    local c
 
-    s := @getline | fail
-    lex_lineno +:= 1
-    return s
+    if pos(0) then
+        lex_nextline() | fail
+    c := move(1)
+    lex_quoted_src ||:= c
+    return c
 end
 
-procedure lex_quoted(delim, getline) 
-    local str, dset, hex, h, ch, octal, o, src, start
-    static lookup
+#  Scan a string or cset literal bounded by delim, and return the string
+#  it denotes.  Fails if there is no literal at the current position.
+procedure lex_quoted(delim)
+    local str, c, sav, chunk, n
+    static esc, plain, space, octal, hex
     initial {
-        lookup := table()
-        lookup["b"] := "\b"
-        lookup["d"] := "\d"
-        lookup["e"] := "\e"
-        lookup["f"] := "\f"
-        lookup["l"] := "\l"
-        lookup["n"] := "\n"
-        lookup["r"] := "\r"
-        lookup["t"] := "\t"
-        lookup["v"] := "\v"
-        lookup["'"] := "\'"
-        lookup["\""] := "\""
-        lookup["\\"] := "\\"
+        #  The escapes that stand for another character, in either case.
+        esc := table()
+        every c := !"bB" do esc[c] := "\b"
+        every c := !"dD" do esc[c] := "\d"
+        every c := !"eE" do esc[c] := "\e"
+        every c := !"fF" do esc[c] := "\f"
+        every c := !"lLnN" do esc[c] := "\n"
+        every c := !"rR" do esc[c] := "\r"
+        every c := !"tT" do esc[c] := "\t"
+        every c := !"vV" do esc[c] := "\v"
+        esc["8"] := "\b"		# as in icont
+        esc["9"] := "\t"
+        space := ' \t\n\v\f\r'
+        octal := '01234567'
+        hex := &digits ++ 'abcdefABCDEF'
     }
-    if =delim then {
-        str := ""
-        src := ""		# source text from lines already consumed
-        start := &pos - 1	# where the literal's text starts on this line
-        dset := '\\' ++ delim
-        repeat {
-            if str ||:= tab(upto(dset)) then {
-                if =delim then {
-                    lex_quoted_src := src || &subject[start:&pos]
-                    return str
-                }
-                ="\\" | runerr(500, lex_lineno)
-                if ="x" | ="X" then {
-                    if hex:= tab(many('0123456789abcdefABCDEF',,,&pos+2|0)) then {
-                        h := "16r" || hex
-                        str ||:= char(h)
-                        next
-                    } else {
-                        str ||:= "\\x"
-                        next
-                    }
-                } else if ="^" then {
-                    if ch := move(1) then {
-                        str ||:= char(iand(ord(ch),16r1f))
-                        next
-                    } else {
-                        str ||:= "\\^"
-                        next
-                    }   
-                } else if octal := tab(many('01234567',,,&pos+3|0)) then {
-                    o := "8r" || octal
-                    str ||:= char(o)
-                    next
-                } else if ch := move(1) then {
-                    str ||:= (\lookup[ch] | ch)
-                    next
-                } else {
-                    lex_error("unclosed quote")
-                }
-            } else {
-                while str ||:= tab(upto('_')) do {
-                    if pos(-1) then {
-                        src ||:= &subject[start:0] || "\n"
-                        start := 1
-                        &subject := lex_nextline(getline) | fail
-                        tab(many(' \t\f'))
-                        break next
-                    } else {
-                        str ||:= move(1)
-                    }
-                }
-                lex_error("unclosed quote")
-            }
-            runerr(500, lex_lineno)
+
+    =delim | fail
+    lex_quoted_src := delim
+    str := ""
+    repeat {
+        #  the usual case: text with nothing special in it
+        if /sav & chunk := tab(upto('_\\\n' ++ delim)) then {
+            str ||:= chunk
+            lex_quoted_src ||:= chunk
         }
-        runerr(500, lex_lineno)
+        c := lex_getc() | break
+        if c == delim then
+            return str
+        if c == "\n" then
+            break
+        #  An underscore with only white space after it on its line
+        #  continues the literal on the next line that is not blank.
+        if c == "_" then
+            sav := *str
+        else if not any(space, c) then
+            sav := &null
+        if c == "\\" then {
+            c := lex_getc() | break
+            if any(octal, c) then {
+                n := integer(c)
+                every 1 to 2 do
+                    if any(octal) then
+                        n := n * 8 + lex_getc()
+                c := char(iand(n, 255))
+            }
+            else if c == "x" then {
+                n := 0
+                every 1 to 2 do
+                    if any(hex) then
+                        n := n * 16 + integer("16r" || lex_getc())
+                c := char(n)
+            }
+            else if c == "^" then
+                c := char(iand(ord(lex_getc() | break), 31))
+            else
+                c := \esc[c]
+        }
+        str ||:= c
+        if \sav & match("\n") then {
+            str := str[1:sav + 1]
+            repeat {
+                c := lex_getc() | break break
+                any(space, c) | break
+            }
+            move(-1)
+            lex_quoted_src := lex_quoted_src[1:-1]
+        }
     }
-    fail
+    lex_error("unclosed quote")
 end

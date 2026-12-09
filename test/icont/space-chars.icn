@@ -1,0 +1,7 @@
+# Vertical tab, form feed and carriage return are white space.  Jcon
+# rejected the vertical tab.
+procedure main()
+   a := 1
+   b:= 2
+   c := 3
+end

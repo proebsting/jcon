@@ -1,0 +1,5 @@
+# A parameter may not be declared again as a local.  (The two translators
+# always agreed on this.)
+procedure main(a)
+   local a
+end

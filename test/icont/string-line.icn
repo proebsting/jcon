@@ -1,0 +1,7 @@
+# The location of a literal that is continued is the line where it
+# starts.  Jcon recorded the line where it ends.
+procedure main()
+   write("abc_
+      def" || x)
+   write(&line)
+end

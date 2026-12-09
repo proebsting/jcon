@@ -1,0 +1,9 @@
+# The co-expressions of f{e1,e2}: the first is located at its
+# expression, the others at the comma before them.
+procedure main()
+   f{a,
+     b, c}
+   f{}
+   f{,}
+   f{x}
+end

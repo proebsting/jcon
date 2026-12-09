@@ -284,7 +284,7 @@ for FNAME in $IFILES; do
 	    $JTRAN preproc $FNAME.icn : stdout
 	    ;;
 	ucode)
-	    $JTRAN $FRONT : ast_sem : u_gen_File -out:$FNAME
+	    $JTRAN preproc $FNAME.icn -icon : yylex : parse : ast_sem : u_gen_File -out:$FNAME
 	    ;;
 	ast)
 	    $JTRAN $FRONT $ASTSEM : ast_json -pretty -out:$FNAME.json

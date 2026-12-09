@@ -1,0 +1,5 @@
+# An unknown keyword is an error.  Jcon did not check when generating
+# ucode.
+procedure main()
+   a := &foo
+end

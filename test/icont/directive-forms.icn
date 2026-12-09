@@ -1,0 +1,18 @@
+# Directives with space after the $, and with comments.
+$ define X 1 # one
+  $define Y "#" # not a comment in the quotes
+$ifdef X # yes
+procedure main()
+   write(X, Y)
+end
+$else
+procedure main()
+end
+$endif # done
+$undef X
+$ifndef X
+$line 99 "zz.icn"
+procedure p()
+   write(X)
+end
+$endif

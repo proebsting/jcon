@@ -1,0 +1,11 @@
+# The other doubled prefix operators.  ++x applies + twice; Jcon applied
+# it once.  ||x and |||x are a single repeated alternation.
+procedure main()
+   a := ++x
+   b := --x
+   c := **x
+   d := ||x
+   e := |||x
+   f := -- -x
+   g := ++ +x
+end

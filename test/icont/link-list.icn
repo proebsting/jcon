@@ -1,0 +1,6 @@
+# Link declarations.
+link a, "b", c
+link "d/e"
+link a
+procedure main()
+end

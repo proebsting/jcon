@@ -1,0 +1,11 @@
+# The file name is noted only where it changes.
+procedure main()
+   write(1)
+end
+#line 10 "other.icn"
+procedure p()
+   write(2)
+end
+procedure q()
+   write(3)
+end

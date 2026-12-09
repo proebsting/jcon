@@ -1,0 +1,15 @@
+# Omitted expressions, which the grammar allows in many places.
+procedure main()
+   a := ()
+   b := (,)
+   c := f()
+   d := f(,)
+   e := f(x,)
+   g := []
+   h := [,]
+   i := x[]
+   j := f{}
+   k := f{,}
+   ;;
+   return
+end

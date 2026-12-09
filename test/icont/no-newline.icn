@@ -1,0 +1,4 @@
+# A file that does not end with a newline.
+procedure main()
+   write(1)
+end

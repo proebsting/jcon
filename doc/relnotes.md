@@ -30,6 +30,15 @@ Changes of 2026:
   or `suspend` fails that expression, as it does in Icon.
 - A real literal keeps all of its digits,
   and a literal continued over several lines is read correctly.
+- The translator was checked against `icont` and now accepts the same
+  programs; `jcont -b` writes the same ucode, byte for byte
+  (see [Agreement with icont](icont.md)).
+  Among the errors this removed:
+  `==x` and the like stopped the translator;
+  `a to b by c to d` was translated wrongly;
+  upper-case escapes such as `"\N"` were not recognized.
+  The preprocessor now behaves as that of `icont` does, and writes the
+  same text with `-E`.
 - The JVM options `-noverify` and `-verify`,
   which current versions of Java reject or warn about,
   are no longer used.

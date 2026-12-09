@@ -1,0 +1,12 @@
+# A name declared more than once has one entry.  Jcon gave it one for
+# each declaration.
+global x, y
+global x
+global main
+record r(a, b)
+global r
+procedure main()
+end
+global p
+procedure p(a, b[])
+end

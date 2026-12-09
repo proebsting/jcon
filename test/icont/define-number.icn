@@ -1,0 +1,9 @@
+# The letters of a numeric literal are not names.  Jcon substituted for
+# "e5" in 1e5 and for "rFF" in 16rFF.
+$define e5 + x
+$define rFF + y
+procedure main()
+   a := 1e5
+   b := 16rFF
+   c := 1.5E5
+end

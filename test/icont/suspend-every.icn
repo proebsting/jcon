@@ -1,0 +1,5 @@
+# With no expression after it, "suspend" does not take a "do"; the "do"
+# here belongs to the "every".  Jcon gave it to the "suspend".
+procedure main()
+   every suspend do write(1)
+end

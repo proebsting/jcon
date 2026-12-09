@@ -69,7 +69,7 @@ procedure init_lex_tables()
                ["!",               "BANG",      "b" ],
                ["|",               "BAR",       "b" ],
                ["^",               "CARET",     "b" ],
-               ["^:=",             "AUGCARET", "b" ],
+               ["^:=",             "AUGCARET",  ""  ],
                [":",               "COLON",     ""  ],
                [",",               "COMMA",     ""  ],
                ["||",              "CONCAT",    "b" ],
@@ -126,13 +126,7 @@ procedure init_lex_tables()
                ["$(",              "LBRACE",    "b" ],
                ["$)",              "RBRACE",    "e" ],
                ["$<",              "LBRACK",    "b" ],
-               ["$>",              "RBRACK",    "e" ],
-               ["$",               "RHSARG",    "b" ],
-               ["%$(",             "BEGGLOB",   "b" ],
-               ["%$)",             "ENDGLOB",   "e" ],
-               ["%{",              "BEGGLOB",   "b" ],
-               ["%}",              "ENDGLOB",   "e" ],
-               ["%%",              "NEWSECT",   "be"]]
+               ["$>",              "RBRACK",    "e" ]]
 end
 
 procedure main(L)

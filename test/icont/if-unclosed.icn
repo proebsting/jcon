@@ -1,0 +1,5 @@
+# An $ifdef without its $endif.  (The two translators
+# always agreed on this.)
+$ifdef _V9
+procedure main()
+end

@@ -1,0 +1,8 @@
+# No semicolon goes before "^:=" at the start of a line.  Jcon put one
+# there and then rejected the program.
+procedure main()
+   a
+   ^:= 2
+   b
+   ^ 2
+end

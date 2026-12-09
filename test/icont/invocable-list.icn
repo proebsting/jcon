@@ -1,0 +1,7 @@
+# Invocable names come out in reverse order, and operators are left
+# out.
+invocable "open", "stop":1, "+":2, "_x", "||"
+invocable all
+invocable "exit"
+procedure main()
+end

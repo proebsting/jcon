@@ -1,0 +1,12 @@
+# Forms of the #line comment that both accept: with tabs, without a
+# file name, and one that is not at the start of its line.
+procedure main()
+#line	100	"a.icn"
+   write(&line, &file)
+#line 7
+   write(&line, &file)
+ #line 50 "b.icn"
+   write(&line, &file)
+#line 60 anything "goes" here
+   write(&line, &file)
+end

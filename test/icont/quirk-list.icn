@@ -1,0 +1,10 @@
+# For the same reason [{}] and [()] are empty lists, and f({}) passes
+# no argument.
+procedure main()
+   write(*[{}], *[()], *[({})])
+   f({})
+   f(())
+end
+procedure f(a[])
+   write(*a)
+end

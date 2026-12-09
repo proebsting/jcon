@@ -1,0 +1,4 @@
+# "suspend do e" is not allowed.  Jcon accepted it.
+procedure main()
+   suspend do x
+end

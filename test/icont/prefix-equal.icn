@@ -1,0 +1,12 @@
+# A binary operator where an operand is expected is a string of prefix
+# operators: ==x is = = x.  Jcon stopped with a run-time error on these
+# five, whatever code it was generating.
+procedure main()
+   "aabbb" ? {
+      a := ==x
+      b := ===x
+      c := ~=x
+      d := ~==x
+      e := ~===x
+      }
+end

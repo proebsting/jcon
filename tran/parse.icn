@@ -3,6 +3,11 @@
 global parse_tok        # This is the co_expression that represents the scanner
 global parse_tok_rec    # This is the current token record
 global parse_nid        # This is the node id most recently assigned
+global parse_note       # Facts about nodes that the tree does not hold, and
+                        # that only the ucode generator needs, by node:
+                        #   a_Csetlit:  the characters as written, in order
+                        #   a_Compound: where its first semicolon is
+                        #   the list of an a_CoexpList: where its commas are
 
 procedure parse(lex)
     local d
@@ -10,6 +15,7 @@ procedure parse(lex)
     parse_tok := lex
     parse_tok_rec := @parse_tok
     parse_nid := 0
+    parse_note := table()
     every d := parse_program() do {
         parse_number(d)
         suspend d
@@ -99,6 +105,7 @@ procedure parse_compound()
         
     l := [parse_nexpr()]
     while parse_tok_rec === lex_SEMICOL do {
+        /parse_note[l] := parse_tok_rec.coord
         parse_eat_token()
         e := parse_nexpr()
         put(l, e)
@@ -113,7 +120,7 @@ procedure parse_decl()
     lex_GLOBAL    : return parse_do_global()
     lex_LINK      : return parse_do_link()
     lex_INVOCABLE : return parse_do_invocable()
-    default   : parse_error("Expecting parse_declaration")
+    default   : parse_error("Expecting declaration")
     }
 end
 
@@ -134,13 +141,14 @@ end
 
 procedure parse_expr()
 #  expr1a {  AND  expr1 } 
-    local ret, op, right
+    local ret, op, right, coord
 
     ret := parse_expr1a()
     while parse_tok_rec === lex_AND do {
+        coord := parse_tok_rec.coord
         op := parse_eat_token()
         right := parse_expr1a()
-        ret := a_Binop(op, ret, right, ret.coord)
+        ret := a_Binop(op, ret, right, coord)
     }
     return ret
 end
@@ -176,7 +184,7 @@ procedure parse_expr1()
 end
 
 procedure parse_expr10()
-    local op, operand, tmp_tok, coord
+    local op, operand, ops, coord
     static expr10_set1, expr10_set2, expr10_set3
 
     initial {
@@ -188,11 +196,11 @@ procedure parse_expr10()
                               lex_WHILE])
     expr10_set2 := set([lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG,
                               lex_PLUS, lex_STAR, lex_SLASH, lex_CARET,
-                              lex_TILDE, lex_MINUS, lex_NMEQ, lex_NMNE,
-                              lex_SEQ, lex_SNE, lex_EQUIV, lex_QMARK,
-                              lex_NEQUIV, lex_BACKSLASH])
+                              lex_TILDE, lex_MINUS, lex_NMEQ, lex_QMARK,
+                              lex_BACKSLASH])
     expr10_set3 := set([lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER,
-                              lex_DIFF])
+                              lex_DIFF, lex_NMNE, lex_SEQ, lex_SNE,
+                              lex_EQUIV, lex_NEQUIV])
     }
 
     if member(expr10_set1, parse_tok_rec) then {
@@ -207,18 +215,18 @@ procedure parse_expr10()
         default:    return a_Unop(op, operand, coord)
         }
     } else if member(expr10_set3, parse_tok_rec) then {
-        tmp_tok := parse_tok_rec
+        #  A token that is a binary operator but stands here for a string
+        #  of prefix operators, one for each of its characters: ~===x is
+        #  ~ = = = x.  The exceptions are ||x and |||x, which are a single
+        #  repeated alternation, as in icont.
         coord := parse_tok_rec.coord
-        op := parse_eat_token()
+        ops := parse_eat_token()
         operand := parse_expr10()
-        case tmp_tok of {
-        lex_CONCAT  : return a_RepAlt(operand, coord)
-        lex_LCONCAT : return a_RepAlt(operand, coord)
-        lex_UNION     : return a_Unop("+", operand, coord)
-        lex_INTER     : return a_Unop("*",a_Unop("*", operand, coord), coord)
-        lex_DIFF      : return a_Unop("-",a_Unop("-", operand, coord), coord)
-        default     : runerr(500)
-        }
+        if ops[1] == "|" then
+            return a_RepAlt(operand, coord)
+        every op := ops[*ops to 1 by -1] do
+            operand := a_Unop(op, operand, coord)
+        return operand
     } else {
         parse_error("\""||parse_tok_rec.str||"\": invalid argument")
     }
@@ -288,7 +296,10 @@ procedure parse_expr11()
         parse_eat_token()
         e := parse_compound()
         parse_match_token(lex_RBRACE)
-        return a_Compound(e, coord)
+        id := a_Compound(e, coord)
+        parse_note[id] := \parse_note[e]
+        delete(parse_note, e)
+        return id
         }
     lex_LBRACK  :   # LBRACK  exprlist  RBRACK 
         {
@@ -316,7 +327,7 @@ procedure parse_expr11()
         }
         }
     default : {
-        parse_error("Expecting parse_expression")
+        parse_error("Expecting expression")
     }
     }
 end
@@ -392,6 +403,9 @@ procedure parse_expr11suffix(lhs)
         parse_eat_token()
         left := parse_nexpr()
         if member(expr11suffix_set2, parse_tok_rec) then {
+            if /left then
+                parse_error("\"" || parse_tok_rec.str ||
+                            "\": invalid subscript")
 	    coord := parse_tok_rec.coord
             op := "[" || parse_eat_token() || "]"
             right := parse_expr()
@@ -439,6 +453,7 @@ procedure parse_expr2()
 	coord := parse_tok_rec.coord
         parse_eat_token()
         e2 := parse_expr3()
+        e3 := &null
         if parse_tok_rec === lex_BY then {
             parse_match_token(lex_BY)
             e3 := parse_expr3()
@@ -662,8 +677,13 @@ procedure parse_invocop()
     local ret, t, coord, src, acoord, n
     coord := parse_tok_rec.coord
     case parse_tok_rec of {
-    lex_IDENT   :   # IDENT 
+    lex_IDENT   :   # IDENT, which must be "all"
+        {
+        if parse_tok_rec.str ~== "all" then
+            parse_error("\"" || parse_tok_rec.str ||
+                        "\": invalid operand to invocable")
         return a_Ident(parse_eat_token(), coord)
+        }
     lex_STRINGLIT   :   { # STRINGLIT [  COLON  INTLIT ] 
         src := parse_tok_rec.src
         t := a_Stringlit(parse_eat_token(), coord, , src)
@@ -697,7 +717,7 @@ procedure parse_do_link()
 end
 
 procedure parse_literal()
-    local coord, src
+    local coord, src, str, lit
     coord := parse_tok_rec.coord
     src := parse_tok_rec.src
     case parse_tok_rec of {
@@ -712,9 +732,14 @@ procedure parse_literal()
     lex_STRINGLIT   :   # STRINGLIT 
         return a_Stringlit(parse_eat_token(), coord, , src)
     lex_CSETLIT :   # CSETLIT 
-        return a_Csetlit(cset(parse_eat_token()), coord, , src)
+        {
+        str := parse_eat_token()
+        lit := a_Csetlit(cset(str), coord, , src)
+        parse_note[lit] := str
+        return lit
+        }
     default :
-        parse_error("Expecting parse_literal")
+        parse_error("Expecting literal")
     }
 end
 
@@ -781,7 +806,9 @@ procedure parse_pdcolist()
     local l, e
 
     l := [parse_nexpr()]
+    parse_note[l] := []
     while parse_tok_rec === lex_COMMA do {
+        put(parse_note[l], parse_tok_rec.coord)
         parse_eat_token()
         e := parse_nexpr()
         put(l, e)
@@ -853,7 +880,7 @@ procedure parse_program()
         suspend d
     }
     if parse_tok_rec ~=== lex_EOFX then {
-        parse_error("\""||parse_tok_rec.str||"\": invalid parse_declaration")
+        parse_error("\""||parse_tok_rec.str||"\": invalid declaration")
     }
 end
 
@@ -903,7 +930,9 @@ procedure parse_do_return()
         parse_eat_token()
         e := parse_nexpr()
         doparse_expr := &null
-        if parse_tok_rec === lex_DO then {
+        #  with no expression, a "do" belongs to an enclosing loop:
+        #  "every suspend do e" is "every (suspend) do e"
+        if \e & parse_tok_rec === lex_DO then {
             parse_eat_token()
             doparse_expr := parse_expr()
         }

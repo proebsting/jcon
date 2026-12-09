@@ -1,0 +1,5 @@
+# A directive that is wrong.  (The two translators
+# always agreed on this.)
+$define X(a) a
+procedure main()
+end

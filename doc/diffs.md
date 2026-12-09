@@ -16,6 +16,22 @@ Jcon does not use Java's Unicode character set.
 Conversion of real numbers to strings produces more digits
 than Version 9.
 
+## Empty Braces and Parentheses
+
+Version 9 of Icon takes `{}` and `()` for an omitted expression,
+which leads to some results the language does not call for.
+Jcon gives each the null value, as the book says:
+
+| Expression | Version 9 | Jcon |
+|------------|-----------|------|
+| `if e1 then e2 else {}`, when `e1` fails | fails | produces `&null` |
+| `*[{}]` | 0 | 1 |
+| `f({})` | passes no argument | passes `&null` |
+| `{}(a,b)` | produces `b` | is an error |
+
+The ucode that `jcont -b` writes behaves as Version 9 does;
+see [Agreement with icont](icont.md).
+
 ## Files
 
 Standard error output (`&errout`) is always unbuffered.

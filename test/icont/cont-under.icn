@@ -1,0 +1,8 @@
+# Only the last underscore of a line continues a literal, and an
+# escaped one does not.
+procedure main()
+   write("a_b_c_
+   _d")
+   write("a_\tb_
+   c")
+end

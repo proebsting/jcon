@@ -1,0 +1,6 @@
+# The augmented forms of &, @ and ?.
+procedure main()
+   a &:= b
+   c @:= d
+   e ?:= f
+end

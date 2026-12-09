@@ -14,3 +14,5 @@ tmp.*
 [a-z][a-z][a-z][a-z][a-z][a-z][a-z12]
 [a-z][a-z][a-z][a-z][a-z][a-z][a-z][a-z]
 [a-z][a-z][a-z][a-z][a-z][a-z][a-z][a-z][a-z]
+# the directory of cases for the test "icont" is not a built program
+!icont/

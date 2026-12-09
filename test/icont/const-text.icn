@@ -1,0 +1,8 @@
+# Constants are told apart by how they are written: 1.0 and 1.00 are
+# two, as are 'ab' and 'ba'.  Jcon merged them.
+procedure main()
+   a := [1.0, 1.00, 1., 1e0, 1.0]
+   b := ['ab', 'ba', 'aab', 'ab']
+   c := [10, 010, 16rA, 10]
+   d := ["1", 1, '1', 1.]
+end

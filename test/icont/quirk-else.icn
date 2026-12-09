@@ -1,0 +1,7 @@
+# icont cannot tell {} or () from an omitted expression.  So it takes
+# "else {}" for no else clause, and this "if" fails instead of
+# producing the null value.
+procedure main()
+   write(image(if 1 = 2 then 3 else {}) | "failed")
+   write(image(if 1 = 2 then 3 else ()) | "failed")
+end

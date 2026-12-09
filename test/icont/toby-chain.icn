@@ -1,0 +1,6 @@
+# "a to b by c to d" is "(a to b by c) to d".  Jcon gave the second
+# "to" the increment of the first.
+procedure main()
+   every write(1 to 2 by 1 to 4)
+   every write(1 to 3 to 4 by 2)
+end

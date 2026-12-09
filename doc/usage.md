@@ -37,7 +37,7 @@ jcon file.icn [arguments]
 |--------|---------|
 | `-a` | write the abstract syntax tree of each source file as JSON to *file*`.json`; implies `-c`. (The format is described by the JSON Schema `tran/jcon-ast.schema.json`.) |
 | `-A` | like `-a`, but first decorate the tree with semantic information such as the scope of each identifier. (The decoration is described in `tran/ast_sem.icn`.) A `.json` file written by `-a` or `-A` can later be given to `jcont` in place of the `.icn` file it came from. |
-| `-b` | generate backwards-compatible `.u1` and `.u2` files; implies `-c` |
+| `-b` | generate backwards-compatible `.u1` and `.u2` files, the same as `icont -c` writes (see [Agreement with icont](icont.md)); implies `-c` |
 | `-c` | compile only: don't produce an executable |
 | `-E` | preprocess only |
 | `-f d` | enable debugging features (tracing, error conversion) |

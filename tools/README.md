@@ -144,3 +144,38 @@ python3 -m venv /somewhere/venv
 find $WORK/rt -name 'ir*.json' | xargs /somewhere/venv/bin/python -I \
     tools/validate.py tran/jcon-ir.schema.json
 ```
+
+
+## Agreement with icont
+
+These need `icont`, the translator of Icon, in the search path.
+`doc/icont.md` says what they have shown.
+
+```
+icont.sh FILE.icn
+fuzz.sh MODE SEED COUNT
+```
+
+`icont.sh` translates one file with `icont` and with this distribution's
+translator and prints a line for each way the results differ: the
+preprocessed text, whether the file is accepted, and the two ucode
+files, which are compared byte for byte.  It prints nothing when the two
+agree, so a run over the library should print nothing:
+
+```sh
+xargs -P 6 -n 1 tools/icont.sh <$WORK/files.txt
+```
+
+`fuzz.sh` does the same for files that `fuzz.py` makes up at random:
+programs generated from the grammar (`gen`), those with preprocessor
+directives (`pp`), random tokens (`soup`), generated programs with bytes
+changed (`mut`), and library files with bytes changed (`lib`).  It keeps
+the files on which the translators differ.
+
+```sh
+tools/fuzz.sh gen 1 3000
+```
+
+A difference that either script finds belongs in `test/icont`, as a
+small program with a comment that says what differs; the test `icont`
+of the test suite then keeps watch on it.

@@ -1,0 +1,9 @@
+# A backslash, or backslash-caret, at the end of a line takes the
+# newline as its character, and the literal goes on.  Jcon said
+# "unclosed quote".
+procedure main()
+   write(image("one\
+two"))
+   write(image("one\^
+two"))
+end

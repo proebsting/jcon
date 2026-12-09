@@ -121,27 +121,61 @@ end
 record u_loopinfo(nextlab, breaklab, marks, everyflag)
 global u_marks, u_nextlab
 global u_constants, u_constList
-global u_realtext		# text of each real constant, as written
+global u_varList		# identifiers used as variables, in source order
 global u_variables
 global u_u1, u_u2
 global u_lastline, u_lastfile, u_lastcolm
 
-procedure u_reset_coord()
-    u_lastline := u_lastfile := u_lastcolm := &null
-end
+#  icont notes a source location before certain instructions, and only
+#  when it differs from the last one noted, in any procedure of the file.
+#  u_coord(s, p) notes the location of node p.  For most nodes that is
+#  the coordinate of the node; u_iloc() knows the exceptions.
 procedure u_coord(s, p)
-    \p.coord | return
+    local c, line, colm
 
-    if not (\u_lastfile == p.coord.file) then {
-        put(s, u_filen(p.coord.file))
-        u_lastfile := p.coord.file
+    c := u_iloc(p)
+    if \u_lastfile ~== (\c).file | (/u_lastfile & \c) then {
+        put(s, u_filen(c.file))
+        u_lastfile := c.file
     }
-    if (not (\u_lastline == p.coord.line)) |
-       (not (\u_lastcolm == p.coord.column)) then {
-        put(s, u_line(p.coord.line))
-        u_lastline := p.coord.line
-        put(s, u_colm(p.coord.column))
-        u_lastcolm := p.coord.column
+    line := (\c).line | 0
+    colm := (\c).column | 0
+    if line ~= u_lastline | colm ~= u_lastcolm then {
+        put(s, u_line(line))
+        put(s, u_colm(colm))
+        u_lastline := line
+        u_lastcolm := colm
+    }
+end
+
+#  The location that icont gives a node, or null if it gives none.
+procedure u_iloc(p)
+    case type(p) of {
+    "null":          return
+    "lex_coordinate": return p
+    "a_Limitation" | "a_Not" | "a_RepAlt":
+        return u_iloc(p.expr)
+    "a_Mutual":
+        return case *p.exprList of {
+            0:       &null
+            1:       u_iloc(p.exprList[1])
+            default: p.coord
+        }
+    "a_Compound":
+        return if *p.exprList = 1 then u_iloc(p.exprList[1])
+               else \parse_note[p] | p.coord
+    default:
+        return p.coord
+    }
+end
+
+#  Succeeds if p is what icont takes for an omitted expression: one that
+#  is omitted, or is () or {}, or one of those in parentheses or braces.
+procedure u_empty(p)
+    return case type(p) of {
+        "null":       &null
+        "a_Mutual":   *p.exprList = 0 | (*p.exprList = 1 & u_empty(p.exprList[1]))
+        "a_Compound": *p.exprList = 1 & u_empty(p.exprList[1])
     }
 end
 
@@ -228,12 +262,36 @@ end
 
 # record a_Call( fn args )
 procedure u_gen_a_Call(s, p)
-    u_gen(s, p.fn)
-    u_gen(s, p.args)
-    u_coord(s, p)
-    if type(p.args) == "a_CoexpList" then {
-        put(s, u_invoke(1))
+    local L, i, commas
+
+    #  as in icont, ()(a,b) and {}(a,b) are the same as (a,b)
+    if u_empty(p.fn) then {
+        put(s, u_pushn1())
     } else {
+        u_gen(s, p.fn)
+    }
+    if type(p.args) == "a_CoexpList" then {
+        #  f{e1,e2} is f([create e1, create e2])
+        put(s, u_pnull())
+        L := p.args.exprList
+        commas := \parse_note[L] | []
+        every i := 1 to *L do {
+            #  icont places the first create at its expression, and each
+            #  of the others at the comma before it
+            u_gen_a_Create(s, a_Create(L[i]),
+                           if i = 1 then u_iloc(L[i]) else commas[i-1])
+        }
+        u_coord(s, p)
+        put(s, u_llist(*L))
+        u_coord(s, p)
+        put(s, u_invoke(1))
+    } else if *p.args.exprList = 1 & u_empty(p.args.exprList[1]) then {
+        #  as in icont, f({}) and f(()) are f()
+        u_coord(s, p)
+        put(s, u_invoke(0))
+    } else {
+        u_gen(s, p.args)
+        u_coord(s, p)
         put(s, u_invoke(*p.args.exprList))
     }
 end
@@ -308,7 +366,7 @@ procedure u_gen_a_Every(s, p)
     put(s, u_mark0())
     u_gen(s, p.expr)
     put(s, u_pop())
-    if \p.body then {
+    if not u_empty(p.body) then {
         put(s, u_mark0())
         p.ir.everyflag := &null
         u_marks +:= 1
@@ -471,7 +529,8 @@ end
 procedure u_gen_a_If(s, p)
     local elselab, endlab
 
-    if \p.elseexpr then {
+    #  as in icont, "else {}" and "else ()" are no else clause at all
+    if not u_empty(p.elseexpr) then {
         elselab := @u_nextlab
         endlab := @u_nextlab
         put(s, u_mark(elselab))
@@ -498,7 +557,7 @@ end
 procedure u_gen_a_Initial(s, p)
     local lab
 
-    if \p.expr then {
+    if not u_empty(p.expr) then {
         lab := @u_nextlab
         put(s, u_init(lab))
         put(s, u_mark(lab))
@@ -518,45 +577,81 @@ procedure u_gen_a_Link(s, p)
     put(s, p)
 end
 
-# record a_Intlit( int )
+# record a_Intlit( int ), a_Reallit( real ), a_Stringlit( str ),
+#        a_Csetlit( str )
+#  The constants were numbered by u_scan.
 procedure u_gen_a_Intlit(s, p)
-    local v
-
-    v := p.int
-    type(v) == "integer" | runerr(500, v)
-    /u_constants[v] := *u_constants & put(u_constList, v)
-    put(s, u_int(u_constants[v]))
+    put(s, u_int(u_constants[u_constkey(p)]))
 end
 
-# record a_Reallit( real )
 procedure u_gen_a_Reallit(s, p)
-    local v
-
-    v := p.real
-    type(v) == "real" | runerr(500, v)
-    /u_realtext[v] := ast_real_text(p)
-    /u_constants[v] := *u_constants & put(u_constList, v)
-    put(s, u_real(u_constants[v]))
+    put(s, u_real(u_constants[u_constkey(p)]))
 end
 
-# record a_Stringlit( str )
 procedure u_gen_a_Stringlit(s, p)
-    local v
-
-    v := p.str
-    type(v) == "string" | runerr(500, v)
-    /u_constants[v] := *u_constants & put(u_constList, v)
-    put(s, u_str(u_constants[v]))
+    put(s, u_str(u_constants[u_constkey(p)]))
 end
 
-# record a_Csetlit( str )
 procedure u_gen_a_Csetlit(s, p)
-    local v
+    put(s, u_cset(u_constants[u_constkey(p)]))
+end
 
-    v := p.str
-    type(v) == "cset" | runerr(500, v)
-    /u_constants[v] := *u_constants & put(u_constList, v)
-    put(s, u_cset(u_constants[v]))
+#  What tells one constant of a procedure from another: its type and its
+#  text.  As in icont, 1.0 and 1.00 are two constants, as are 'ab' and
+#  'ba', and an integer and a real are known by how they were written.
+procedure u_constkey(p)
+    return case type(p) of {
+        "a_Intlit":    "i" || p.source_text
+        "a_Reallit":   "r" || p.source_text
+        "a_Stringlit": "s" || p.str
+        "a_Csetlit":   "c" || (\parse_note[p] | string(p.str))
+    }
+end
+
+#  Number the constants of a procedure, and list the identifiers it uses
+#  as variables, both in the order in which the source text has them:
+#  that is the order in which icont meets them.
+procedure u_scan(p)
+    local c, i, k
+
+    case type(p) of {
+    "list":
+        every u_scan(!p)
+    "a_Ident":
+        put(u_varList, p.id)
+    "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
+        k := u_constkey(p)
+        /u_constants[k] := *u_constants & put(u_constList, k)
+    }
+    "a_Field":
+        u_scan(p.expr)
+    "a_Case": {
+        u_scan(p.expr)
+        #  the default clause is kept apart from the others; find its place
+        c := (\p.dflt).coord
+        every i := !p.clauseList do {
+            if \c & (c.line < i.coord.line |
+                     (c.line = i.coord.line & c.column < i.coord.column)) then {
+                u_scan(p.dflt)
+                c := &null
+            }
+            u_scan(i)
+        }
+        if \c | (\p.dflt & /p.dflt.coord) then
+            u_scan(p.dflt)
+    }
+    "a_Scan" | "a_Sectionop" | "a_Binop" | "a_Unop": {
+        every i := 2 to *p - 4 do
+            u_scan(p[i])
+    }
+    "a_Key" | "a_Next" | "a_Fail" | "a_NoOp" | "null" | "string" | "integer":
+        &null
+    default: {
+        if match("a_", type(p)) then
+            every i := 1 to *p - 4 do
+                u_scan(p[i])
+    }
+    }
 end
 
 # record a_Locals( idList )
@@ -569,7 +664,7 @@ end
 
 # record a_ProcDecl( ident paramList localsList code )
 procedure u_gen_a_ProcDecl(s, p)
-    local x, i, k, code
+    local x, i, k, code, c
 
     # this generator relies on ast_sem's checks, such as that every break
     # is inside a loop, and on its decoration
@@ -579,81 +674,82 @@ procedure u_gen_a_ProcDecl(s, p)
     put(s, p)
 
     u_constants := table()
-    u_realtext := table()
     u_constList := []
+    u_varList := []
+    u_scan(p.code)
     u_nextlab := create ("L" || seq())
     u_marks := 0
-    code := []
-    u_reset_coord()
-    u_coord(code, p.ident)
-    u_gen(code, p.code)
 
     write(u_u1, "proc ", p.ident.id)
-    u_variables := table()
-    u_local_declarations(p, code)
+    c := p.ident.coord
+    if \u_lastfile ~== c.file | /u_lastfile then {
+        write(u_u1, "\tfilen\t", c.file)
+        u_lastfile := c.file
+    }
+    u_local_declarations(p)
     u_constant_declarations()
-
     write(u_u1, "\tdeclend")
+
+    code := []
+    u_coord(code, p.ident)
+    u_gen(code, p.code)
     every write(u_u1, u_emit(!code))
     write(u_u1, "\tend")
 end
 
-procedure u_local_declarations(p, code)
-    local i, x, k, nonlocals
-
-    # the names the procedure uses without declaring, according to ast_sem;
-    # they are declared here in the order the code first mentions them
-    nonlocals := set(p.semantics.global_names) ++
-                 set(p.semantics.undeclared_names)
+procedure u_local_declarations(p)
+    local i, x, k, seen
 
     i := 0
+    seen := u_variables := table()
     every x := !p.paramList do {
         write(u_u1, "\tlocal\t", i, ",", "001000", ",", x.id)
+        seen[x.id] := i
         i +:= 1
-        u_variables[x.id] := *u_variables
     }
     every x := !p.localsList do {
         every k := !x.idList do {
             write(u_u1, "\tlocal\t", i, ",",
                   if type(x) == "a_Statics" then "000040" else "000020",
                   ",", k.id)
+            seen[k.id] := i
             i +:= 1
-            u_variables[k.id] := *u_variables
         }
     }
-    every x := !code do {
-        if type(x) == "u_var" & member(nonlocals, x.s) &
-           /u_variables[x.s] then {
-            u_variables[x.s] := *u_variables
-            write(u_u1, "\tlocal\t", i, ",", "000000", ",", x.s)
+    #  the names the procedure uses without declaring them
+    every x := !u_varList do {
+        if /seen[x] then {
+            seen[x] := i
+            write(u_u1, "\tlocal\t", i, ",", "000000", ",", x)
             i +:= 1
         }
     }
 end
 
 procedure u_constant_declarations()
-    local i, x
+    local i, k, x
 
-    every i := 1 to *u_constList & x := u_constList[i] do {
+    every i := 1 to *u_constList do {
+        k := u_constList[i]
+        x := k[2:0]
         writes(u_u1, "\tcon\t", i-1, ",")
-        case type(x) of {
-        "string": {
+        case k[1] of {
+        "s": {
             writes(u_u1, "010000", ",", *x)
             every writes(u_u1, ",", u_octal(ord(!x)))
             write(u_u1)
         }
-        "cset": {
+        "c": {
             writes(u_u1, "020000", ",", *x)
             every writes(u_u1, ",", u_octal(ord(!x)))
             write(u_u1)
         }
-        "integer": {
+        "i": {
             write(u_u1, "002000", ",", *x, ",", x)
         }
-        "real": {
-            write(u_u1, "004000", ",", u_realtext[x])
+        "r": {
+            write(u_u1, "004000", ",", x)
         }
-        default: runerr(500, u_constList[i])
         }
     }
 end
@@ -737,7 +833,7 @@ procedure u_gen_a_Suspend(s, p)
     u_coord(s, p)
     put(s, u_psusp())
     put(s, u_pop())
-    if \p.body then {
+    if not u_empty(p.body) then {
         put(s, u_mark0())
         u_marks +:= 1
         p.ir.everyflag := &null
@@ -784,7 +880,7 @@ procedure u_gen_a_While(s, p)
     put(s, u_lab(lab))
     put(s, u_mark0())
     u_gen(s, p.expr)
-    if \p.body then {
+    if not u_empty(p.body) then {
         put(s, u_unmark())
         put(s, u_mark(lab))
         u_gen(s, p.body)
@@ -797,7 +893,7 @@ procedure u_gen_a_While(s, p)
 end
 
 # record a_Create( expr )
-procedure u_gen_a_Create(s, p)
+procedure u_gen_a_Create(s, p, loc)
     local exprlab, faillab, createlab
 
     exprlab := @u_nextlab
@@ -810,7 +906,7 @@ procedure u_gen_a_Create(s, p)
     u_marks +:= 1
     u_gen(s, p.expr)
     u_marks -:= 1
-    u_coord(s, p)
+    u_coord(s, if /p.coord then loc else p)
     put(s, u_coret())
     put(s, u_efail())
     put(s, u_lab(faillab))
@@ -823,6 +919,22 @@ end
 # record a_Ident( id )
 procedure u_gen_a_Ident(s, p)
     put(s, u_var(p.id))
+end
+
+#  The keywords that icont accepts.
+procedure u_keywords()
+    static kw
+    initial kw := set(["allocated", "ascii", "clock", "col", "collections",
+        "column", "control", "cset", "current", "date", "dateline", "digits",
+        "dump", "e", "error", "errornumber", "errortext", "errorvalue",
+        "errout", "eventcode", "eventsource", "eventvalue", "fail",
+        "features", "file", "host", "input", "interval", "lcase", "ldrag",
+        "letters", "level", "line", "lpress", "lrelease", "main", "mdrag",
+        "meta", "mpress", "mrelease", "null", "output", "phi", "pi", "pos",
+        "progname", "random", "rdrag", "regions", "resize", "row", "rpress",
+        "rrelease", "shift", "source", "storage", "subject", "time", "trace",
+        "ucase", "version", "window", "x", "y"])
+    return kw
 end
 
 # record a_Next( )
@@ -882,16 +994,6 @@ procedure u_gen_a_Mutual(s, p)
     }
 end
 
-# record a_CoexpList( exprList )
-procedure u_gen_a_CoexpList(s, p)
-    local L
-
-    L := []
-    every put(L, a_Create(!p.exprList))
-    p := a_Arglist([a_ListConstructor(L)])
-    u_gen(s, p)
-end
-
 # record a_Arglist( exprList )
 procedure u_gen_a_Arglist(s, p)
     every u_gen(s, !p.exprList)
@@ -916,13 +1018,21 @@ end
 # record a_ListConstructor( exprList )
 procedure u_gen_a_ListConstructor(s, p)
     put(s, u_pnull())
-    every u_gen(s, !p.exprList)
-    u_coord(s, p)
-    put(s, u_llist(*p.exprList))
+    if *p.exprList = 1 & u_empty(p.exprList[1]) then {
+        #  as in icont, [{}] and [()] are []
+        u_coord(s, p)
+        put(s, u_llist(0))
+    } else {
+        every u_gen(s, !p.exprList)
+        u_coord(s, p)
+        put(s, u_llist(*p.exprList))
+    }
 end
 
 # record a_Key( id )
 procedure u_gen_a_Key(s, p)
+    member(u_keywords(), p.id) |
+        semantic_error(image(p.id) || ": invalid keyword", p.coord)
     u_coord(s, p)
     put(s, u_keywd(p.id))
 end
@@ -973,7 +1083,6 @@ procedure u_gen(s, p)
     "a_ToBy" : return u_gen_a_ToBy(s, p)
     "a_Mutual" : return u_gen_a_Mutual(s, p)
     "a_Arglist" : return u_gen_a_Arglist(s, p)
-    "a_CoexpList" : return u_gen_a_CoexpList(s, p)
     "a_Compound" : return u_gen_a_Compound(s, p)
     "a_ListConstructor" : return u_gen_a_ListConstructor(s, p)
     "a_Key" : return u_gen_a_Key(s, p)
@@ -990,6 +1099,8 @@ procedure u_gen_File(parse, flagList)
         u_u2 := open(outfile || ".u2", "w") | stop("ERROR: ", outfile)
     }
 
+    u_lastfile := &null
+    u_lastline := u_lastcolm := 0
     g := []
     while p := @parse do {
         u_gen(g, p)
@@ -1026,60 +1137,57 @@ procedure u_link_declarations(g)
     }
 end
 
+#  As in icont, the names come out in the reverse of the order in which
+#  they were declared, and operators are left out.
 procedure u_invocable_declarations(g)
-    local p, i, t
+    local p, i, t, L
 
+    L := []
     every p := !g & type(p) == "a_Invocable" do {
         every i := !p.invocList do {
-            case type(i) of {
-            "a_Ident": {
-                t := i.id
-                if i.id == "all" then t := 0
+            t := case type(i) of {
+                "a_Ident":     0		# "all", the only one allowed
+                "a_Stringlit": i.str
+                "a_InvocOp":   i.name.str
             }
-            "a_Stringlit": {
-                t := i.str
-            }
-            "a_InvocOp": {
-                t := i.name.str
-            }
-            }
-            write(u_u2, "invocable\t", t)
+            if t === 0 | any(&letters ++ '_', t) then
+                push(L, t)
         }
     }
+    every write(u_u2, "invocable\t", !L)
 end
 
+#  A name has one entry however many times it is declared: "global p"
+#  beside "procedure p" adds nothing.
 procedure u_global_declarations(g)
-    local p, t, i
+    local p, t, i, L, e
 
-    t := 0
-    every p := !g do {
-        case type(p) of {
-        "a_Record":   t +:= 1
-        "a_Global":   t +:= *p.idList
-        "a_ProcDecl": t +:= 1
-        }
-    }
-    write(u_u2, "global\t", t)
-    t := 0
+    t := table()
+    L := []
     every p := !g do {
         case type(p) of {
         "a_Record": {
-            write(u_u2, "\t", t, ",", "000011", ",", p.ident.id, ",", *p.idlist)
-            t +:= 1
+            e := u_global_entry(t, L, p.ident.id)
+            e[1] := "000011"
+            e[3] := *p.idlist
         }
-        "a_Global": {
-            every i := !p.idList do {
-                write(u_u2, "\t", t, ",", "000001", ",", i.id, ",", 0)
-                t +:= 1
-            }
-        }
+        "a_Global":
+            every u_global_entry(t, L, (!p.idList).id)
         "a_ProcDecl": {
-            write(u_u2, "\t", t, ",", "000005", ",", p.ident.id, ",",
-                  if /p.accumulate then *p.paramList else -*p.paramList)
-            t +:= 1
+            e := u_global_entry(t, L, p.ident.id)
+            e[1] := "000005"
+            e[3] := if /p.accumulate then *p.paramList else -*p.paramList
         }
         }
     }
+    write(u_u2, "global\t", *L)
+    every i := 1 to *L do
+        write(u_u2, "\t", i-1, ",", L[i][1], ",", L[i][2], ",", L[i][3])
+end
+
+procedure u_global_entry(t, L, name)
+    /t[name] := [ "000001", name, 0 ] & put(L, t[name])
+    return t[name]
 end
 
 procedure u_octal(x)

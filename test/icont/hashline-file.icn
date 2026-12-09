@@ -1,0 +1,6 @@
+# A #line comment written with a tab is seen by the lexical analyzer,
+# which wants the file name in quotes.  Jcon accepted this.
+procedure main()
+#line	100 a.icn
+   write(&line, &file)
+end

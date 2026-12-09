@@ -1,0 +1,10 @@
+# For the same reason loops and "initial" with empty braces have no
+# body at all.
+procedure main()
+   initial {}
+   every 1 to 3 do {}
+   while x do ()
+   suspend 1 do {}
+   until x do {}
+   repeat {}
+end

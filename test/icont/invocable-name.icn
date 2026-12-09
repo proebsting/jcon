@@ -1,0 +1,5 @@
+# The only identifier allowed after "invocable" is "all".  (The two
+# translators always agreed on this.)
+invocable foo
+procedure main()
+end

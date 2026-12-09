@@ -1,0 +1,4 @@
+# A section needs both its bounds.  Jcon accepted x[:3].
+procedure main()
+   a := x[:3]
+end

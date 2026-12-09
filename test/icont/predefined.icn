@@ -1,0 +1,16 @@
+# The symbols every icont predefines.  Jcon predefined its own set,
+# with _JAVA, when it generated ucode.
+procedure main()
+$ifdef _V9
+   write("V9")
+$endif
+$ifdef _ASCII
+   write("ASCII")
+$endif
+$ifdef _CO_EXPRESSIONS
+   write("co-expressions")
+$endif
+$ifdef _JAVA
+   write("Java")
+$endif
+end

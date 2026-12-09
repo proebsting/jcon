@@ -1,0 +1,12 @@
+# Constants and undeclared variables are numbered in the order of the
+# source text, though a limit and a default clause are evaluated out of
+# that order.
+procedure main()
+   every write((a | "x") \ (b | 3))
+   case c of {
+      default: d := "dflt"
+      1: e := "one"
+      f: g := 2.5
+      }
+   case h of { 4: i; default: j := 5; 6: k }
+end

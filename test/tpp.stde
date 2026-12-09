@@ -1,53 +1,53 @@
 Translating:
 tpp.icn:
-File bad.ppdirs; Line 2 # $line: syntax error
-File bad.ppdirs; Line 3 # $line: syntax error
-File bad.ppdirs; Line 4 # $line: syntax error
-File bad.ppdirs; Line 5 # $line: syntax error
-File bad.ppdirs; Line 6 # $line: syntax error
-File bad.ppdirs; Line 7 # $line: syntax error
-File bad.ppdirs; Line 8 # $line: syntax error
-File bad.ppdirs; Line 9 # $line: syntax error
-File bad.ppdirs; Line 10 # $unknown: unknown preprocessor directive
-File include.tests; Line 6 # $include: cannot open "abc\def\"ghi#jkl#mno\\pqr stu"
-File include.tests; Line 8 # $include: syntax error
-File include.tests; Line 10 # $include: syntax error
-File include.tests; Line 12 # $include: syntax error
-File include.tests; Line 14 # $include: syntax error
-File include.tests; Line 16 # $include: cannot open "nonexistent"
-File include.tests; Line 18 # $include: syntax error
-File include.tests; Line 20 # $include: syntax error
-File tpp3.icn; Line 3 # $include: circular reference to "tpp1.icn"
-File tpp2.icn; Line 3 # $include: circular reference to "tpp3.icn"
-File define.tst; Line 4 # $define: syntax error
-File define.tst; Line 5 # $define: syntax error
-File define.tst; Line 6 # $define: syntax error
-File define.tst; Line 7 # $define: syntax error
-File define.tst; Line 8 # $define: syntax error
-File define.tst; Line 9 # $define: syntax error
-File define.tst; Line 32 # $define: redefinition of pi = 3.14159
-File error.tst; Line 2 # $error: 
-File error.tst; Line 3 # $error: 
-File error.tst; Line 4 # $error: 
-File error.tst; Line 5 # $error: this program does not work
-File if.tst; Line 117 # $ifdef: syntax error
-File if.tst; Line 119 # $ifndef: syntax error
-File if.tst; Line 124 # $else: syntax error
-File if.tst; Line 125 # $endif: syntax error
-File if.tst; Line 127 # $else: syntax error
-File if.tst; Line 128 # $endif: syntax error
-File if.tst; Line 131 # $endif: no corresponding $if...
-File if.tst; Line 132 # $else: no corresponding $if...
-File tpp5.icn; Line 3 # $endif: no corresponding $if...
-File tpp5.icn; Line 5 # $else: no corresponding $if...
-File tpp5.icn; Line 12 # $if(s) without $endif(s): 1
-File if.tst; Line 134 # $else: no corresponding $if...
-File if.tst; Line 135 # $endif: no corresponding $if...
-File tpp5.icn; Line 3 # $endif: no corresponding $if...
-File tpp5.icn; Line 5 # $else: no corresponding $if...
-File tpp5.icn; Line 12 # $if(s) without $endif(s): 1
-File if.tst; Line 139 # $else: no corresponding $if...
-File if.tst; Line 140 # $endif: no corresponding $if...
-File invented; Line 113 # $endif: syntax error
-File invented; Line 224 # $endif: syntax error
+File bad.ppdirs; Line 2 # $line: no line number
+File bad.ppdirs; Line 3 # $line: too many arguments
+File bad.ppdirs; Line 4 # $line: too many arguments
+File bad.ppdirs; Line 5 # $line: too many arguments
+File bad.ppdirs; Line 6 # $line: too many arguments
+File bad.ppdirs; Line 7 # $line: invalid file name
+File bad.ppdirs; Line 8 # $line: invalid file name
+File bad.ppdirs; Line 9 # $line: invalid file name
+File bad.ppdirs; Line 10 # "unknown": invalid preprocessing directive
+File include.tests; Line 6 # "abcdef"ghi#jkl#mno\pqr stu": cannot open
+File include.tests; Line 8 # $include: invalid file name
+File include.tests; Line 10 # $include: invalid file name
+File include.tests; Line 12 # $include: invalid file name
+File include.tests; Line 14 # $include: invalid file name
+File include.tests; Line 16 # "nonexistent": cannot open
+File include.tests; Line 18 # $include: too many arguments
+File include.tests; Line 20 # $include: too many arguments
+File tpp3.icn; Line 3 # "tpp1.icn": circular include
+File tpp2.icn; Line 3 # "tpp3.icn": circular include
+File define.tst; Line 4 # $define: missing name
+File define.tst; Line 5 # $define: missing name
+File define.tst; Line 6 # $define: missing name
+File define.tst; Line 7 # $define: unterminated literal
+File define.tst; Line 8 # $define: unterminated literal
+File define.tst; Line 9 # $define: "(" after name requires preceding space
+File define.tst; Line 32 # "pi": value redefined
+File error.tst; Line 2 # explicit $error
+File error.tst; Line 3 # explicit $error
+File error.tst; Line 4 # explicit $error
+File error.tst; Line 5 # "this program does not work": explicit $error
+File if.tst; Line 117 # $ifdef/$ifndef: missing name
+File if.tst; Line 119 # $ifdef/$ifndef: missing name
+File if.tst; Line 124 # "notdef": extraneous arguments on $else/$endif
+File if.tst; Line 125 # "notdef": extraneous arguments on $else/$endif
+File if.tst; Line 127 # "notdef": extraneous arguments on $else/$endif
+File if.tst; Line 128 # "notdef": extraneous arguments on $else/$endif
+File if.tst; Line 131 # unexpected $endif
+File if.tst; Line 132 # unexpected $else
+File tpp5.icn; Line 3 # unexpected $endif
+File tpp5.icn; Line 5 # unexpected $else
+File tpp5.icn; Line 12 # unterminated $if
+File if.tst; Line 134 # unexpected $else
+File if.tst; Line 135 # unexpected $endif
+File tpp5.icn; Line 3 # unexpected $endif
+File tpp5.icn; Line 5 # unexpected $else
+File tpp5.icn; Line 12 # unterminated $if
+File if.tst; Line 139 # unexpected $else
+File if.tst; Line 140 # unexpected $endif
+File invented; Line 113 # "(& show line)": extraneous arguments on $else/$endif
+File invented; Line 224 # "(& show line)": extraneous arguments on $else/$endif
 

@@ -287,7 +287,7 @@
         "type":"Stringlit",
         "node_id":47,
         "str":"splitacross lines",
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":18,"column":63},
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":63},
         "source_text":"\"split_\n      across lines\""
        },
        "coord":{"type":"Coordinate","file":"astjson.icn","line":17,"column":60}
@@ -980,7 +980,7 @@
           },
           "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":30}
          },
-         "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":12}
+         "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":24}
         }
        ],
        "coord":{"type":"Coordinate","file":"astjson.icn","line":35,"column":8}
@@ -1323,7 +1323,7 @@
            },
            "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":20}
           },
-          "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":12}
+          "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":18}
          }
         ],
         "coord":{"type":"Coordinate","file":"astjson.icn","line":41,"column":11}
@@ -1536,7 +1536,7 @@
          },
          "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":57}
         },
-        "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":16}
+        "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":55}
        },
        "coord":{"type":"Coordinate","file":"astjson.icn","line":45,"column":9}
       },

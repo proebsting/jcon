@@ -1,0 +1,6 @@
+# A real literal too large to represent.  icont accepts it, and the
+# program then computes with the wrong value (1e400 comes out as 1.0).
+# Jcon rejects it.  THIS DIFFERENCE REMAINS.
+procedure main()
+   write(1e400)
+end

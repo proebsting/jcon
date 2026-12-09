@@ -1,0 +1,6 @@
+# Columns count a tab as reaching the next multiple of 8.  Jcon counted
+# it as one column.
+procedure main()
+	write(a,	b + c)
+		x :=	y[1]
+end

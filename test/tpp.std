@@ -7,18 +7,18 @@
 # includes tpp1.icn, tpp2.icn, tpp3.icn
 
 # following should be legal  (ignored by new preprocessor)
-
+#line 11 "a.b.c"
 abc 11
-
+#line 22 "defgh"
 defgh 22
-
+#line 33 "ijklm"
 ijklm 33
-
+#line 44 "ijklm"
 same 44
-
+#line 55 "xyzzy"
 xyzzy 55
 
-
+#line 0 "bad #lines"
 # following should be illegal but ignored
 
 
@@ -37,16 +37,7 @@ abc 11
 defgh 22
 #line 33 "ijklm"
 ijklm 33
-
-
-
-
-
-
-
-
-
-
+#line 44 "ijklm"
 <same> 44
 #line 55 "xyzzy"
 xyzzy 55
@@ -67,9 +58,11 @@ $( digraphs for EBCDIC $)
 
 #line 0 "include.tests"
 =a=
-
+#line 0 "/dev/null"
+#line 2 "include.tests"
 =b=
-
+#line 0 "/dev/null"
+#line 4 "include.tests"
 =c=
 
 =d=
@@ -198,7 +191,7 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 = context =
 
-123_abc+<%>+123<%>+abc_+<%>"_"<%>+36rX_+123e10_+12.e+5<%>+e7_+<%>#_
+123_abc+<%>+123<%>+abc_+<%>"_"<%>+36rX<%>+123e10<%>+12.e+5<%>+e7_+<%>#_
 
 #line 0 "error.tst"
 #= $error =
@@ -218,13 +211,9 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
    "isdef is defined"
 
 
+#line 13 "if.tst"
 
-
-
-
-
-
-
+#line 17 "if.tst"
 
 
    "notdef is not defined"
@@ -232,13 +221,9 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 
    "isdef is defined"
+#line 27 "if.tst"
 
-
-
-
-
-
-
+#line 31 "if.tst"
    "notdef is not defined"
 
 
@@ -246,13 +231,7 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 
    (true...)
-
-
-
-
-
-
-
+#line 45 "if.tst"
    (...true)
 
 
@@ -262,128 +241,223 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
    (begin true branch)
 
       "isdef is defined"
-
-
-
+#line 57 "if.tst"
    (end true branch)
-
-
-
-
-
-
-
-
-
+#line 67 "if.tst"
 
 # test all paths through four nested ifs
 #line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+#line 32 "tpp4.icn"
+#line 47 "tpp4.icn"
+#line 54 "tpp4.icn"
 #line 57 "tpp4.icn"
 	    - - - - : id1 id2 id3 id4
+
+
+
+
+#line 70 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
-#line 55 "tpp4.icn"
+#line 32 "tpp4.icn"
+#line 47 "tpp4.icn"
+#line 54 "tpp4.icn"
+
 	    - - - + : id1 id2 id3 *4*
+#line 59 "tpp4.icn"
+
+
+
+#line 72 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
-#line 49 "tpp4.icn"
+#line 32 "tpp4.icn"
+#line 47 "tpp4.icn"
+
+
 	    - - + + : id1 id2 *3* *4*
+#line 53 "tpp4.icn"
+#line 60 "tpp4.icn"
+
+
+#line 74 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+#line 32 "tpp4.icn"
+#line 47 "tpp4.icn"
+
 #line 51 "tpp4.icn"
 	    - - + - : id1 id2 *3* id4
+
+#line 60 "tpp4.icn"
+
+
+#line 76 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+#line 32 "tpp4.icn"
+
+
 #line 37 "tpp4.icn"
 	    - + + - : id1 *2* *3* id4
+
+#line 46 "tpp4.icn"
+#line 61 "tpp4.icn"
+
+#line 78 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
-#line 35 "tpp4.icn"
+#line 32 "tpp4.icn"
+
+
+
 	    - + + + : id1 *2* *3* *4*
+#line 39 "tpp4.icn"
+#line 46 "tpp4.icn"
+#line 61 "tpp4.icn"
+
+#line 80 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
-#line 41 "tpp4.icn"
+#line 32 "tpp4.icn"
+
+#line 40 "tpp4.icn"
+
 	    - + - + : id1 *2* id3 *4*
+#line 45 "tpp4.icn"
+
+#line 61 "tpp4.icn"
+
+#line 82 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+#line 32 "tpp4.icn"
+
+#line 40 "tpp4.icn"
 #line 43 "tpp4.icn"
 	    - + - - : id1 *2* id3 id4
+
+
+#line 61 "tpp4.icn"
+
+#line 84 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
 
 
-
-
-
-
-
-
-
-
-
-
+#line 10 "tpp4.icn"
+#line 13 "tpp4.icn"
 	    + + - - : *1* *2* id3 id4
+
+
+#line 31 "tpp4.icn"
+#line 62 "tpp4.icn"
+#line 86 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
 
 
-
-
-
-
-
-
-
+#line 10 "tpp4.icn"
 
 	    + + - + : *1* *2* id3 *4*
+#line 15 "tpp4.icn"
+
+#line 31 "tpp4.icn"
+#line 62 "tpp4.icn"
+#line 88 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
 
 
 
 
 	    + + + + : *1* *2* *3* *4*
+#line 9 "tpp4.icn"
+#line 16 "tpp4.icn"
+#line 31 "tpp4.icn"
+#line 62 "tpp4.icn"
+#line 90 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
 
 
 
-
-
-
+#line 7 "tpp4.icn"
 	    + + + - : *1* *2* *3* id4
+
+#line 16 "tpp4.icn"
+#line 31 "tpp4.icn"
+#line 62 "tpp4.icn"
+#line 92 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+
+#line 17 "tpp4.icn"
+
 #line 21 "tpp4.icn"
 	    + - + - : *1* id2 *3* id4
+
+#line 30 "tpp4.icn"
+
+#line 62 "tpp4.icn"
+#line 94 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#line 17 "tpp4.icn"
 
 
 	    + - + + : *1* id2 *3* *4*
+#line 23 "tpp4.icn"
+#line 30 "tpp4.icn"
+
+#line 62 "tpp4.icn"
+#line 96 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
-#line 25 "tpp4.icn"
+
+#line 17 "tpp4.icn"
+#line 24 "tpp4.icn"
+
 	    + - - + : *1* id2 id3 *4*
+#line 29 "tpp4.icn"
+
+
+#line 62 "tpp4.icn"
+#line 98 "if.tst"
+
+#line 0 "tpp4.icn"
 #  tpp4.icn: nested $if test
+
+#line 17 "tpp4.icn"
+#line 24 "tpp4.icn"
 #line 27 "tpp4.icn"
 	    + - - - : *1* id2 id3 id4
-#line 101 "if.tst"
+
+
+
+#line 62 "tpp4.icn"
+#line 100 "if.tst"
+
 
 # make sure it accepts anything resembling an $if when skipping
 
-
-
-
-
-
-
-
-
-
+#line 113 "if.tst"
 <should pass this line>
 
 # test diagnostics for missing args
@@ -393,14 +467,14 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 
 # test diagnostics for extraneous args
+#line 124 "if.tst"
 
 
-
-
-
-
+#line 128 "if.tst"
 
 # test else/endif out of place
+
+
 #line 0 "tpp5.icn"
 #  tpp5.icn: test for unterminated $if
 
@@ -408,8 +482,12 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 
 
-#line 135 "if.tst"
+
+#line 133 "if.tst"
+
+
 # now try again when unterminated $if succeeds
+
 #line 0 "tpp5.icn"
 #  tpp5.icn: test for unterminated $if
 
@@ -418,12 +496,13 @@ c c c c c c c c c c c c c c c c c c c c c c c c c c c
 
 
 
-
-
+#line 9 "tpp5.icn"
 
 
 #outer unterminated $ifdef should get error
-#line 140 "if.tst"
+#line 138 "if.tst"
+
+
 
 # test line directives encountered while skipping
 

@@ -1,0 +1,7 @@
+# icont does not know that the second line of a continued literal is
+# one, and substitutes in it.
+$define FOO 1
+procedure main()
+   write("FOO abc_
+      FOO def")
+end

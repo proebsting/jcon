@@ -13,6 +13,7 @@ These pages describe Jcon:
 - [Introduction](intro.md)
 - [Usage](usage.md)
 - [Language Differences](diffs.md)
+- [Agreement with icont](icont.md)
 - [Graphics](graphics.md)
 - [Dynamic Loading](dynload.md)
 - [Evaluating Icon Text at Run Time](eval.md)

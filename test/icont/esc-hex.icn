@@ -1,0 +1,5 @@
+# "\x" with no hexadecimal digit after it is a NUL character, and "\X"
+# is not a hexadecimal escape.  Jcon had these the other way around.
+procedure main()
+   write(image("\xg\x4g\x414\X41"))
+end

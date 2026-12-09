@@ -1,0 +1,4 @@
+# A continued literal that the file ends in is an error.  Jcon stopped
+# with a run-time error.
+procedure main()
+   write("abc_

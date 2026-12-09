@@ -1,0 +1,6 @@
+# Every keyword icont knows, graphics ones among them.
+procedure main()
+   a := [&allocated,&ascii,&clock,&collections,&cset,&current,&date,&dateline,&digits,&dump,&e,&error,&errornumber,&errortext,&errorvalue,&errout,&fail,&features,&file,&host,&input,&lcase,&letters,&level,&line,&main,&null,&output,&phi,&pi,&pos,&progname,&random,&regions,&source,&storage,&subject,&time,&trace,&ucase,&version]
+   b := [&col,&row,&x,&y,&window,&interval,&control,&shift,&meta,&lpress,&mpress,&rpress,&lrelease,&mrelease,&rrelease,&ldrag,&mdrag,&rdrag,&resize,&column]
+   c := [&eventcode,&eventsource,&eventvalue]
+end

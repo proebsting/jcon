@@ -1,0 +1,6 @@
+# icont takes any comment that starts a line with "#line" for a line
+# directive and rejects this one.  Jcon accepted it.
+procedure main()
+#linear search
+   write(1)
+end

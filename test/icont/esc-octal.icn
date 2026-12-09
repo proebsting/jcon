@@ -1,0 +1,5 @@
+# An octal escape above \377 keeps its low 8 bits; \8 and \9 are
+# backspace and tab.  Jcon stopped with a run-time error.
+procedure main()
+   write(image("\777\400\1234\8\9"))
+end

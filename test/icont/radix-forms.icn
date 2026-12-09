@@ -1,0 +1,4 @@
+# Radix literals are kept as they are written.
+procedure main()
+   a := [16rFF, 16rff, 255, 0255, 2r11111111, 36rZz, 8R377]
+end
