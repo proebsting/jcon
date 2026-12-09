@@ -175,3 +175,40 @@ Since the aim is the same ucode, `jcont -b` now does them too.
 Nothing is known to differ beyond these.
 That is a statement about what was tested, and it is not a proof:
 the two translators remain separate programs.
+
+
+## Loose ends
+
+These were left open when the work above was done (December 2026).
+None of them is known to be an error.
+
+- **Ucode from a tree read from JSON.**
+  For 944 of the 949 library files it is the ucode generated directly.
+  The other five have `p{e1,e2}`: `icont` puts a line and column record
+  at each comma, and the tree does not say where the commas were, so
+  those records differ.
+  A call written `{}(a,b)` has the same kind of gap: the code generated
+  from the tree differs, though it does the same thing.
+  The parser keeps both facts as notes beside the tree
+  (`parse_note` in `tran/parse.icn`); to close the gap they would have
+  to go into the tree, which changes the JSON format.
+- **The version of the JSON format.**
+  The `str` of a `Csetlit` was the members of the cset in sorted order
+  and is now the characters as written, repeats included.
+  The format was left at version 1, revision 0, because a reader that
+  takes the string for a set of characters sees no change.
+  A reader that relied on the order would; if that matters,
+  the revision should go up.
+- **Checks not repeated after the last changes.**
+  The class files generated for the library were compared before and
+  after the first round of changes, and one file differed.
+  That comparison was not repeated after `{}` and `()` were given
+  Icon's meaning in the code generated for Java, so it is not known
+  how many library files that change touches.
+  Nor was the comparison of preprocessed text with `icont -E` repeated
+  after the change to cset literals, which did not touch the
+  preprocessor.
+  `tools/README.md` says how to run both.
+- **The differences that remain**, listed above, are choices and could
+  be made otherwise: above all the real literal out of range, which
+  Jcon rejects and `icont` accepts.
