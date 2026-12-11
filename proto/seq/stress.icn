@@ -1,0 +1,49 @@
+procedure fib(n)
+   if n < 2 then return n
+   return fib(n - 1) + fib(n - 2)
+end
+
+procedure count(n)			# a recursive generator
+   if n = 0 then fail
+   suspend n | count(n - 1)
+end
+
+procedure down(n)			# deep recursion, no generators
+   if n = 0 then return 0
+   return 1 + down(n - 1)
+end
+
+procedure chain(n)			# each level resumable, each returns
+   if n = 0 then return 0
+   return 1000000 > (chain(n - 1) + 1)
+end
+
+procedure first(n)			# a generator its caller abandons
+   suspend n to n + 10
+end
+
+procedure pyth(n)
+   local a, b, c
+   every a := 1 to n do every b := a to n do every c := b to n do
+      if a * a + b * b = c * c then suspend a * 10000 + b * 100 + c
+end
+
+procedure main()
+   local i, s, x
+   write(fib(22))
+   every writes(" ", count(5)) | write()
+   s := 0
+   every s := s + count(300)
+   write(s)
+   write(down(2000))
+   write(chain(2000))
+   s := 0
+   every i := 1 to 200000 do { x := first(i); s := s + x }
+   write(s)
+   s := 0; i := 0
+   while (i := i + 1) <= 100000 do if x := first(i) then s := s + 1
+   write(s)
+   every writes(" ", fib(5 | 6) + fib(3 | 4)) | write()
+   every writes(" ", pyth(30)) | write()
+   every writes(" ", (first(1) \ 2) + (first(100) \ 2)) | write()
+end
