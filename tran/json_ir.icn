@@ -175,6 +175,8 @@ procedure json_ir_build(v)
                 json_error("a \"Function\" has no \"lvalset\" array")
             r.nonlocalSet := set(r.nonlocalSet) |
                 json_error("a \"Function\" has no \"nonlocalSet\" array")
+            #  "suspends" came with revision 1, and follows from the code
+            r.suspends := ir_suspends(r.codeList) | &null
         }
     }
     return r

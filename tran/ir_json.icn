@@ -10,7 +10,7 @@
 #
 #  The document:
 #
-#	{"format":"jcon-ir","version":1,"revision":0,
+#	{"format":"jcon-ir","version":1,"revision":1,
 #	 "source_file":"name.icn",
 #	 "declarations":[ ... ]}
 #
@@ -25,6 +25,18 @@
 #  "codeList", an array of Chunk objects, each a "label" and an "insnList"
 #  of instructions; execution begins at the chunk labeled "codeStart".
 #  ir.icn says what the instructions mean.
+#
+#  Revision 1 added the "rval" of a Var and the "suspends" of a Function.
+#  A document of revision 0 has neither; json_ir reads it as having no
+#  "rval" set, and works out "suspends" from the code, as another reader
+#  should.
+#
+#  Whether an operation has a "failLabel" depends on how the IR was made.
+#  As "jcont -i" makes it, operations that fail only when a run-time
+#  error is converted to failure (arithmetic, concatenation and the
+#  like) have none.  A code generator that supports &error needs IR made
+#  with "jcont -fd -i", which keeps those labels; see "Failure" in
+#  ir.icn.
 #
 #  Values:
 #	a null field	null

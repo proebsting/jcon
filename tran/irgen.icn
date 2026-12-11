@@ -11,6 +11,7 @@ record ir_stacks(tmp, lab)
 
 global ir_tmptable, ir_loctable, ir_sitecount, ir_joincount
 global ir_joins, ir_sites, ir_range, ir_loopcuts
+global ir_byvalue	# set of a_Ident nodes whose ir_Var may fetch the value
 global ir_start
 
 # record a_NoOp( )
@@ -29,6 +30,7 @@ procedure ir_a_Field(p, st, inuse, target, bounded, rval)
     local t
     ir_init(p)
     t := ir_value(p, st, inuse, target)
+    ir_fetch([p.expr], [1])		# ir_Field dereferences the record
     suspend ir(p.expr, st, inuse, t)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.expr.ir.start) ])
@@ -336,6 +338,7 @@ procedure ir_a_Sectionop(p, st, inuse, target, bounded, rval)
     lv := ir_value(p.left, st, inuse, &null)
     rv := ir_value(p.right, st, inuse, target)
 
+    ir_fetch([p.val, p.left, p.right])
     suspend ir(p.val, st, inuse, vv)
     suspend ir(p.left, st, inuse, lv)
     suspend ir(p.right, st, inuse, rv)
@@ -371,6 +374,8 @@ procedure ir_a_Call(p, st, inuse, target, bounded, rval)
     args := []
     every i := !p.args.exprList do put(args, ir_value(i, st, inuse, &null))
 
+    #  ir_Call dereferences what is called, but not the arguments
+    ir_fetch([p.fn] ||| p.args.exprList, [1] ||| list(*p.args.exprList))
     suspend ir(p.fn, st, inuse, fn)
     every i := 1 to *p.args.exprList do {
         suspend ir(p.args.exprList[i], st, inuse, args[i])
@@ -476,6 +481,7 @@ procedure ir_a_Binop(p, st, inuse, target, bounded, rval)
     rv := ir_value(p.right, st, inuse, target)
     tmp := (\target | ir_tmp(st, inuse))
 
+    ir_fetch([p.left, p.right])
     suspend ir(p.left,  st, inuse, lv)
     suspend ir(p.right, st, inuse, rv)
 
@@ -539,6 +545,10 @@ procedure ir_a_Unop(p, st, inuse, target, bounded, rval)
     }
     v := ir_value(p.operand, st, inuse, target)
 
+    #  /x and \x produce x itself, which is dereferenced only later
+    if not (p.op == ("/" | "\\")) then {
+        ir_fetch([p.operand])
+    }
     suspend ir(p.operand, st, inuse, v)
 
     suspend ir_chunk(p.ir.start, [ ir_Goto(ir_coord(p.coord), p.operand.ir.start) ])
@@ -741,6 +751,7 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
     ir_sites := []
     ir_range := table()
     ir_loopcuts := table()
+    ir_byvalue := set()
 
     code := []
     # the procedure's code is not an expression, so it has no semantics;
@@ -751,7 +762,48 @@ procedure ir_a_ProcDecl(p, st, inuse, target, bounded, rval)
 		      p.accumulate, locals, statics, code, ir_start,
                       set(p.semantics.names_used_as_variables),
                       set(p.semantics.global_names) ++
-                      set(p.semantics.undeclared_names))
+                      set(p.semantics.undeclared_names), &null,
+                      ir_suspends(code) | &null)
+end
+
+#  Succeed if the code in the list of chunks may suspend.
+procedure ir_suspends(code)
+    local i
+
+    every i := !(!code).insnList do {
+        if type(i) == "ir_Succeed" & \i.resumeLabel then {
+            return 1
+        }
+    }
+    fail
+end
+
+#  Note which of the identifiers among L may be fetched by value: see
+#  ir_Var in ir.icn.  L is the operands of one operation in the order
+#  they are evaluated, the operation being carried out as soon as the
+#  last has a result.  deref is a list as long as L, nonnull where the
+#  operation dereferences the operand; if it is omitted, that is said by
+#  the operand's semantics: it is not used as a variable.
+#
+#  An identifier may be fetched by value if nothing evaluated after it
+#  can change it, fail, or be resumed: if the operands that follow are
+#  literals, identifiers, or keywords that have exactly one result.
+procedure ir_fetch(L, deref)
+    local i, c
+
+    every i := *L to 1 by -1 do {
+        c := L[i]
+        if type(c) == "a_Ident" &
+           (if \deref then \deref[i] else (\c.semantics).used_as == "value") then {
+            insert(ir_byvalue, c)
+        }
+        if not (type(c) == ("a_Ident" | "a_Intlit" | "a_Reallit" |
+                            "a_Stringlit" | "a_Csetlit") |
+                (type(c) == "a_Key" & (\c.semantics).results == "one")) then {
+            break
+        }
+    }
+    return
 end
 
 # record a_ProcBody( nexprList )
@@ -1021,7 +1073,8 @@ procedure ir_a_Ident(p, st, inuse, target, bounded, rval)
     ir_init(p)
 
     suspend ir_chunk(p.ir.start, [
-        ir_Var(ir_coord(p.coord), target, p.id),
+        ir_Var(ir_coord(p.coord), target, p.id,
+               if member(\ir_byvalue, p) then "rval" else &null),
         ir_Goto(ir_coord(p.coord), p.ir.success)
         ])
     /bounded & suspend ir_chunk(p.ir.resume, [ ir_Goto(ir_coord(p.coord), p.ir.failure) ])
@@ -1141,6 +1194,7 @@ procedure ir_a_ToBy(p, st, inuse, target, bounded, rval)
     tv := ir_value(p.toexpr, st, inuse, &null)
     bv := ir_value(p.byexpr, st, inuse, target)
 
+    ir_fetch([p.fromexpr, p.toexpr, p.byexpr])
     suspend ir(p.fromexpr, st, inuse, fv)
     suspend ir(p.toexpr, st, inuse, tv)
     suspend ir(p.byexpr, st, inuse, bv)
@@ -1297,6 +1351,7 @@ procedure ir_a_ListConstructor(p, st, inuse, target, bounded, rval)
         every !p.exprList do put(args, &null)
     }
 
+    ir_fetch(p.exprList)
     every i := 1 to *p.exprList do {
         suspend ir(p.exprList[i], st, inuse, args[i])
     }

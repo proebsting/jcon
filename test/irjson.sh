@@ -58,7 +58,7 @@ try 'an unknown member' $JTRAN json_ir $T.bad2.json
 # (where the first Goto is depends on how the translator was built)
 try 'an unknown member, to the schema' ./schemachk $SCHEMA $T.bad2.json |
     sed 's/List\[[0-9]*\]/List[N]/g'
-sed 's/"revision":0,/"revision":1,/' $T.bad2.json >$T.bad3.json
+sed 's/"revision":1,/"revision":2,/' $T.bad2.json >$T.bad3.json
 $JTRAN json_ir $T.bad3.json : ir_json -out:$T.again.json
 cmp $T.opt.json $T.again.json &&
     echo "a later revision: the unknown member is ignored"

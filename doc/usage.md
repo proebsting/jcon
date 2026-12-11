@@ -42,7 +42,7 @@ jcon file.icn [arguments]
 | `-E` | preprocess only |
 | `-f d` | enable debugging features (tracing, error conversion) |
 | `-h` | print a usage message and exit |
-| `-i` | write the intermediate representation of each source file as JSON to *file*`.json`, after optimizing it unless `-P` is given; implies `-c`. (The format is described in `tran/ir_json.icn` and by the JSON Schema `tran/jcon-ir.schema.json`.) Such a file can also be given to `jcont` in place of the `.icn` file it came from. |
+| `-i` | write the intermediate representation of each source file as JSON to *file*`.json`, after optimizing it unless `-P` is given; implies `-c`. (The format is described in `tran/ir_json.icn` and by the JSON Schema `tran/jcon-ir.schema.json`. A code generator that supports `&error` needs the representation made with `-f d` as well, which keeps the failure labels of operations that fail only when an error is converted to failure.) Such a file can also be given to `jcont` in place of the `.icn` file it came from. |
 | `-j` | produce a `.jar` file instead of an executable script |
 | `-o` *exe* | specify output file for executable |
 | `-r` | include a copy of the run-time system in the executable |

@@ -101,6 +101,36 @@ have too many paths for it and are reported as not analysed.  It reads
 `joincheck.py`, which must be in the same directory.
 
 
+## That resumption is nested
+
+```
+python3 -I tools/nestcheck.py FILE.json...
+```
+
+Checks the rule of `tran/ir.icn` that what is waiting to be resumed is
+a stack: a `ResumeSite` or `ResumeJoin` names what began last, the
+waiting things a `Cut` names are those that began last, and nothing
+begins again while it is waiting.  It also checks that each chunk is
+always reached with the same things waiting, apart from what was
+waiting when its innermost join was delivered to.  A back end that
+keeps suspended invocations on a stack relies on this; `proto/seq` is
+one.  It reads `joincheck.py`.
+
+
+## The rval of a Var
+
+```
+python3 -I tools/varcheck.py FILE.json...
+```
+
+Checks what `tran/ir.icn` promises of a `Var` whose `rval` is set, that
+the variable's value may be fetched there: its temporary is read at most
+once, by an instruction that dereferences it, with nothing in between
+that could change a variable.  On the library it takes about a minute;
+a few dozen of some 54,000 such instructions have too many paths after
+them and are counted as not analysed.  It reads `joincheck.py`.
+
+
 ## The rules for joins, flags and cuts
 
 ```

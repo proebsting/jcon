@@ -12,7 +12,7 @@
    "description": "raised when a reader of the earlier version could misread a document"
   },
   "revision": {
-   "const": 0,
+   "const": 1,
    "description": "raised when members are added that a reader may ignore"
   },
   "source_file": {
@@ -485,6 +485,13 @@
       null
      ],
      "description": "1 if the optimizer has been applied"
+    },
+    "suspends": {
+     "enum": [
+      1,
+      null
+     ],
+     "description": "1 if the procedure may suspend: if its code has a Succeed with a resumeLabel. A call of a procedure for which it is null produces at most one result. (Since revision 1.)"
     }
    },
    "required": [
@@ -499,12 +506,13 @@
     "codeStart",
     "lvalset",
     "nonlocalSet",
-    "optimized"
+    "optimized",
+    "suspends"
    ],
    "additionalProperties": false
   },
   "Var": {
-   "description": "Put the variable called name in lhs.",
+   "description": "Put the variable called name in lhs: a reference, to be dereferenced by the instruction that uses it.",
    "type": "object",
    "properties": {
     "type": {
@@ -535,13 +543,21 @@
     "name": {
      "type": "string",
      "description": "an identifier of the program"
+    },
+    "rval": {
+     "enum": [
+      "rval",
+      null
+     ],
+     "description": "\"rval\" if the variable's value may be fetched here and put in lhs instead: lhs is read only by one instruction, which dereferences it, and nothing between can change a variable. Advice; a reader may ignore it. (Since revision 1.)"
     }
    },
    "required": [
     "type",
     "coord",
     "lhs",
-    "name"
+    "name",
+    "rval"
    ],
    "additionalProperties": false
   },

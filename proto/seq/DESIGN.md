@@ -9,6 +9,13 @@ Everything here is about a *back end*.  The front end is Jcon's own
 translator, which already exists: it turns Icon source into an
 intermediate representation (IR) and can write that IR as JSON.
 
+**Since this was written** (see `tran/ir.icn`, where each is described):
+the nesting property below is now a stated rule of the IR; a `Var` has
+an `rval` member, set where the variable's value may be fetched at once;
+a `Function` has a `suspends` member; and `ir.icn` says which operands
+each operation dereferences, what a missing `failLabel` means, and that
+temporaries are reused.  The IR's JSON form is at revision 1.
+
 ## The result in one paragraph
 
 Jcon's IR can be executed by an interpreter that calls itself at each
